@@ -1,5 +1,5 @@
 import { SITE_URL, getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ function escapeXml(str: string): string {
 }
 
 export async function GET() {
-  const reviews = await getAllReviewsFromD1();
+  const reviews = await getAllProductSummariesFromD1();
   const items = reviews
     .map(
       (r) => `

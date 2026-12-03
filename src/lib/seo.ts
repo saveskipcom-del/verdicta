@@ -137,7 +137,7 @@ export function buildWebsiteJsonLd(reviews: ProductReview[] = []) {
         '@id': `${SITE_URL}/#website`,
         name: 'Verdicta',
         description:
-          'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+          'Independent lab-tested reviews, edge benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
         url: SITE_URL,
         inLanguage: 'en-US',
         publisher: { '@id': `${SITE_URL}/#organization` },
@@ -307,73 +307,6 @@ export function buildDirectoryJsonLd({
             : [{ '@type': 'ListItem', position: 2, name: 'All Categories', item: url }]),
         ],
       },
-    ],
-  };
-}
-
-export function buildComparisonJsonLd({
-  title,
-  description,
-  path,
-  products,
-  faqs = [],
-}: {
-  title: string;
-  description: string;
-  path: string;
-  products: ProductReview[];
-  faqs?: ReviewFAQ[];
-}) {
-  const url = buildCanonical(path);
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      buildOrganizationNode(),
-      {
-        '@type': 'WebPage',
-        '@id': `${url}#webpage`,
-        name: title,
-        description,
-        url,
-        inLanguage: 'en-US',
-        isPartOf: { '@id': `${SITE_URL}/#website` },
-        mainEntity: {
-          '@type': 'ItemList',
-          numberOfItems: products.length,
-          itemListElement: products.map((p, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            name: p.name,
-            url: getReviewPublicUrl(p),
-            item: buildSoftwareAppNode(p),
-          })),
-        },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-          { '@type': 'ListItem', position: 2, name: 'Comparisons', item: buildCanonical('/compare') },
-          ...(path !== '/compare'
-            ? [{ '@type': 'ListItem', position: 3, name: title, item: url }]
-            : []),
-        ],
-      },
-      ...(faqs.length > 0
-        ? [
-            {
-              '@type': 'FAQPage',
-              mainEntity: faqs.map((faq) => ({
-                '@type': 'Question',
-                name: faq.question,
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: faq.answer,
-                },
-              })),
-            },
-          ]
-        : []),
     ],
   };
 }

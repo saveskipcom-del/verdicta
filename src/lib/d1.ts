@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import {
   PRODUCT_REVIEWS,
@@ -220,7 +221,87 @@ function mapUserReviewRow(row: UserReviewRow): UserReview {
   };
 }
 
-export async function getAllReviewsFromD1(): Promise<ProductReview[]> {
+export const getAllProductSummariesFromD1 = cache(async (): Promise<ProductReview[]> => {
+  const db = await getD1Database();
+  if (!db) return PRODUCT_REVIEWS;
+
+  try {
+    const productsRes = await db
+      .prepare('SELECT * FROM products ORDER BY featured DESC, editorial_score DESC')
+      .all<ProductRow>();
+
+    const productRows = productsRes.results || [];
+    if (productRows.length === 0) return PRODUCT_REVIEWS;
+
+    return productRows.map((row) => mapProductRow(row, []));
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'D1 getAllProductSummariesFromD1 failed, using static fallback',
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return PRODUCT_REVIEWS;
+  }
+});
+
+export const getCategoryProductsFromD1 = cache(
+  async (category: CategorySlug): Promise<ProductReview[]> => {
+    const db = await getD1Database();
+    if (!db) return PRODUCT_REVIEWS.filter((r) => r.category === category);
+
+    try {
+      const productsRes = await db
+        .prepare('SELECT * FROM products WHERE category = ? ORDER BY editorial_score DESC')
+        .bind(category)
+        .all<ProductRow>();
+
+      const rows = productsRes.results || [];
+      return rows.map((row) => mapProductRow(row, []));
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: 'D1 getCategoryProductsFromD1 failed, using static fallback',
+          category,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+      return PRODUCT_REVIEWS.filter((r) => r.category === category);
+    }
+  }
+);
+
+export const getCategoryAlternativesFromD1 = cache(
+  async (
+    category: CategorySlug,
+    excludeSlug: string,
+    limit = 3
+  ): Promise<ProductReview[]> => {
+    const db = await getD1Database();
+    if (!db) {
+      return PRODUCT_REVIEWS.filter(
+        (r) => r.category === category && r.slug !== excludeSlug
+      ).slice(0, limit);
+    }
+
+    try {
+      const res = await db
+        .prepare(
+          'SELECT * FROM products WHERE category = ? AND slug != ? ORDER BY editorial_score DESC LIMIT ?'
+        )
+        .bind(category, excludeSlug, limit)
+        .all<ProductRow>();
+
+      return (res.results || []).map((row) => mapProductRow(row, []));
+    } catch {
+      return PRODUCT_REVIEWS.filter(
+        (r) => r.category === category && r.slug !== excludeSlug
+      ).slice(0, limit);
+    }
+  }
+);
+
+export const getAllReviewsFromD1 = cache(async (): Promise<ProductReview[]> => {
   const db = await getD1Database();
   if (!db) return PRODUCT_REVIEWS;
 
@@ -253,89 +334,101 @@ export async function getAllReviewsFromD1(): Promise<ProductReview[]> {
     );
     return PRODUCT_REVIEWS;
   }
-}
+});
 
-export async function getReviewBySlugFromD1(slug: string): Promise<ProductReview | undefined> {
-  const db = await getD1Database();
-  if (!db) return PRODUCT_REVIEWS.find((r) => r.slug === slug);
+export const getReviewBySlugFromD1 = cache(
+  async (slug: string): Promise<ProductReview | undefined> => {
+    const db = await getD1Database();
+    if (!db) return PRODUCT_REVIEWS.find((r) => r.slug === slug);
 
-  try {
-    const [productRes, reviewsRes] = await db.batch([
-      db.prepare('SELECT * FROM products WHERE slug = ? LIMIT 1').bind(slug),
-      db
+    try {
+      const [productRes, reviewsRes] = await db.batch([
+        db.prepare('SELECT * FROM products WHERE slug = ? LIMIT 1').bind(slug),
+        db
+          .prepare(
+            "SELECT * FROM user_reviews WHERE product_slug = ? AND (status = 'published' OR status IS NULL) ORDER BY helpful_count DESC, created_at DESC"
+          )
+          .bind(slug),
+      ]);
+
+      const row = (productRes.results?.[0] ?? null) as unknown as ProductRow | null;
+      if (!row) return undefined;
+
+      const userReviews = ((reviewsRes.results || []) as unknown as UserReviewRow[]).map(
+        mapUserReviewRow
+      );
+      return mapProductRow(row, userReviews);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: 'D1 getReviewBySlugFromD1 failed, using static fallback',
+          slug,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+      return PRODUCT_REVIEWS.find((r) => r.slug === slug);
+    }
+  }
+);
+
+export const getReviewByDomainOrSlugFromD1 = cache(
+  async (domainOrSlug: string): Promise<ProductReview | undefined> => {
+    const normalized = domainOrSlug.trim().toLowerCase().replace(/^www\./, '');
+    const fallbackMatch = () =>
+      PRODUCT_REVIEWS.find(
+        (r) =>
+          r.websiteDomain.toLowerCase() === normalized ||
+          r.slug.toLowerCase() === normalized ||
+          r.websiteDomain.toLowerCase().replace(/\./g, '-') === normalized
+      );
+
+    const db = await getD1Database();
+    if (!db) return fallbackMatch();
+
+    try {
+      // Try indexed COLLATE NOCASE columns first, then fallback to hyphenated domain match
+      let row = await db
+        .prepare(
+          'SELECT * FROM products WHERE website_domain = ? COLLATE NOCASE OR slug = ? COLLATE NOCASE LIMIT 1'
+        )
+        .bind(normalized, normalized)
+        .first<ProductRow>();
+
+      if (!row && normalized.includes('-')) {
+        row = await db
+          .prepare(
+            "SELECT * FROM products WHERE LOWER(REPLACE(website_domain, '.', '-')) = ? LIMIT 1"
+          )
+          .bind(normalized)
+          .first<ProductRow>();
+      }
+
+      if (!row) return undefined;
+
+      const reviewsRes = await db
         .prepare(
           "SELECT * FROM user_reviews WHERE product_slug = ? AND (status = 'published' OR status IS NULL) ORDER BY helpful_count DESC, created_at DESC"
         )
-        .bind(slug),
-    ]);
+        .bind(row.slug)
+        .all<UserReviewRow>();
 
-    const row = (productRes.results?.[0] ?? null) as unknown as ProductRow | null;
-    if (!row) return undefined;
-
-    const userReviews = ((reviewsRes.results || []) as unknown as UserReviewRow[]).map(
-      mapUserReviewRow
-    );
-    return mapProductRow(row, userReviews);
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        message: 'D1 getReviewBySlugFromD1 failed, using static fallback',
-        slug,
-        error: err instanceof Error ? err.message : String(err),
-      })
-    );
-    return PRODUCT_REVIEWS.find((r) => r.slug === slug);
+      const userReviews = (reviewsRes.results || []).map(mapUserReviewRow);
+      return mapProductRow(row, userReviews);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: 'D1 getReviewByDomainOrSlugFromD1 failed, using static fallback',
+          domainOrSlug: normalized,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+      return fallbackMatch();
+    }
   }
-}
-
-export async function getReviewByDomainOrSlugFromD1(
-  domainOrSlug: string
-): Promise<ProductReview | undefined> {
-  const normalized = domainOrSlug.trim().toLowerCase().replace(/^www\./, '');
-  const fallbackMatch = () =>
-    PRODUCT_REVIEWS.find(
-      (r) =>
-        r.websiteDomain.toLowerCase() === normalized ||
-        r.slug.toLowerCase() === normalized ||
-        r.websiteDomain.toLowerCase().replace(/\./g, '-') === normalized
-    );
-
-  const db = await getD1Database();
-  if (!db) return fallbackMatch();
-
-  try {
-    const row = await db
-      .prepare(
-        "SELECT * FROM products WHERE LOWER(website_domain) = ? OR LOWER(slug) = ? OR LOWER(REPLACE(website_domain, '.', '-')) = ? LIMIT 1"
-      )
-      .bind(normalized, normalized, normalized)
-      .first<ProductRow>();
-
-    if (!row) return undefined;
-
-    const reviewsRes = await db
-      .prepare(
-        "SELECT * FROM user_reviews WHERE product_slug = ? AND (status = 'published' OR status IS NULL) ORDER BY helpful_count DESC, created_at DESC"
-      )
-      .bind(row.slug)
-      .all<UserReviewRow>();
-
-    const userReviews = (reviewsRes.results || []).map(mapUserReviewRow);
-    return mapProductRow(row, userReviews);
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        message: 'D1 getReviewByDomainOrSlugFromD1 failed, using static fallback',
-        domainOrSlug: normalized,
-        error: err instanceof Error ? err.message : String(err),
-      })
-    );
-    return fallbackMatch();
-  }
-}
+);
 
 export async function searchReviewsFromD1(query: string): Promise<ProductReview[]> {
-  const all = await getAllReviewsFromD1();
+  const all = await getAllProductSummariesFromD1();
   const q = query.trim().toLowerCase();
   if (!q) return all;
   return all.filter(
@@ -562,15 +655,11 @@ export async function getAdminDashboardDataFromD1(): Promise<{
   rateLimits: RateLimitRow[];
   auditLogs: AuditLogRow[];
 }> {
-  const [stats, products] = await Promise.all([
-    getPlatformStatsFromD1(),
-    getAllReviewsFromD1(),
-  ]);
   const db = await getD1Database();
   if (!db) {
     return {
-      stats,
-      products,
+      stats: await getPlatformStatsFromD1(),
+      products: PRODUCT_REVIEWS,
       recentReviews: [],
       submissions: [],
       subscribers: [],
@@ -579,27 +668,54 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     };
   }
 
-  const [revRes, subRes, subsRes, rlRes, audRes] = await db.batch([
+  const [
+    productsRes,
+    revRes,
+    revCountRes,
+    subRes,
+    subsRes,
+    votesCountRes,
+    rlRes,
+    audRes,
+  ] = await db.batch([
+    db.prepare('SELECT * FROM products ORDER BY featured DESC, editorial_score DESC'),
     db.prepare('SELECT * FROM user_reviews ORDER BY created_at DESC LIMIT 100'),
+    db.prepare('SELECT COUNT(*) as c FROM user_reviews'),
     db.prepare('SELECT * FROM product_submissions ORDER BY created_at DESC LIMIT 100'),
     db.prepare('SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 200'),
+    db.prepare('SELECT COUNT(*) as c FROM review_votes'),
     db.prepare('SELECT * FROM rate_limits ORDER BY reset_at DESC LIMIT 50'),
     db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60'),
   ]);
 
+  const productRows = (productsRes.results || []) as unknown as ProductRow[];
+  const products = productRows.map((row) => mapProductRow(row, []));
   const recentReviews = ((revRes.results || []) as unknown as UserReviewRow[]).map((r) => ({
     ...mapUserReviewRow(r),
     productSlug: r.product_slug,
   }));
+  const submissions = (subRes.results || []) as unknown as SubmissionRow[];
+  const subscribers = (subsRes.results || []) as unknown as SubscriberRow[];
+  const rateLimits = (rlRes.results || []) as unknown as RateLimitRow[];
+  const auditLogs = (audRes.results || []) as unknown as AuditLogRow[];
+
+  const stats: PlatformStats = {
+    productsCount: products.length,
+    userReviewsCount: Number((revCountRes.results?.[0] as { c: number } | undefined)?.c ?? recentReviews.length),
+    submissionsCount: submissions.length,
+    subscribersCount: subscribers.length,
+    helpfulVotesCount: Number((votesCountRes.results?.[0] as { c: number } | undefined)?.c ?? 0),
+    rateLimitsCount: rateLimits.length,
+  };
 
   return {
     stats,
     products,
     recentReviews,
-    submissions: (subRes.results || []) as unknown as SubmissionRow[],
-    subscribers: (subsRes.results || []) as unknown as SubscriberRow[],
-    rateLimits: (rlRes.results || []) as unknown as RateLimitRow[],
-    auditLogs: (audRes.results || []) as unknown as AuditLogRow[],
+    submissions,
+    subscribers,
+    rateLimits,
+    auditLogs,
   };
 }
 

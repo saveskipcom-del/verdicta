@@ -100,12 +100,14 @@ export async function checkD1RateLimit(
 
     if (!existing || existing.reset_at <= now) {
       const nextReset = now + windowSeconds;
-      await db
-        .prepare(
-          'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = ?'
-        )
-        .bind(key, nextReset, nextReset)
-        .run();
+      await db.batch([
+        db.prepare('DELETE FROM rate_limits WHERE reset_at < ?').bind(now),
+        db
+          .prepare(
+            'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = ?'
+          )
+          .bind(key, nextReset, nextReset),
+      ]);
       return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
     }
 

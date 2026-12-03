@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { DirectoryBrowser } from '@/components/DirectoryBrowser';
@@ -15,7 +15,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function ReviewsIndexPage() {
-  const reviews = await getAllReviewsFromD1();
+  const reviews = await getAllProductSummariesFromD1();
 
   return (
     <>

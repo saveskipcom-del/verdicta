@@ -13,24 +13,17 @@ import {
   ReviewEvaluationTabs,
   UserReviewsSection,
 } from '@/components/ReviewDetailClient';
-import { AddToCompareButton } from '@/components/AddToCompareButton';
 
 interface ReviewDetailViewProps {
   review: ProductReview;
-  allReviews: ProductReview[];
+  alternatives: ProductReview[];
 }
 
-export async function ReviewDetailView({ review, allReviews }: ReviewDetailViewProps) {
+export async function ReviewDetailView({ review, alternatives }: ReviewDetailViewProps) {
   const hdrs = await headers();
   const rawHost = (hdrs.get('host') || '').split(':')[0].toLowerCase();
   const isSubdomain = rawHost.endsWith('.verdicta.org') && rawHost !== 'verdicta.org';
   const portalHref = (path: string) => (isSubdomain ? `${SITE_URL}${path}` : path);
-
-  const competitor =
-    allReviews.find((r) => r.slug === review.primaryCompetitorSlug) || undefined;
-  const alternatives = allReviews
-    .filter((r) => r.category === review.category && r.slug !== review.slug)
-    .slice(0, 3);
 
   const visitUrl = getProductVisitUrl(review);
   const visitRel = review.affiliateUrl
@@ -146,6 +139,7 @@ export async function ReviewDetailView({ review, allReviews }: ReviewDetailViewP
               src={review.heroImageUrl}
               alt={review.heroImageAlt}
               fallbackLabel={`${review.name} Interface`}
+              priority
               className="w-full h-48 sm:h-56 lg:h-80 object-cover rounded-md border border-light-outline-variant dark:border-dark-outline-variant"
             />
 
@@ -331,20 +325,17 @@ export async function ReviewDetailView({ review, allReviews }: ReviewDetailViewP
                     open_in_new
                   </span>
                 </a>
-                {competitor && (
-                  <Link
-                    href={portalHref(`/compare/${review.slug}-vs-${competitor.slug}`)}
-                    className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      compare_arrows
-                    </span>
-                    <span className="font-label text-label-lg">
-                      Compare with {competitor.name}
-                    </span>
-                  </Link>
-                )}
-                <AddToCompareButton slug={review.slug} name={review.name} />
+                <a
+                  href={portalHref(`/categories/${review.category}`)}
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    category
+                  </span>
+                  <span className="font-label text-label-lg">
+                    Browse {review.categoryLabel}
+                  </span>
+                </a>
               </div>
             </div>
           </aside>
@@ -396,10 +387,10 @@ export async function ReviewDetailView({ review, allReviews }: ReviewDetailViewP
                       {alt.startingPrice}
                     </span>
                     <a
-                      href={portalHref(`/compare/${review.slug}-vs-${alt.slug}`)}
+                      href={getReviewPublicUrl(alt)}
                       className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
                     >
-                      Compare vs {review.name}
+                      Read review →
                     </a>
                   </div>
                 </div>

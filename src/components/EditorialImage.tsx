@@ -7,9 +7,16 @@ interface EditorialImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  priority?: boolean;
 }
 
-export function EditorialImage({ src, alt, className = '', fallbackLabel }: EditorialImageProps) {
+export function EditorialImage({
+  src,
+  alt,
+  className = '',
+  fallbackLabel,
+  priority = false,
+}: EditorialImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (failed || !src) {
@@ -33,6 +40,9 @@ export function EditorialImage({ src, alt, className = '', fallbackLabel }: Edit
     <img
       src={src}
       alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : 'auto'}
       className={className}
       onError={() => setFailed(true)}
     />

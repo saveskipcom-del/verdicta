@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1, getPlatformStatsFromD1 } from '@/lib/d1';
+import { getAllProductSummariesFromD1, getPlatformStatsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const openSource = searchParams.get('openSource') === 'true';
 
   const [reviews, stats] = await Promise.all([
-    getAllReviewsFromD1(),
+    getAllProductSummariesFromD1(),
     getPlatformStatsFromD1(),
   ]);
 

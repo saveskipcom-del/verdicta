@@ -3,7 +3,6 @@ import { Space_Grotesk, Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { CompareTrayProvider } from '@/components/CompareTray';
 import { SITE_URL } from '@/data/reviews';
 
 const spaceGrotesk = Space_Grotesk({
@@ -34,7 +33,7 @@ export const metadata: Metadata = {
     template: '%s | Verdicta',
   },
   description:
-    'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+    'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
   applicationName: 'Verdicta',
   authors: [{ name: 'Verdicta Editorial Lab' }],
   creator: 'Verdicta',
@@ -50,7 +49,7 @@ export const metadata: Metadata = {
     siteName: 'Verdicta',
     title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
     description:
-      'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+      'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
     images: [
       {
         url: `${SITE_URL}/og-default.png`,
@@ -64,7 +63,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
     description:
-      'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+      'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
     images: [`${SITE_URL}/og-default.png`],
   },
 };
@@ -81,22 +80,22 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${inter.variable} ${ibmPlexMono.variable}`}
     >
       <head>
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://lh3.googleusercontent.com" crossOrigin="anonymous" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem('verdicta_theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}`,
           }}
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
           rel="stylesheet"
         />
       </head>
       <body className="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
-        <CompareTrayProvider>
-          <SiteHeader />
-          {children}
-          <SiteFooter />
-        </CompareTrayProvider>
+        <SiteHeader />
+        {children}
+        <SiteFooter />
       </body>
     </html>
   );

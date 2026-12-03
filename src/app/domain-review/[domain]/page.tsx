@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1, getReviewByDomainOrSlugFromD1 } from '@/lib/d1';
+import { getCategoryAlternativesFromD1, getReviewByDomainOrSlugFromD1 } from '@/lib/d1';
 import { buildPageMetadata } from '@/lib/seo';
 import { ReviewDetailView } from '@/components/ReviewDetailView';
 
@@ -54,12 +54,11 @@ export default async function DomainReviewPage({
 }) {
   const { domain } = await params;
   const decoded = decodeURIComponent(domain);
-  const [review, allReviews] = await Promise.all([
-    getReviewByDomainOrSlugFromD1(decoded),
-    getAllReviewsFromD1(),
-  ]);
+  const review = await getReviewByDomainOrSlugFromD1(decoded);
 
   if (!review) notFound();
 
-  return <ReviewDetailView review={review} allReviews={allReviews} />;
+  const alternatives = await getCategoryAlternativesFromD1(review.category, review.slug, 3);
+
+  return <ReviewDetailView review={review} alternatives={alternatives} />;
 }

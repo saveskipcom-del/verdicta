@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CATEGORIES, getCategoryMeta, type CategorySlug } from '@/data/reviews';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { DirectoryBrowser } from '@/components/DirectoryBrowser';
@@ -43,7 +43,7 @@ export default async function CategoryDetailPage({
   const category = getCategoryMeta(slug);
   if (!category) notFound();
 
-  const allReviews = await getAllReviewsFromD1();
+  const allReviews = await getAllProductSummariesFromD1();
   const categoryReviews = allReviews.filter((r) => r.category === category.slug);
 
   return (

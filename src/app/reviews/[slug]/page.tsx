@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { PRODUCT_REVIEWS, getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1, getReviewBySlugFromD1 } from '@/lib/d1';
+import { getCategoryAlternativesFromD1, getReviewBySlugFromD1 } from '@/lib/d1';
 import { buildPageMetadata } from '@/lib/seo';
 import { ReviewDetailView } from '@/components/ReviewDetailView';
 
@@ -52,11 +52,7 @@ export default async function ReviewDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [review, allReviews, reqHeaders] = await Promise.all([
-    getReviewBySlugFromD1(slug),
-    getAllReviewsFromD1(),
-    headers(),
-  ]);
+  const [review, reqHeaders] = await Promise.all([getReviewBySlugFromD1(slug), headers()]);
 
   if (!review) notFound();
 
@@ -65,5 +61,7 @@ export default async function ReviewDetailPage({
     permanentRedirect(getReviewPublicUrl(review));
   }
 
-  return <ReviewDetailView review={review} allReviews={allReviews} />;
+  const alternatives = await getCategoryAlternativesFromD1(review.category, review.slug, 3);
+
+  return <ReviewDetailView review={review} alternatives={alternatives} />;
 }

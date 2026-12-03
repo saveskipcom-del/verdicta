@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { TEARDOWN_SPOTLIGHTS } from '@/data/reviews';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildWebsiteJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SearchBar } from '@/components/SearchBar';
@@ -13,19 +13,19 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
   description:
-    'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+    'Independent lab-tested reviews, edge benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
   path: '/',
   keywords: [
     'SaaS reviews',
     'web product reviews',
     'software benchmarks',
-    'AI tools comparison',
+    'AI tools reviews',
     'web hosting benchmarks',
   ],
 });
 
 export default async function HomePage() {
-  const reviews = await getAllReviewsFromD1();
+  const reviews = await getAllProductSummariesFromD1();
 
   return (
     <>
@@ -56,13 +56,13 @@ export default async function HomePage() {
         </section>
 
         {/* Editorial & Visual Spotlight Grid */}
-        <section id="comparisons" aria-labelledby="spotlight-heading" className="flex flex-col gap-gutter-lg">
+        <section id="teardowns" aria-labelledby="spotlight-heading" className="flex flex-col gap-gutter-lg">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <h2 id="spotlight-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               Deep-dive teardowns &amp; web benchmarks
             </h2>
-            <Link href="/compare" className="text-light-primary dark:text-dark-primary hover:underline">
-              <span className="font-label text-label-lg">Explore all teardowns</span>
+            <Link href="/reviews" className="text-light-primary dark:text-dark-primary hover:underline">
+              <span className="font-label text-label-lg">View all reviews</span>
             </Link>
           </div>
 

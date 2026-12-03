@@ -3,7 +3,6 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
-import { useCompareTray } from '@/components/CompareTray';
 
 type SortOption = 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
 
@@ -34,8 +33,6 @@ export function DirectoryBrowser({
   const [sortBy, setSortBy] = useState<SortOption>('editorial');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-
-  const { hasItem, toggleItem } = useCompareTray();
 
   const toggleCategory = (slug: CategorySlug) => {
     setSelectedCategories((prev) =>
@@ -381,9 +378,6 @@ export function DirectoryBrowser({
                   <table className="w-full min-w-[640px] text-left border-collapse">
                     <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
                       <tr>
-                        <th scope="col" className="px-4 py-3 text-light-on-surface-variant w-10">
-                          <span className="sr-only">Compare</span>
-                        </th>
                         <th scope="col" className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           <span className="font-label text-label-md">Product / Website</span>
                         </th>
@@ -418,19 +412,8 @@ export function DirectoryBrowser({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                      {filteredAndSorted.map((item) => {
-                        const isCompared = hasItem(item.slug);
-                        return (
+                      {filteredAndSorted.map((item) => (
                           <tr key={item.slug} className="hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container/50 transition-colors">
-                            <td className="px-4 py-3.5">
-                              <input
-                                type="checkbox"
-                                aria-label={`Select ${item.name} to compare`}
-                                checked={isCompared}
-                                onChange={() => toggleItem({ slug: item.slug, name: item.name })}
-                                className="w-4 h-4 rounded-sm border-light-outline-variant accent-light-primary cursor-pointer"
-                              />
-                            </td>
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-gutter-sm">
                                 <Link
@@ -463,16 +446,13 @@ export function DirectoryBrowser({
                               <span className="font-mono text-mono-md tabular-nums">{item.startingPrice}</span>
                             </td>
                           </tr>
-                        );
-                      })}
+                      ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
                 <div className="hidden md:grid grid-cols-2 gap-gutter-md">
-                  {filteredAndSorted.map((item) => {
-                    const isCompared = hasItem(item.slug);
-                    return (
+                  {filteredAndSorted.map((item) => (
                       <div
                         key={item.slug}
                         className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors"
@@ -502,27 +482,21 @@ export function DirectoryBrowser({
                           <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary tabular-nums">
                             {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()}) · {item.startingPrice}
                           </span>
-                          <label className="inline-flex items-center gap-1 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={isCompared}
-                              onChange={() => toggleItem({ slug: item.slug, name: item.name })}
-                              className="w-3.5 h-3.5 accent-light-primary"
-                            />
-                            <span className="font-label text-label-sm">Compare</span>
-                          </label>
+                          <Link
+                            href={getReviewPublicUrl(item)}
+                            className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+                          >
+                            Read review →
+                          </Link>
                         </div>
                       </div>
-                    );
-                  })}
+                  ))}
                 </div>
               )}
 
               {/* Ranked Mobile Directory Cards */}
               <div className="md:hidden flex flex-col gap-gutter-md">
-                {filteredAndSorted.map((item) => {
-                  const isCompared = hasItem(item.slug);
-                  return (
+                {filteredAndSorted.map((item) => (
                     <div
                       key={item.slug}
                       className="flex flex-col gap-gutter-sm p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest"
@@ -544,24 +518,12 @@ export function DirectoryBrowser({
                         <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary tabular-nums">
                           {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
                         </span>
-                        <div className="flex items-center gap-gutter-md">
-                          <span className="font-mono text-mono-sm tabular-nums">
-                            From {item.startingPrice}
-                          </span>
-                          <label className="inline-flex items-center gap-1 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={isCompared}
-                              onChange={() => toggleItem({ slug: item.slug, name: item.name })}
-                              className="w-3.5 h-3.5 accent-light-primary"
-                            />
-                            <span className="font-label text-label-sm">Compare</span>
-                          </label>
-                        </div>
+                        <span className="font-mono text-mono-sm tabular-nums">
+                          From {item.startingPrice}
+                        </span>
                       </div>
                     </div>
-                  );
-                })}
+                ))}
               </div>
             </>
           )}

@@ -95,6 +95,7 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
             src={featuredReview.heroImageUrl}
             alt={featuredReview.heroImageAlt}
             fallbackLabel={`${featuredReview.name} Lab Review`}
+            priority
             className="w-full h-48 sm:h-56 lg:h-72 object-cover rounded border border-light-outline-variant dark:border-dark-outline-variant"
           />
 

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
-import { CATEGORIES, SITE_URL, TOP_COMPARISON_PAIRS, getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { CATEGORIES, SITE_URL, getReviewPublicUrl } from '@/data/reviews';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const reviews = await getAllReviewsFromD1();
+  const reviews = await getAllProductSummariesFromD1();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -25,12 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date('2026-12-03'),
       changeFrequency: 'weekly',
       priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/compare`,
-      lastModified: new Date('2026-12-03'),
-      changeFrequency: 'weekly',
-      priority: 0.85,
     },
     {
       url: `${SITE_URL}/methodology`,
@@ -59,13 +53,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  const comparisonRoutes: MetadataRoute.Sitemap = TOP_COMPARISON_PAIRS.map((pair) => ({
-    url: `${SITE_URL}/compare/${pair}`,
-    lastModified: new Date('2026-12-03'),
-    changeFrequency: 'weekly',
-    priority: 0.85,
-  }));
-
   const reviewRoutes: MetadataRoute.Sitemap = reviews.map((r) => ({
     url: getReviewPublicUrl(r),
     lastModified: new Date(r.updatedIso),
@@ -73,5 +60,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...comparisonRoutes, ...reviewRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...reviewRoutes];
 }

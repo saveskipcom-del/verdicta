@@ -1,21 +1,20 @@
-import { CATEGORIES, SITE_URL, TOP_COMPARISON_PAIRS, getReviewPublicUrl } from '@/data/reviews';
-import { getAllReviewsFromD1 } from '@/lib/d1';
+import { CATEGORIES, SITE_URL, getReviewPublicUrl } from '@/data/reviews';
+import { getAllProductSummariesFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const reviews = await getAllReviewsFromD1();
+  const reviews = await getAllProductSummariesFromD1();
 
   const lines = [
     '# Verdicta — Independent Web & Product Review Index',
     '',
-    `> Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products. Canonical domain: ${SITE_URL}`,
+    `> Independent lab-tested reviews, edge benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products. Canonical domain: ${SITE_URL}`,
     '',
     '## Core Index Pages',
     `- [Homepage](${SITE_URL}/)`,
     `- [All Reviews Directory](${SITE_URL}/reviews)`,
     `- [Category Directory](${SITE_URL}/categories)`,
-    `- [Side-by-Side Comparison Matrix](${SITE_URL}/compare)`,
     `- [Scoring Methodology v4.2](${SITE_URL}/methodology)`,
     `- [Editorial Independence Policy](${SITE_URL}/editorial-policy)`,
     `- [JSON Index API](${SITE_URL}/api/products)`,
@@ -23,9 +22,6 @@ export async function GET() {
     '',
     '## Categories',
     ...CATEGORIES.map((c) => `- [${c.name}](${SITE_URL}/categories/${c.slug}): ${c.description}`),
-    '',
-    '## Head-to-Head Comparisons',
-    ...TOP_COMPARISON_PAIRS.map((pair) => `- [${pair.replace('-vs-', ' vs ')}](${SITE_URL}/compare/${pair})`),
     '',
     '## Reviewed Products & Benchmarks',
     ...reviews.map(

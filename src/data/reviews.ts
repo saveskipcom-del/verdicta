@@ -113,17 +113,6 @@ export function getProductVisitUrl(review: {
   return review.websiteUrl;
 }
 
-export const TOP_COMPARISON_PAIRS = [
-  'linear-vs-jira',
-  'cloudflare-pages-vs-vercel',
-  'framer-sites-vs-webflow',
-  'perplexity-pro-vs-claude',
-  'cursor-vs-claude',
-  'supabase-vs-vercel',
-  'raycast-vs-linear',
-  'ghost-vs-webflow',
-];
-
 export const CATEGORIES: CategoryMeta[] = [
   {
     slug: 'saas',
@@ -1346,14 +1335,14 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
 
 export const TEARDOWN_SPOTLIGHTS: TeardownSpotlight[] = [
   {
-    slug: 'cloudflare-vs-vercel',
+    slug: 'cloudflare-pages-benchmark',
     badge: 'Hosting Benchmark',
     score: '9.3',
-    title: 'Cloudflare Pages vs Vercel in 2026',
-    summary: 'We measured cold starts, bandwidth overages, and global TTFB across 18 edge regions.',
+    title: 'Cloudflare Pages 2026 Edge Benchmark',
+    summary: 'We measured cold starts, zero bandwidth egress fees, and global TTFB across 18 edge regions.',
     readTime: '12 min read',
-    ctaLabel: 'Read comparison',
-    href: '/compare/cloudflare-pages-vs-vercel',
+    ctaLabel: 'Read review',
+    href: 'https://pages-cloudflare-com.verdicta.org',
     imageUrl: CLOUDFLARE_HERO,
     imageAlt: 'Global edge network diagram',
   },
