@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import {
   deleteUserReviewAndRecalcInD1,
+  dismissReviewFlagsInD1,
   getAdminDashboardDataFromD1,
   getD1Database,
+  replyToReviewInD1,
 } from '@/lib/d1';
 import {
   ADMIN_COOKIE_NAME,
@@ -75,6 +77,31 @@ export async function PATCH(request: Request) {
         ipHash,
       });
       return NextResponse.json({ ok: true, id, verified });
+    }
+
+    if (type === 'review_reply' && id) {
+      const replyText = sanitizeText(body.replyText, 1500);
+      const replyAuthor = sanitizeText(body.replyAuthor, 80);
+      await replyToReviewInD1(id, replyText || null, replyAuthor || null);
+      await recordAuditLog(db, {
+        action: replyText ? 'admin.review_reply' : 'admin.review_reply_clear',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+        details: { replyAuthor: replyAuthor || 'Editorial & Profile Team' },
+      });
+      return NextResponse.json({ ok: true, id, replyText: replyText || null });
+    }
+
+    if (type === 'flag_dismiss' && id) {
+      await dismissReviewFlagsInD1(id);
+      await recordAuditLog(db, {
+        action: 'admin.review_flags_dismiss',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, id });
     }
 
     if (

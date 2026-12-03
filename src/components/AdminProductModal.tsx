@@ -55,6 +55,7 @@ export function AdminProductModal({
   const [hasFreeTier, setHasFreeTier] = useState(p?.hasFreeTier ?? ai?.hasFreeTier ?? true);
   const [isOpenSource, setIsOpenSource] = useState(p?.isOpenSource ?? ai?.isOpenSource ?? false);
   const [featured, setFeatured] = useState(p?.featured ?? ai?.featured ?? false);
+  const [claimed, setClaimed] = useState(p?.claimed ?? ai?.claimed ?? false);
   const [badge, setBadge] = useState(p?.badge || ai?.badge || '');
   const [websiteUrl, setWebsiteUrl] = useState(p?.websiteUrl || ai?.websiteUrl || sub?.websiteUrl || 'https://');
   const [affiliateUrl, setAffiliateUrl] = useState(p?.affiliateUrl || ai?.affiliateUrl || '');
@@ -152,6 +153,7 @@ export function AdminProductModal({
       hasFreeTier,
       isOpenSource,
       featured,
+      claimed,
       badge,
       websiteUrl,
       affiliateUrl: affiliateUrl.trim() || undefined,
@@ -460,6 +462,15 @@ export function AdminProductModal({
                 className="w-4 h-4 accent-light-primary"
               />
               <span className="font-label text-label-sm">Featured on Homepage</span>
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={claimed}
+                onChange={(e) => setClaimed(e.target.checked)}
+                className="w-4 h-4 accent-light-primary"
+              />
+              <span className="font-label text-label-sm">Claimed Profile</span>
             </label>
           </div>
 

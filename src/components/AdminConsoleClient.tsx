@@ -7,6 +7,7 @@ import type {
   AuditLogRow,
   PlatformStats,
   RateLimitRow,
+  ReviewFlagRow,
   SubmissionRow,
   SubscriberRow,
 } from '@/lib/d1';
@@ -20,6 +21,7 @@ interface AdminData {
   stats: PlatformStats;
   products: ProductReview[];
   recentReviews: (UserReview & { productSlug: string })[];
+  reviewFlags: ReviewFlagRow[];
   submissions: SubmissionRow[];
   subscribers: SubscriberRow[];
   rateLimits: RateLimitRow[];
@@ -41,7 +43,11 @@ export function AdminConsoleClient() {
   // Filters
   const [productQuery, setProductQuery] = useState('');
   const [productCatFilter, setProductCatFilter] = useState<string>('all');
-  const [reviewFilter, setReviewFilter] = useState<'all' | 'published' | 'hidden'>('all');
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'published' | 'hidden' | 'flagged'>('all');
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyAuthorDraft, setReplyAuthorDraft] = useState('');
+  const [replyTextDraft, setReplyTextDraft] = useState('');
+  const [savingReply, setSavingReply] = useState(false);
   const [reviewQuery, setReviewQuery] = useState('');
   const [subFilter, setSubFilter] = useState<string>('all');
   const [subscriberQuery, setSubscriberQuery] = useState('');
@@ -127,9 +133,9 @@ export function AdminConsoleClient() {
   }
 
   async function moderate(
-    type: 'review' | 'submission' | 'review_verify',
+    type: 'review' | 'submission' | 'review_verify' | 'review_reply' | 'flag_dismiss',
     id: string,
-    payload: { status?: string; verified?: boolean }
+    payload: { status?: string; verified?: boolean; replyText?: string; replyAuthor?: string }
   ) {
     const res = await fetch('/api/admin/data', {
       method: 'PATCH',
@@ -139,6 +145,21 @@ export function AdminConsoleClient() {
     if (res.ok) {
       showToast('Updated in Cloudflare D1.');
       await loadAdminData();
+    }
+  }
+
+  async function saveReply(id: string) {
+    setSavingReply(true);
+    try {
+      await moderate('review_reply', id, {
+        replyText: replyTextDraft.trim(),
+        replyAuthor: replyAuthorDraft.trim(),
+      });
+      setReplyingId(null);
+      setReplyAuthorDraft('');
+      setReplyTextDraft('');
+    } finally {
+      setSavingReply(false);
     }
   }
 
@@ -159,6 +180,18 @@ export function AdminConsoleClient() {
     });
     if (res.ok) {
       showToast(`${slug} featured status updated.`);
+      await loadAdminData();
+    }
+  }
+
+  async function toggleClaimed(slug: string, currentClaimed: boolean) {
+    const res = await fetch(`/api/admin/products/${slug}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ claimed: !currentClaimed }),
+    });
+    if (res.ok) {
+      showToast(`${slug} claimed status updated.`);
       await loadAdminData();
     }
   }
@@ -307,8 +340,12 @@ export function AdminConsoleClient() {
     const q = reviewQuery.trim().toLowerCase();
     return data.recentReviews.filter((r) => {
       const st = r.status || 'published';
-      if (reviewFilter !== 'all' && st !== reviewFilter) return false;
-      if (q && !`${r.productSlug} ${r.author} ${r.comment}`.toLowerCase().includes(q)) return false;
+      if (reviewFilter === 'flagged') {
+        if ((r.flagsCount ?? 0) === 0) return false;
+      } else if (reviewFilter !== 'all' && st !== reviewFilter) {
+        return false;
+      }
+      if (q && !`${r.productSlug} ${r.author} ${r.title || ''} ${r.comment}`.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [data, reviewFilter, reviewQuery]);
@@ -809,17 +846,30 @@ export function AdminConsoleClient() {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleFeatured(p.slug, Boolean(p.featured))}
-                            className={`px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
-                              p.featured
-                                ? 'bg-light-secondary-container text-light-on-secondary-container border-light-secondary'
-                                : 'border-light-outline-variant text-light-on-surface-variant'
-                            }`}
-                          >
-                            {p.featured ? 'Featured' : 'Standard'}
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleFeatured(p.slug, Boolean(p.featured))}
+                              className={`px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
+                                p.featured
+                                  ? 'bg-light-secondary-container text-light-on-secondary-container border-light-secondary'
+                                  : 'border-light-outline-variant text-light-on-surface-variant'
+                              }`}
+                            >
+                              {p.featured ? 'Featured' : 'Standard'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleClaimed(p.slug, Boolean(p.claimed))}
+                              className={`px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
+                                p.claimed
+                                  ? 'bg-[#00b67a]/15 text-[#007a52] border-[#00b67a]'
+                                  : 'border-light-outline-variant text-light-on-surface-variant'
+                              }`}
+                            >
+                              {p.claimed ? 'Claimed' : 'Unclaimed'}
+                            </button>
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
@@ -858,7 +908,7 @@ export function AdminConsoleClient() {
                   placeholder="Search reviews or author..."
                   className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
                 />
-                {(['all', 'published', 'hidden'] as const).map((st) => (
+                {(['all', 'published', 'hidden', 'flagged'] as const).map((st) => (
                   <button
                     key={st}
                     type="button"
@@ -874,61 +924,170 @@ export function AdminConsoleClient() {
                 ))}
               </div>
 
-              {filteredReviews.map((r) => (
-                <div
-                  key={r.id}
-                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
-                >
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link href={getReviewPublicUrl(data.products.find((p) => p.slug === r.productSlug) || { slug: r.productSlug })} className="font-label text-label-lg text-light-primary hover:underline">
-                        {r.productSlug}
-                      </Link>
-                      <span className="font-mono text-mono-sm text-light-secondary">{r.rating.toFixed(1)} ★</span>
-                      <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-surface-container-low">
-                        {r.status || 'published'}
-                      </span>
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                        Helpful: {r.helpfulCount ?? 0}
-                      </span>
+              {filteredReviews.map((r) => {
+                const openFlags = (data.reviewFlags || []).filter(
+                  (f) => f.review_id === r.id && f.status === 'open'
+                );
+                const isReplying = replyingId === r.id;
+                return (
+                  <div
+                    key={r.id}
+                    className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-3"
+                  >
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-gutter-md">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link href={getReviewPublicUrl(data.products.find((p) => p.slug === r.productSlug) || { slug: r.productSlug })} className="font-label text-label-lg text-light-primary hover:underline">
+                            {r.productSlug}
+                          </Link>
+                          <span className="font-mono text-mono-sm text-light-secondary">{r.rating.toFixed(1)} ★</span>
+                          <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-surface-container-low">
+                            {r.status || 'published'}
+                          </span>
+                          <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                            Helpful: {r.helpfulCount ?? 0}
+                          </span>
+                          {(r.flagsCount ?? 0) > 0 && (
+                            <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-error-container text-light-on-error-container">
+                              Flagged ({r.flagsCount})
+                            </span>
+                          )}
+                        </div>
+                        {r.title && (
+                          <p className="font-headline text-title-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                            {r.title}
+                          </p>
+                        )}
+                        <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                          <strong>{r.author}</strong> ({r.role}): {r.comment}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-mono-sm text-light-outline">
+                          <span>Posted: {r.date}</span>
+                          {r.experienceDate && <span>Experience: {r.experienceDate}</span>}
+                        </div>
+
+                        {openFlags.length > 0 && (
+                          <div className="mt-1 p-2.5 rounded border border-light-error/40 bg-light-error-container/20 text-body-sm flex flex-col gap-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-label text-label-sm text-light-error">
+                                Open User Flags ({openFlags.length})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => moderate('flag_dismiss', r.id, {})}
+                                className="px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm hover:border-light-primary"
+                              >
+                                Dismiss Flags
+                              </button>
+                            </div>
+                            <ul className="list-disc pl-4 text-label-sm text-light-on-surface-variant space-y-0.5">
+                              {openFlags.map((f) => (
+                                <li key={f.id}>
+                                  <strong className="capitalize">{f.reason}</strong>
+                                  {f.details ? ` — ${f.details}` : ''} ({f.created_at.slice(0, 10)})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {r.replyText && (
+                          <div className="mt-1 pl-3 border-l-2 border-[#00b67a] text-body-sm">
+                            <p className="font-label text-label-sm text-[#007a52]">
+                              Reply from {r.replyAuthor || 'Official Team'} ({r.replyDate || 'published'})
+                            </p>
+                            <p className="text-light-on-surface-variant">{r.replyText}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isReplying) {
+                              setReplyingId(null);
+                            } else {
+                              setReplyingId(r.id);
+                              setReplyAuthorDraft(r.replyAuthor || `${r.productSlug} Team`);
+                              setReplyTextDraft(r.replyText || '');
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded border border-light-primary text-light-primary font-label text-label-sm"
+                        >
+                          {r.replyText ? 'Edit Reply' : 'Reply'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moderate('review_verify', r.id, { verified: !r.verified })}
+                          className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                        >
+                          {r.verified ? 'Unverify' : 'Verify'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moderate('review', r.id, { status: 'published' })}
+                          className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary font-label text-label-sm"
+                        >
+                          Publish
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moderate('review', r.id, { status: 'hidden' })}
+                          className="px-2.5 py-1 rounded border border-light-tertiary text-light-tertiary font-label text-label-sm"
+                        >
+                          Hide
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteRecord('review', r.id)}
+                          className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                      <strong>{r.author}</strong> ({r.role}): {r.comment}
-                    </p>
-                    <span className="font-mono text-mono-sm text-light-outline">{r.date}</span>
+
+                    {isReplying && (
+                      <div className="pt-3 border-t border-light-outline-variant/60 flex flex-col gap-2">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            value={replyAuthorDraft}
+                            onChange={(e) => setReplyAuthorDraft(e.target.value)}
+                            placeholder="Reply Author (e.g. Linear Support)"
+                            className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-body-sm"
+                          />
+                          <input
+                            type="text"
+                            value={replyTextDraft}
+                            onChange={(e) => setReplyTextDraft(e.target.value)}
+                            placeholder="Official public response (leave empty & save to clear)"
+                            className="md:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-body-sm"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={savingReply}
+                            onClick={() => saveReply(r.id)}
+                            className="px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+                          >
+                            {savingReply ? 'Saving...' : 'Save Reply'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReplyingId(null)}
+                            className="px-3 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => moderate('review_verify', r.id, { verified: !r.verified })}
-                      className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm"
-                    >
-                      {r.verified ? 'Unverify' : 'Verify'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moderate('review', r.id, { status: 'published' })}
-                      className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary font-label text-label-sm"
-                    >
-                      Publish
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moderate('review', r.id, { status: 'hidden' })}
-                      className="px-2.5 py-1 rounded border border-light-tertiary text-light-tertiary font-label text-label-sm"
-                    >
-                      Hide
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteRecord('review', r.id)}
-                      className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

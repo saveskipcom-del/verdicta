@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
+import { TrustStars } from '@/components/TrustStars';
 
 type SortOption = 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
 
@@ -438,9 +439,12 @@ export function DirectoryBrowser({
                               </span>
                             </td>
                             <td className="px-4 py-3.5 text-light-secondary dark:text-dark-secondary">
-                              <span className="font-mono text-mono-md tabular-nums">
-                                {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
-                              </span>
+                              <div className="flex items-center gap-2">
+                                <TrustStars rating={item.userRating} size="xs" />
+                                <span className="font-mono text-mono-md tabular-nums">
+                                  {item.userRating.toFixed(1)} ({item.userReviewCount.toLocaleString()})
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 py-3.5 text-right text-light-on-surface-variant dark:text-dark-on-surface-variant">
                               <span className="font-mono text-mono-md tabular-nums">{item.startingPrice}</span>

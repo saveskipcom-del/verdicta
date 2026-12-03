@@ -34,6 +34,7 @@ interface ProductRow {
   updated_iso: string;
   badge: string | null;
   featured: number;
+  claimed?: number;
   read_time: string;
   author_json: string;
   hero_image_url: string;
@@ -51,15 +52,30 @@ interface ProductRow {
 interface UserReviewRow {
   id: string;
   product_slug: string;
+  title?: string | null;
   author: string;
   role: string;
   rating: number;
   date: string;
+  experience_date?: string | null;
   verified: number;
   comment: string;
   helpful_count?: number;
   status?: string;
+  reply_text?: string | null;
+  reply_author?: string | null;
+  reply_date?: string | null;
+  flags_count?: number;
   created_at?: string;
+}
+
+export interface ReviewFlagRow {
+  id: string;
+  review_id: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  created_at: string;
 }
 
 export interface SubmissionRow {
@@ -124,6 +140,7 @@ export interface AdminProductInput {
   affiliateUrl?: string;
   badge?: string;
   featured: boolean;
+  claimed?: boolean;
   readTime: string;
   heroImageUrl: string;
   heroImageAlt: string;
@@ -180,6 +197,7 @@ function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
     updatedIso: row.updated_iso,
     badge: row.badge ?? undefined,
     featured: Boolean(row.featured),
+    claimed: Boolean(row.claimed),
     readTime: row.read_time,
     author: safeJsonParse(row.author_json, {
       name: 'Verdicta Editorial Lab',
@@ -210,14 +228,20 @@ function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
 function mapUserReviewRow(row: UserReviewRow): UserReview {
   return {
     id: row.id,
+    title: row.title ?? undefined,
     author: row.author,
     role: row.role,
     rating: Number(row.rating),
     date: row.date,
+    experienceDate: row.experience_date ?? undefined,
     verified: Boolean(row.verified),
     comment: row.comment,
     helpfulCount: Number(row.helpful_count ?? 0),
     status: row.status ?? 'published',
+    replyText: row.reply_text ?? undefined,
+    replyAuthor: row.reply_author ?? undefined,
+    replyDate: row.reply_date ?? undefined,
+    flagsCount: Number(row.flags_count ?? 0),
   };
 }
 
@@ -447,9 +471,11 @@ export async function searchReviewsFromD1(query: string): Promise<ProductReview[
 
 export async function insertUserReviewInD1(input: {
   productSlug: string;
+  title?: string;
   author: string;
   role: string;
   rating: number;
+  experienceDate?: string;
   comment: string;
 }): Promise<{ review: UserReview; persisted: boolean }> {
   const id = `rev-${crypto.randomUUID()}`;
@@ -463,14 +489,17 @@ export async function insertUserReviewInD1(input: {
 
   const review: UserReview = {
     id,
+    title: input.title?.trim() || undefined,
     author: input.author,
     role: input.role || 'Verified User',
     rating: clampedRating,
     date: formattedDate,
+    experienceDate: input.experienceDate?.trim() || undefined,
     verified: true,
     comment: input.comment,
     helpfulCount: 0,
     status: 'published',
+    flagsCount: 0,
   };
 
   const db = await getD1Database();
@@ -495,15 +524,17 @@ export async function insertUserReviewInD1(input: {
   await db.batch([
     db
       .prepare(
-        "INSERT INTO user_reviews (id, product_slug, author, role, rating, date, verified, comment, helpful_count, status) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 0, 'published')"
+        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, 'published', 0)"
       )
       .bind(
         review.id,
         input.productSlug,
+        review.title || null,
         review.author,
         review.role,
         review.rating,
         review.date,
+        review.experienceDate || null,
         review.comment
       ),
     db
@@ -512,6 +543,96 @@ export async function insertUserReviewInD1(input: {
   ]);
 
   return { review, persisted: true };
+}
+
+export async function flagReviewInD1(params: {
+  reviewId: string;
+  reason: string;
+  details?: string;
+  reporterHash: string;
+}): Promise<{ flagsCount: number; alreadyFlagged: boolean }> {
+  const db = await getD1Database();
+  if (!db) {
+    return { flagsCount: 1, alreadyFlagged: false };
+  }
+
+  const existingRev = await db
+    .prepare('SELECT id, flags_count FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(params.reviewId)
+    .first<{ id: string; flags_count: number }>();
+
+  if (!existingRev) {
+    throw new Error('Review not found');
+  }
+
+  const existingFlag = await db
+    .prepare('SELECT id FROM review_flags WHERE review_id = ? AND reporter_hash = ? LIMIT 1')
+    .bind(params.reviewId, params.reporterHash)
+    .first<{ id: string }>();
+
+  if (existingFlag) {
+    return {
+      flagsCount: Number(existingRev.flags_count ?? 1),
+      alreadyFlagged: true,
+    };
+  }
+
+  const nextFlags = Number(existingRev.flags_count ?? 0) + 1;
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO review_flags (id, review_id, reason, details, reporter_hash, status) VALUES (?, ?, ?, ?, ?, 'open')"
+      )
+      .bind(
+        `flg-${crypto.randomUUID()}`,
+        params.reviewId,
+        params.reason,
+        params.details || null,
+        params.reporterHash
+      ),
+    db
+      .prepare('UPDATE user_reviews SET flags_count = ? WHERE id = ?')
+      .bind(nextFlags, params.reviewId),
+  ]);
+
+  return { flagsCount: nextFlags, alreadyFlagged: false };
+}
+
+export async function replyToReviewInD1(
+  reviewId: string,
+  replyText: string | null,
+  replyAuthor: string | null
+): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  if (!replyText) {
+    await db
+      .prepare('UPDATE user_reviews SET reply_text = NULL, reply_author = NULL, reply_date = NULL WHERE id = ?')
+      .bind(reviewId)
+      .run();
+    return;
+  }
+
+  const formattedDate = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date());
+
+  await db
+    .prepare('UPDATE user_reviews SET reply_text = ?, reply_author = ?, reply_date = ? WHERE id = ?')
+    .bind(replyText, replyAuthor || 'Editorial & Profile Team', formattedDate, reviewId)
+    .run();
+}
+
+export async function dismissReviewFlagsInD1(reviewId: string): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db.batch([
+    db.prepare("UPDATE review_flags SET status = 'dismissed' WHERE review_id = ?").bind(reviewId),
+    db.prepare('UPDATE user_reviews SET flags_count = 0 WHERE id = ?').bind(reviewId),
+  ]);
 }
 
 export async function insertProductSubmissionInD1(input: {
@@ -650,6 +771,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
   stats: PlatformStats;
   products: ProductReview[];
   recentReviews: (UserReview & { productSlug: string })[];
+  reviewFlags: ReviewFlagRow[];
   submissions: SubmissionRow[];
   subscribers: SubscriberRow[];
   rateLimits: RateLimitRow[];
@@ -661,6 +783,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
       stats: await getPlatformStatsFromD1(),
       products: PRODUCT_REVIEWS,
       recentReviews: [],
+      reviewFlags: [],
       submissions: [],
       subscribers: [],
       rateLimits: [],
@@ -677,15 +800,17 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     votesCountRes,
     rlRes,
     audRes,
+    flagsRes,
   ] = await db.batch([
     db.prepare('SELECT * FROM products ORDER BY featured DESC, editorial_score DESC'),
-    db.prepare('SELECT * FROM user_reviews ORDER BY created_at DESC LIMIT 100'),
+    db.prepare('SELECT * FROM user_reviews ORDER BY flags_count DESC, created_at DESC LIMIT 120'),
     db.prepare('SELECT COUNT(*) as c FROM user_reviews'),
     db.prepare('SELECT * FROM product_submissions ORDER BY created_at DESC LIMIT 100'),
     db.prepare('SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 200'),
     db.prepare('SELECT COUNT(*) as c FROM review_votes'),
     db.prepare('SELECT * FROM rate_limits ORDER BY reset_at DESC LIMIT 50'),
     db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60'),
+    db.prepare("SELECT * FROM review_flags WHERE status = 'open' ORDER BY created_at DESC LIMIT 100"),
   ]);
 
   const productRows = (productsRes.results || []) as unknown as ProductRow[];
@@ -694,6 +819,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     ...mapUserReviewRow(r),
     productSlug: r.product_slug,
   }));
+  const reviewFlags = (flagsRes.results || []) as unknown as ReviewFlagRow[];
   const submissions = (subRes.results || []) as unknown as SubmissionRow[];
   const subscribers = (subsRes.results || []) as unknown as SubscriberRow[];
   const rateLimits = (rlRes.results || []) as unknown as RateLimitRow[];
@@ -712,6 +838,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     stats,
     products,
     recentReviews,
+    reviewFlags,
     submissions,
     subscribers,
     rateLimits,
@@ -768,8 +895,8 @@ export async function upsertProductInD1(
           has_free_tier, is_open_source, platforms, best_for, website_url, website_domain,
           updated_at, updated_iso, badge, featured, read_time, author_json,
           hero_image_url, hero_image_alt, pros_json, cons_json, benchmarks_json,
-          pricing_tiers_json, long_form_sections_json, faqs_json, primary_competitor_slug, schema_category, affiliate_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          pricing_tiers_json, long_form_sections_json, faqs_json, primary_competitor_slug, schema_category, affiliate_url, claimed
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         input.slug,
@@ -807,7 +934,8 @@ export async function upsertProductInD1(
         JSON.stringify(input.faqs),
         input.primaryCompetitorSlug,
         input.schemaCategory,
-        input.affiliateUrl || null
+        input.affiliateUrl || null,
+        input.claimed ? 1 : 0
       )
       .run();
   } else {
@@ -820,7 +948,7 @@ export async function upsertProductInD1(
           website_domain = ?, updated_at = ?, updated_iso = ?, badge = ?, featured = ?, read_time = ?,
           hero_image_url = ?, hero_image_alt = ?, pros_json = ?, cons_json = ?, benchmarks_json = ?,
           pricing_tiers_json = ?, long_form_sections_json = ?, faqs_json = ?,
-          primary_competitor_slug = ?, schema_category = ?, affiliate_url = ?
+          primary_competitor_slug = ?, schema_category = ?, affiliate_url = ?, claimed = ?
         WHERE slug = ?`
       )
       .bind(
@@ -856,6 +984,7 @@ export async function upsertProductInD1(
         input.primaryCompetitorSlug,
         input.schemaCategory,
         input.affiliateUrl || null,
+        input.claimed ? 1 : 0,
         input.slug
       )
       .run();
@@ -895,6 +1024,18 @@ export async function updateProductAffiliateUrlInD1(
   await db
     .prepare('UPDATE products SET affiliate_url = ? WHERE slug = ?')
     .bind(affiliateUrl, slug)
+    .run();
+}
+
+export async function updateProductClaimedInD1(
+  slug: string,
+  claimed: boolean
+): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db
+    .prepare('UPDATE products SET claimed = ? WHERE slug = ?')
+    .bind(claimed ? 1 : 0, slug)
     .run();
 }
 

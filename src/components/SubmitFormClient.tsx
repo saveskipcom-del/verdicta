@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
+import { InteractiveStarPicker } from '@/components/TrustStars';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product';
@@ -19,9 +20,13 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
 
   // Review state
   const [productSlug, setProductSlug] = useState(catalog[0]?.slug || 'linear');
+  const [reviewTitle, setReviewTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [authorRole, setAuthorRole] = useState('');
-  const [rating, setRating] = useState('5');
+  const [rating, setRating] = useState(5);
+  const [experienceDate, setExperienceDate] = useState(() =>
+    new Date().toISOString().slice(0, 7)
+  );
   const [comment, setComment] = useState('');
 
   // Product state
@@ -49,9 +54,11 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
           ? {
               mode,
               productSlug,
+              title: reviewTitle.trim() || undefined,
               authorName,
               authorRole,
-              rating: Number(rating),
+              rating,
+              experienceDate,
               comment,
               website_confirm: honeypot,
               recaptchaToken,
@@ -73,9 +80,11 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
       } else {
         setResultMessage(data.message || 'Submitted.');
         if (mode === 'review') {
+          setReviewTitle('');
           setAuthorName('');
           setAuthorRole('');
           setComment('');
+          setRating(5);
           setRecaptchaToken(null);
           setRecaptchaReset((n) => n + 1);
         } else {
@@ -185,21 +194,41 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
                 </select>
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor="sub-rating" className="font-label text-label-md text-light-on-surface">
-                  Overall Score
+                <label className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  TrustRating (1–5 ★)
                 </label>
-                <select
-                  id="sub-rating"
-                  value={rating}
-                  onChange={(e) => setRating(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
-                >
-                  <option value="5">5.0 ★ — Best in class</option>
-                  <option value="4.5">4.5 ★ — Strongly recommend</option>
-                  <option value="4">4.0 ★ — Solid with trade-offs</option>
-                  <option value="3">3.0 ★ — Average</option>
-                  <option value="2">2.0 ★ — Below expectations</option>
-                </select>
+                <div className="py-1">
+                  <InteractiveStarPicker value={rating} onChange={setRating} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-title" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Review Title
+                </label>
+                <input
+                  id="sub-title"
+                  type="text"
+                  maxLength={120}
+                  value={reviewTitle}
+                  onChange={(e) => setReviewTitle(e.target.value)}
+                  placeholder="Headline summary of your experience"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-exp-date" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Date of Experience
+                </label>
+                <input
+                  id="sub-exp-date"
+                  type="month"
+                  value={experienceDate}
+                  onChange={(e) => setExperienceDate(e.target.value)}
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
               </div>
             </div>
 

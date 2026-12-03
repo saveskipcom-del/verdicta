@@ -1,14 +1,23 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { ProductReview, UserReview } from '@/data/reviews';
+import { SITE_URL, getReviewPublicUrl, type ProductReview, type UserReview } from '@/data/reviews';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
+import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
 
 interface ReviewClientProps {
   review: ProductReview;
 }
 
 type ReviewSort = 'helpful' | 'highest' | 'lowest' | 'recent';
+
+const FLAG_REASONS = [
+  'Spam or fake review',
+  'Not a genuine customer experience',
+  'Harmful or abusive content',
+  'Contains personal information',
+  'Promotional link or conflict of interest',
+] as const;
 
 /**
  * Tabbed technical benchmarks and pricing breakdown rendered inside the review body.
@@ -134,18 +143,100 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
 }
 
 /**
- * Full verified community user reviews section placed directly after the FAQs section.
+ * TrustBox-style embed widget preview & copy code modal trigger for profile owners.
+ */
+export function TrustBadgeEmbedButton({ review }: ReviewClientProps) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const profileUrl = getReviewPublicUrl(review);
+  const widgetImgUrl = `${SITE_URL}/api/widget/${review.slug}`;
+  const embedHtml = `<a href="${profileUrl}" target="_blank" rel="noopener"><img src="${widgetImgUrl}" alt="${review.name} TrustScore on Verdicta" width="320" height="96" /></a>`;
+
+  async function copySnippet() {
+    try {
+      await navigator.clipboard.writeText(embedHtml);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary transition-colors font-label text-label-md"
+      >
+        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+          code
+        </span>
+        <span>{open ? 'Hide TrustBadge Embed' : 'Embed TrustBadge Widget'}</span>
+      </button>
+
+      {open && (
+        <div className="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
+          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Live TrustScore Badge Preview
+          </span>
+          <img
+            src={`/api/widget/${review.slug}`}
+            alt={`${review.name} TrustBadge preview`}
+            width={320}
+            height={96}
+            className="w-full h-auto rounded border border-light-outline-variant dark:border-dark-outline-variant"
+          />
+          <textarea
+            readOnly
+            rows={3}
+            value={embedHtml}
+            aria-label="Embeddable TrustBadge HTML snippet"
+            className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-2 font-mono text-[11px] text-light-on-surface dark:text-dark-on-surface"
+          />
+          <button
+            type="button"
+            onClick={copySnippet}
+            className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+          >
+            {copied ? 'Copied HTML Snippet!' : 'Copy HTML Embed Code'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Full Trustpilot-grade verified user reviews section placed directly after the FAQs section.
  */
 export function UserReviewsSection({ review }: ReviewClientProps) {
   const [communityReviews, setCommunityReviews] = useState<UserReview[]>(review.userReviews);
   const [addedDeltaRating, setAddedDeltaRating] = useState<number[]>([]);
   const [reviewSort, setReviewSort] = useState<ReviewSort>('helpful');
+  const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [keywordFilter, setKeywordFilter] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Flagging state
+  const [flaggingId, setFlaggingId] = useState<string | null>(null);
+  const [flagReason, setFlagReason] = useState<string>(FLAG_REASONS[0]);
+  const [flagDetails, setFlagDetails] = useState('');
+  const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
+  const [flagMessage, setFlagMessage] = useState<string | null>(null);
+
+  // Form state
   const [showForm, setShowForm] = useState(false);
+  const [reviewTitle, setReviewTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [authorRole, setAuthorRole] = useState('');
-  const [rating, setRating] = useState('5');
+  const [rating, setRating] = useState(5);
+  const [experienceDate, setExperienceDate] = useState(() =>
+    new Date().toISOString().slice(0, 7)
+  );
   const [comment, setComment] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -164,14 +255,24 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   }, [review.userRating, review.userReviewCount, addedDeltaRating, totalCount]);
 
   const sortedReviews = useMemo(() => {
-    const base = verifiedOnly ? communityReviews.filter((r) => r.verified) : communityReviews;
+    const q = keywordFilter.trim().toLowerCase();
+    const base = communityReviews.filter((r) => {
+      if (verifiedOnly && !r.verified) return false;
+      if (starFilter !== null && Math.round(r.rating) !== starFilter) return false;
+      if (q) {
+        const hay = `${r.title || ''} ${r.comment} ${r.author} ${r.role} ${r.replyText || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
     return [...base].sort((a, b) => {
       if (reviewSort === 'highest') return b.rating - a.rating;
       if (reviewSort === 'lowest') return a.rating - b.rating;
       if (reviewSort === 'helpful') return (b.helpfulCount ?? 0) - (a.helpfulCount ?? 0);
       return 0; // already newest first from D1
     });
-  }, [communityReviews, reviewSort, verifiedOnly]);
+  }, [communityReviews, reviewSort, verifiedOnly, starFilter, keywordFilter]);
 
   const ratingHistogram = useMemo(() => {
     const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -198,16 +299,17 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     setSubmitError(null);
 
     try {
-      const numericRating = Number(rating);
       const res = await fetch('/api/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'review',
           productSlug: review.slug,
+          title: reviewTitle.trim() || undefined,
           authorName: authorName.trim(),
           authorRole: authorRole.trim() || 'Verified User',
-          rating: numericRating,
+          rating,
+          experienceDate,
           comment: comment.trim(),
           website_confirm: honeypot,
           recaptchaToken,
@@ -227,23 +329,27 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
 
       const newEntry: UserReview = data.review || {
         id: data.id || `user-${Date.now()}`,
+        title: reviewTitle.trim() || undefined,
         author: authorName.trim(),
         role: authorRole.trim() || 'Verified User',
-        rating: numericRating,
+        rating,
         date: 'Dec 3, 2026',
+        experienceDate,
         verified: true,
         comment: comment.trim(),
         helpfulCount: 0,
       };
       setCommunityReviews((prev) => [newEntry, ...prev]);
       setAddedDeltaRating((prev) => [...prev, newEntry.rating]);
+      setReviewTitle('');
       setAuthorName('');
       setAuthorRole('');
-      setRating('5');
+      setRating(5);
       setComment('');
       setRecaptchaToken(null);
       setRecaptchaReset((n) => n + 1);
       setShowForm(false);
+      setStarFilter(null);
       setSubmittedNotice(
         data.message || `Thank you — your review for ${review.name} has been published.`
       );
@@ -275,6 +381,48 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     }
   }
 
+  async function handleFlagSubmit(e: React.FormEvent, reviewId: string) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/reviews/flag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewId,
+          reason: flagReason,
+          details: flagDetails.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as { error?: string; alreadyFlagged?: boolean };
+      if (res.ok) {
+        setFlaggedIds((prev) => ({ ...prev, [reviewId]: true }));
+        setFlaggingId(null);
+        setFlagDetails('');
+        setFlagMessage(
+          json.alreadyFlagged
+            ? 'You already flagged this review — it is in our moderation queue.'
+            : 'Thank you. This review has been flagged for editorial moderation.'
+        );
+        setTimeout(() => setFlagMessage(null), 5000);
+      } else {
+        setFlagMessage(json.error || 'Could not report review.');
+      }
+    } catch {
+      setFlagMessage('Network error while flagging review.');
+    }
+  }
+
+  async function copyReviewPermalink(reviewId: string) {
+    const shareUrl = `${getReviewPublicUrl(review)}#${reviewId}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedId(reviewId);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      // ignore clipboard error
+    }
+  }
+
   return (
     <section
       id="user-reviews"
@@ -287,10 +435,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             id="user-reviews-heading"
             className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
           >
-            User Reviews &amp; Community Feedback
+            {review.name} User Reviews &amp; Community Feedback
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Real-world experiences from teams using {review.name} in production.
+            Verified practitioner experiences, ratings distribution, and official profile replies.
           </p>
         </div>
 
@@ -306,40 +454,62 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         </button>
       </div>
 
-      {/* Distribution Histogram Card */}
+      {/* TrustScore Summary + Interactive Star Filter Bars */}
       <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Community Consensus
+            Verdicta TrustScore
           </span>
-          <span className="font-headline text-headline-md text-light-secondary dark:text-dark-secondary tabular-nums">
-            {displayRating.toFixed(1)} ★ ({totalCount.toLocaleString()}{' '}
-            {totalCount === 1 ? 'review' : 'reviews'})
+          <TrustStars rating={displayRating} size="lg" showLabel showScore />
+          <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+            Based on {totalCount.toLocaleString()} {totalCount === 1 ? 'review' : 'reviews'} · Click any star bar to filter
           </span>
         </div>
         <div className="flex-1 max-w-xs flex flex-col gap-1">
-          {ratingHistogram.map((row) => (
-            <div key={row.star} className="flex items-center gap-2">
-              <span className="font-mono text-mono-sm w-6 tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                {row.star}★
-              </span>
-              <div className="flex-1 h-2 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary"
-                  style={{ width: `${row.pct}%` }}
-                />
-              </div>
-              <span className="font-mono text-mono-sm w-8 text-right tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {row.pct}%
-              </span>
-            </div>
-          ))}
+          {ratingHistogram.map((row) => {
+            const isSelected = starFilter === row.star;
+            return (
+              <button
+                key={row.star}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setStarFilter(isSelected ? null : row.star)}
+                className={`flex items-center gap-2 rounded px-1.5 py-0.5 text-left transition-colors ${
+                  isSelected
+                    ? 'bg-light-primary/10 ring-1 ring-light-primary'
+                    : 'hover:bg-light-surface-container-highest/50 dark:hover:bg-dark-surface-container-highest/50'
+                }`}
+              >
+                <span className="font-mono text-mono-sm w-7 tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {row.star}★
+                </span>
+                <div className="flex-1 h-2.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${row.pct}%`,
+                      backgroundColor: '#00B67A',
+                    }}
+                  />
+                </div>
+                <span className="font-mono text-mono-sm w-9 text-right tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {row.pct}%
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {submittedNotice && (
         <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
           {submittedNotice}
+        </div>
+      )}
+
+      {flagMessage && (
+        <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
+          {flagMessage}
         </div>
       )}
 
@@ -354,9 +524,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           onSubmit={handleAddReview}
           className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-md"
         >
-          <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-            Share your {review.name} verdict
-          </h3>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              Rate your recent {review.name} experience
+            </h3>
+            <InteractiveStarPicker value={rating} onChange={setRating} />
+          </div>
+
           {/* Anti-bot honeypot field */}
           <input
             type="text"
@@ -367,13 +541,50 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             onChange={(e) => setHoneypot(e.target.value)}
             className="hidden"
           />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rev-title"
+                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              >
+                Title of your review
+              </label>
+              <input
+                id="rev-title"
+                type="text"
+                maxLength={120}
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                placeholder={`Summarize your experience with ${review.name}`}
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rev-exp-date"
+                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              >
+                Date of experience
+              </label>
+              <input
+                id="rev-exp-date"
+                type="month"
+                value={experienceDate}
+                onChange={(e) => setExperienceDate(e.target.value)}
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-name"
                 className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
               >
-                Your name
+                Your name *
               </label>
               <input
                 id="rev-name"
@@ -404,34 +615,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="rev-rating"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-              >
-                Rating (1–5 ★)
-              </label>
-              <select
-                id="rev-rating"
-                value={rating}
-                onChange={(e) => setRating(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
-              >
-                <option value="5">5.0 ★ — Exceptional</option>
-                <option value="4.5">4.5 ★ — Very strong</option>
-                <option value="4">4.0 ★ — Solid</option>
-                <option value="3">3.0 ★ — Mixed</option>
-                <option value="2">2.0 ★ — Needs work</option>
-                <option value="1">1.0 ★ — Poor</option>
-              </select>
-            </div>
           </div>
+
           <div className="flex flex-col gap-1">
             <label
               htmlFor="rev-comment"
               className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
             >
-              Your experience (min 10 chars)
+              Tell us about your experience (min 10 chars) *
             </label>
             <textarea
               id="rev-comment"
@@ -445,6 +636,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
             />
           </div>
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-1">
             <RecaptchaV2
               onVerify={(tok) => setRecaptchaToken(tok)}
@@ -470,26 +662,50 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         </form>
       )}
 
-      {/* Sort & Verified Filter Controls */}
+      {/* Search + Sort + Verified Filter Controls */}
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <div className="flex items-center gap-gutter-sm">
-          <label
-            htmlFor="rev-sort"
-            className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-          >
-            Sort:
-          </label>
-          <select
-            id="rev-sort"
-            value={reviewSort}
-            onChange={(e) => setReviewSort(e.target.value as ReviewSort)}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
-          >
-            <option value="helpful">Most Helpful</option>
-            <option value="recent">Most Recent</option>
-            <option value="highest">Highest Rating</option>
-            <option value="lowest">Lowest Rating</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <input
+            type="search"
+            value={keywordFilter}
+            onChange={(e) => setKeywordFilter(e.target.value)}
+            placeholder={`Search ${review.name} reviews...`}
+            aria-label={`Search ${review.name} reviews`}
+            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+          />
+
+          <div className="flex items-center gap-1.5">
+            <label
+              htmlFor="rev-sort"
+              className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              Sort:
+            </label>
+            <select
+              id="rev-sort"
+              value={reviewSort}
+              onChange={(e) => setReviewSort(e.target.value as ReviewSort)}
+              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+            >
+              <option value="helpful">Most Helpful</option>
+              <option value="recent">Most Recent</option>
+              <option value="highest">Highest Rating</option>
+              <option value="lowest">Lowest Rating</option>
+            </select>
+          </div>
+
+          {starFilter !== null && (
+            <button
+              type="button"
+              onClick={() => setStarFilter(null)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm"
+            >
+              <span>{starFilter}★ filter active</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                close
+              </span>
+            </button>
+          )}
         </div>
 
         <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -500,7 +716,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             className="w-4 h-4 accent-light-primary"
           />
           <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Verified practitioners only
+            Verified only
           </span>
         </label>
       </div>
@@ -509,69 +725,198 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              No written community reviews yet for {review.name}
+              {starFilter !== null || keywordFilter.trim()
+                ? 'No reviews match your current filter'
+                : `No written community reviews yet for ${review.name}`}
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Used {review.name} in production? Share the first verified practitioner review.
+              {starFilter !== null || keywordFilter.trim()
+                ? 'Clear active filters to inspect all practitioner feedback.'
+                : `Used ${review.name} in production? Share the first verified practitioner review.`}
             </p>
           </div>
-          {!showForm && (
+          {starFilter !== null || keywordFilter.trim() ? (
             <button
               type="button"
-              onClick={() => setShowForm(true)}
-              className="px-4 py-2 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-md hover:bg-light-surface-container-low shrink-0"
+              onClick={() => {
+                setStarFilter(null);
+                setKeywordFilter('');
+              }}
+              className="px-4 py-2 rounded border border-light-primary text-light-primary font-label text-label-md shrink-0"
             >
-              Be the first to review
+              Reset filters
             </button>
+          ) : (
+            !showForm && (
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="px-4 py-2 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-md hover:bg-light-surface-container-low shrink-0"
+              >
+                Be the first to review
+              </button>
+            )
           )}
         </div>
       ) : (
         <div className="flex flex-col gap-gutter-md">
           {sortedReviews.map((ur) => {
             const voted = Boolean(votedIds[ur.id]);
+            const flagged = Boolean(flaggedIds[ur.id]);
             return (
               <article
                 key={ur.id}
-                className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm"
+                id={ur.id}
+                className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm scroll-mt-24"
               >
-                <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex flex-wrap items-center gap-gutter-xs">
-                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                      {ur.author} · {ur.role}
+                    <TrustStars rating={ur.rating} size="sm" />
+                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface ml-1">
+                      {ur.author}
+                    </span>
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      · {ur.role}
                     </span>
                     {ur.verified && (
                       <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                          verified
+                        </span>
                         Verified
                       </span>
                     )}
                   </div>
-                  <span className="font-mono text-mono-md text-light-secondary dark:text-dark-secondary tabular-nums shrink-0">
-                    {ur.rating.toFixed(1)} ★
+                  <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline shrink-0">
+                    {ur.date}
                   </span>
                 </div>
+
+                {ur.title && (
+                  <h4 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                    {ur.title}
+                  </h4>
+                )}
+
                 <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {ur.comment}
                 </p>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline">
-                    {ur.date}
+
+                {ur.experienceDate && (
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <strong>Date of experience:</strong> {ur.experienceDate}
                   </span>
+                )}
+
+                {/* Official Reply from Profile / Editorial Team */}
+                {ur.replyText && (
+                  <div className="mt-1 p-gutter-md rounded border-l-4 border-light-primary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          reply
+                        </span>
+                        Reply from {ur.replyAuthor || `${review.name} Team`}
+                      </span>
+                      {ur.replyDate && (
+                        <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline">
+                          {ur.replyDate}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                      {ur.replyText}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={voted}
+                      onClick={() => handleHelpfulVote(ur.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-label-sm font-label transition-colors ${
+                        voted
+                          ? 'border-light-secondary text-light-secondary bg-light-secondary-container/20'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        thumb_up
+                      </span>
+                      <span>Helpful ({ur.helpfulCount ?? 0})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => copyReviewPermalink(ur.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        share
+                      </span>
+                      <span>{copiedId === ur.id ? 'Copied!' : 'Share'}</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    disabled={voted}
-                    onClick={() => handleHelpfulVote(ur.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-label-sm font-label transition-colors ${
-                      voted
-                        ? 'border-light-secondary text-light-secondary bg-light-secondary-container/20'
-                        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                    }`}
+                    disabled={flagged}
+                    onClick={() => setFlaggingId(flaggingId === ur.id ? null : ur.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error font-label text-label-sm disabled:opacity-50 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      thumb_up
+                      flag
                     </span>
-                    <span>Helpful ({ur.helpfulCount ?? 0})</span>
+                    <span>{flagged ? 'Reported' : 'Report'}</span>
                   </button>
                 </div>
+
+                {flaggingId === ur.id && !flagged && (
+                  <form
+                    onSubmit={(e) => handleFlagSubmit(e, ur.id)}
+                    className="mt-1 p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2"
+                  >
+                    <label className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                      Why are you reporting this review?
+                    </label>
+                    <select
+                      value={flagReason}
+                      onChange={(e) => setFlagReason(e.target.value)}
+                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm"
+                    >
+                      {FLAG_REASONS.map((reason) => (
+                        <option key={reason} value={reason}>
+                          {reason}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={flagDetails}
+                      onChange={(e) => setFlagDetails(e.target.value)}
+                      placeholder="Optional context for moderators..."
+                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFlaggingId(null)}
+                        className="px-3 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-3 py-1 rounded bg-light-error text-light-on-error font-label text-label-sm"
+                      >
+                        Submit report
+                      </button>
+                    </div>
+                  </form>
+                )}
               </article>
             );
           })}

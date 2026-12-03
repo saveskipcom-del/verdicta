@@ -16,14 +16,20 @@ export interface BenchmarkMetric {
 
 export interface UserReview {
   id: string;
+  title?: string;
   author: string;
   role: string;
   rating: number;
   date: string;
+  experienceDate?: string;
   verified: boolean;
   comment: string;
   helpfulCount?: number;
   status?: string;
+  replyText?: string;
+  replyAuthor?: string;
+  replyDate?: string;
+  flagsCount?: number;
 }
 
 export interface ReviewFAQ {
@@ -56,6 +62,7 @@ export interface ProductReview {
   updatedIso: string;
   badge?: string;
   featured?: boolean;
+  claimed?: boolean;
   readTime: string;
   author: {
     name: string;
@@ -111,6 +118,17 @@ export function getProductVisitUrl(review: {
     return aff;
   }
   return review.websiteUrl;
+}
+
+export function getTrustScoreMeta(rating: number): {
+  label: 'Excellent' | 'Great' | 'Average' | 'Poor' | 'Bad';
+  colorHex: string;
+} {
+  if (rating >= 4.5) return { label: 'Excellent', colorHex: '#00B67A' };
+  if (rating >= 3.8) return { label: 'Great', colorHex: '#73CF11' };
+  if (rating >= 2.8) return { label: 'Average', colorHex: '#FFCE00' };
+  if (rating >= 1.8) return { label: 'Poor', colorHex: '#FF8622' };
+  return { label: 'Bad', colorHex: '#FF3722' };
 }
 
 export const CATEGORIES: CategoryMeta[] = [

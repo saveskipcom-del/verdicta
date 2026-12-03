@@ -100,14 +100,18 @@ function buildSoftwareAppNode(r: ProductReview) {
       priceCurrency: 'USD',
       availability: 'https://schema.org/OnlineOnly',
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: r.userRating.toFixed(1),
-      bestRating: '5',
-      worstRating: '1',
-      ratingCount: r.userReviewCount,
-      reviewCount: r.userReviewCount,
-    },
+    ...(r.userReviewCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: r.userRating.toFixed(1),
+            bestRating: '5',
+            worstRating: '1',
+            ratingCount: r.userReviewCount,
+            reviewCount: r.userReviewCount,
+          },
+        }
+      : {}),
   };
 }
 

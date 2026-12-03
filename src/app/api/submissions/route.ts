@@ -42,8 +42,10 @@ export async function POST(request: Request) {
 
     if (mode === 'review') {
       const productSlug = sanitizeText(body.productSlug, 80).toLowerCase();
+      const title = sanitizeText(body.title, 120);
       const authorName = sanitizeText(body.authorName, 80);
       const authorRole = sanitizeText(body.authorRole, 80);
+      const experienceDate = sanitizeText(body.experienceDate, 32);
       const comment = sanitizeText(body.comment, 2000);
       const rating = Number(body.rating ?? 5);
 
@@ -74,9 +76,11 @@ export async function POST(request: Request) {
 
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
+        title: title || undefined,
         author: authorName,
         role: authorRole || 'Verified User',
         rating,
+        experienceDate: experienceDate || undefined,
         comment,
       });
 

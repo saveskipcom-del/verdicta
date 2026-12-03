@@ -4,6 +4,7 @@ import {
   getD1Database,
   toggleProductFeaturedInD1,
   updateProductAffiliateUrlInD1,
+  updateProductClaimedInD1,
   upsertProductInD1,
 } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
@@ -95,6 +96,19 @@ export async function PATCH(
       });
 
       return NextResponse.json({ ok: true, slug, affiliateUrl: nextAffiliate });
+    }
+
+    if ('claimed' in body) {
+      const claimed = Boolean(body.claimed);
+      await updateProductClaimedInD1(slug, claimed);
+      await recordAuditLog(db, {
+        action: claimed ? 'admin.profile_claim' : 'admin.profile_unclaim',
+        targetId: slug,
+        actor: 'editor',
+        ipHash,
+      });
+
+      return NextResponse.json({ ok: true, slug, claimed });
     }
 
     const featured = Boolean(body.featured);

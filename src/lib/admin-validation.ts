@@ -132,6 +132,7 @@ export function parseProductPayload(
     affiliateUrl,
     badge: sanitizeText(body.badge, 60) || undefined,
     featured: Boolean(body.featured),
+    claimed: Boolean(body.claimed),
     readTime: sanitizeText(body.readTime, 30) || '8 min read',
     heroImageUrl,
     heroImageAlt: sanitizeText(body.heroImageAlt, 160) || `${name} product overview`,

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
 import { EditorialImage } from '@/components/EditorialImage';
+import { TrustStars } from '@/components/TrustStars';
 
 interface HomeInteractiveSectionProps {
   reviews: ProductReview[];
@@ -120,10 +121,10 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
                   {featuredReview.editorialScore.toFixed(1)}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">User avg</span>
+              <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant gap-2">
+                <TrustStars rating={featuredReview.userRating} size="xs" />
                 <span className="font-mono text-mono-md text-light-secondary dark:text-dark-secondary tabular-nums">
-                  {featuredReview.userRating.toFixed(1)} ★ ({featuredReview.userReviewCount.toLocaleString()})
+                  {featuredReview.userRating.toFixed(1)} ({featuredReview.userReviewCount.toLocaleString()})
                 </span>
               </div>
             </div>

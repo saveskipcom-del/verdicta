@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { headers } from 'next/headers';
 import {
   SITE_URL,
@@ -11,8 +10,10 @@ import { JsonLd } from '@/components/JsonLd';
 import { EditorialImage } from '@/components/EditorialImage';
 import {
   ReviewEvaluationTabs,
+  TrustBadgeEmbedButton,
   UserReviewsSection,
 } from '@/components/ReviewDetailClient';
+import { TrustStars } from '@/components/TrustStars';
 
 interface ReviewDetailViewProps {
   review: ProductReview;
@@ -80,9 +81,31 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary px-2.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   {getReviewPublicUrl(review).replace(/^https?:\/\//, '')}
                 </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
+                    review.claimed
+                      ? 'bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8] border-[#00B67A]/40'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    {review.claimed ? 'verified' : 'domain'}
+                  </span>
+                  {review.claimed ? 'Claimed profile' : 'Unclaimed profile'}
+                </span>
                 <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Updated {review.updatedAt}
                 </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <TrustStars rating={review.userRating} size="md" showLabel showScore />
+                <a
+                  href="#user-reviews"
+                  className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary hover:underline"
+                >
+                  ({review.userReviewCount.toLocaleString()} reviews)
+                </a>
               </div>
 
               <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
@@ -278,15 +301,13 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     {review.editorialScore.toFixed(1)}
                   </span>
                 </div>
-                <a href="#user-reviews" className="text-right flex flex-col group">
+                <a href="#user-reviews" className="text-right flex flex-col items-end gap-1 group">
                   <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Community Rating
+                    Verdicta TrustScore
                   </span>
-                  <span className="font-headline text-headline-md text-light-secondary dark:text-dark-secondary tabular-nums group-hover:underline">
-                    {review.userRating.toFixed(1)} ★
-                  </span>
+                  <TrustStars rating={review.userRating} size="sm" showLabel showScore />
                   <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums group-hover:text-light-primary">
-                    {review.userReviewCount.toLocaleString()} verified reviews ↓
+                    {review.userReviewCount.toLocaleString()} reviews ↓
                   </span>
                 </a>
               </div>
@@ -341,7 +362,40 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     Browse {review.categoryLabel}
                   </span>
                 </a>
+                <TrustBadgeEmbedButton review={review} />
               </div>
+            </div>
+
+            {/* Profile Transparency Card (Trustpilot-inspired) */}
+            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                  Profile Transparency
+                </span>
+                <span className="material-symbols-outlined text-[18px] text-[#00B67A]" aria-hidden="true">
+                  shield
+                </span>
+              </div>
+              <ul className="flex flex-col gap-1.5 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <li>
+                  • Status: <strong>{review.claimed ? 'Claimed & Active' : 'Unclaimed Profile'}</strong>
+                </li>
+                <li>
+                  • Public replies:{' '}
+                  <strong>
+                    {review.userReviews.filter((r) => Boolean(r.replyText)).length} posted
+                  </strong>
+                </li>
+                <li>• Spam protection: Google reCAPTCHA v2 &amp; community flagging active</li>
+              </ul>
+              {!review.claimed && (
+                <a
+                  href={portalHref('/submit')}
+                  className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline pt-1"
+                >
+                  Represent {review.name}? Claim or verify profile →
+                </a>
+              )}
             </div>
           </aside>
         </div>
