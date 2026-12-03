@@ -55,7 +55,7 @@ export function ReviewDetailView({ review, allReviews }: ReviewDetailViewProps) 
                   </span>
                 )}
                 <span className="font-mono text-mono-sm text-light-primary px-2.5 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant">
-                  {review.websiteDomain}.verdicta.org
+                  {getReviewPublicUrl(review).replace(/^https?:\/\//, '')}
                 </span>
                 <span className="font-mono text-mono-sm text-light-on-surface-variant">
                   Updated {review.updatedAt}

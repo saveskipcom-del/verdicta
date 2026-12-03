@@ -56,7 +56,7 @@ export function middleware(request: NextRequest) {
     return applySecurityHeaders(NextResponse.redirect(redirectUrl, 308), pathname);
   }
 
-  // Handle product domain subdomains: e.g. linear.app.verdicta.org -> /domain-review/linear.app
+  // Handle product domain subdomains via wildcard *.verdicta.org: e.g. linear-app.verdicta.org -> /domain-review/linear-app
   if (hostname.endsWith('.verdicta.org')) {
     const subdomain = hostname.slice(0, -'.verdicta.org'.length);
 

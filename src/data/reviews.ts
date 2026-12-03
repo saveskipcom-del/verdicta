@@ -92,12 +92,13 @@ export interface TeardownSpotlight {
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://verdicta.org').replace(/\/+$/, '');
 
 export function getReviewPublicUrl(review: { slug: string; websiteDomain?: string }): string {
-  const domain = (review.websiteDomain || review.slug)
+  const raw = (review.websiteDomain || review.slug)
     .toLowerCase()
     .replace(/^www\./, '')
     .replace(/[^a-z0-9.-]/g, '');
-  if (!domain) return `${SITE_URL}/reviews/${review.slug}`;
-  return `https://${domain}.verdicta.org`;
+  const label = raw.replace(/\./g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  if (!label) return `${SITE_URL}/reviews/${review.slug}`;
+  return `https://${label}.verdicta.org`;
 }
 
 export const TOP_COMPARISON_PAIRS = [
@@ -1352,7 +1353,7 @@ export const TEARDOWN_SPOTLIGHTS: TeardownSpotlight[] = [
     summary: 'Testing 200 technical queries for hallucination rates, primary source links, and speed.',
     readTime: '9 min read',
     ctaLabel: 'Read review',
-    href: 'https://perplexity.ai.verdicta.org',
+    href: 'https://perplexity-ai.verdicta.org',
     imageUrl: PERPLEXITY_HERO,
     imageAlt: 'Tablet showing AI search citations',
   },

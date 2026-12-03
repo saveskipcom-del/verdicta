@@ -128,15 +128,15 @@ export function SearchBar({
       {showTrending && (
         <div className="flex flex-wrap items-center gap-gutter-sm text-light-on-surface-variant">
           <span className="font-label text-label-sm">Trending:</span>
-          <Link href="https://perplexity.ai.verdicta.org" className="text-light-primary hover:underline">
+          <Link href="https://perplexity-ai.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Perplexity Pro</span>
           </Link>
           <span aria-hidden="true">·</span>
-          <Link href="https://pages.cloudflare.com.verdicta.org" className="text-light-primary hover:underline">
+          <Link href="https://pages-cloudflare-com.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Cloudflare Pages</span>
           </Link>
           <span aria-hidden="true">·</span>
-          <Link href="https://linear.app.verdicta.org" className="text-light-primary hover:underline">
+          <Link href="https://linear-app.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Linear</span>
           </Link>
         </div>
