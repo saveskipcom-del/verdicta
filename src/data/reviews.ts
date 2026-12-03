@@ -24,12 +24,16 @@ export interface UserReview {
   experienceDate?: string;
   verified: boolean;
   comment: string;
+  pros?: string;
+  cons?: string;
+  recommended?: boolean;
   helpfulCount?: number;
   status?: string;
   replyText?: string;
   replyAuthor?: string;
   replyDate?: string;
   flagsCount?: number;
+  updatedAt?: string;
 }
 
 export interface ReviewFAQ {

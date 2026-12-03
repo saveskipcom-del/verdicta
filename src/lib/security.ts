@@ -1,6 +1,7 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const ADMIN_COOKIE_NAME = 'verdicta_admin_session';
+export const REVIEWER_COOKIE_NAME = 'verdicta_reviewer';
 
 export function getClientIp(request: Request): string {
   const cfIp = request.headers.get('cf-connecting-ip');
@@ -353,4 +354,101 @@ export function getCookieFromRequest(request: Request, name: string): string | u
     if (k === name) return decodeURIComponent(rest.join('='));
   }
   return undefined;
+}
+
+async function getReviewerSigningSecret(): Promise<string | null> {
+  return getAdminSecret();
+}
+
+export async function signReviewerSession(reviewerId: string, secret: string): Promise<string> {
+  const cleanId = sanitizeText(reviewerId, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365;
+  const payload = `rev.${cleanId}.${exp}`;
+  const key = await importHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const sigHex = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${payload}.${sigHex}`;
+}
+
+export async function verifyReviewerSession(
+  token: string | undefined,
+  secret: string | null
+): Promise<string | null> {
+  if (!token || !secret) return null;
+  const parts = token.split('.');
+  if (parts.length !== 4 || parts[0] !== 'rev') return null;
+  const [, reviewerId, expRaw, sigHex] = parts;
+  if (!reviewerId || !/^[a-zA-Z0-9_-]{8,64}$/.test(reviewerId)) return null;
+  const exp = Number(expRaw);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
+
+  const payload = `rev.${reviewerId}.${expRaw}`;
+  const key = await importHmacKey(secret);
+  const expectedSig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const expectedHex = Array.from(new Uint8Array(expectedSig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  const valid = await constantTimeEqual(sigHex, expectedHex);
+  return valid ? reviewerId : null;
+}
+
+export function buildReviewerSetCookieHeader(request: Request, token: string): string {
+  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
+  const isProdVerdicta = host === 'verdicta.org' || host.endsWith('.verdicta.org');
+  const proto = request.headers.get('x-forwarded-proto') || (request.url.startsWith('https://') ? 'https' : 'http');
+  const attrs = [
+    `${REVIEWER_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${60 * 60 * 24 * 365}`,
+  ];
+  if (isProdVerdicta && !host.startsWith('127.') && host !== 'localhost') {
+    attrs.push('Domain=.verdicta.org');
+  }
+  if (proto === 'https' || isProdVerdicta) {
+    // Only require Secure over HTTPS so local plain-HTTP `wrangler dev` tests with Host header still retain cookies
+    if (proto === 'https') {
+      attrs.push('Secure');
+    }
+  }
+  return attrs.join('; ');
+}
+
+export async function getExistingReviewerSession(
+  request: Request
+): Promise<{ reviewerId: string; reviewerHash: string } | null> {
+  const secret = await getReviewerSigningSecret();
+  if (!secret) return null;
+  const token = getCookieFromRequest(request, REVIEWER_COOKIE_NAME);
+  const reviewerId = await verifyReviewerSession(token, secret);
+  if (!reviewerId) return null;
+  const reviewerHash = await sha256Hex(reviewerId);
+  return { reviewerId, reviewerHash };
+}
+
+export async function resolveOrCreateReviewerSession(request: Request): Promise<{
+  reviewerId: string | null;
+  reviewerHash: string | null;
+  setCookieHeader?: string;
+}> {
+  const existing = await getExistingReviewerSession(request);
+  if (existing) {
+    return existing;
+  }
+  const secret = await getReviewerSigningSecret();
+  if (!secret) {
+    return { reviewerId: null, reviewerHash: null };
+  }
+  const reviewerId = crypto.randomUUID();
+  const token = await signReviewerSession(reviewerId, secret);
+  const reviewerHash = await sha256Hex(reviewerId);
+  return {
+    reviewerId,
+    reviewerHash,
+    setCookieHeader: buildReviewerSetCookieHeader(request, token),
+  };
 }

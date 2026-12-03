@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
@@ -8,18 +8,27 @@ import { InteractiveStarPicker } from '@/components/TrustStars';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product';
+  initialProductSlug?: string;
   products?: ProductReview[];
 }
 
-export function SubmitFormClient({ initialMode, products }: SubmitFormClientProps) {
+export function SubmitFormClient({
+  initialMode,
+  initialProductSlug,
+  products,
+}: SubmitFormClientProps) {
   const catalog = products && products.length > 0 ? products : PRODUCT_REVIEWS;
+  const matchedInitial =
+    initialProductSlug && catalog.some((p) => p.slug === initialProductSlug)
+      ? initialProductSlug
+      : catalog[0]?.slug || 'linear';
   const [mode, setMode] = useState<'review' | 'product'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Review state
-  const [productSlug, setProductSlug] = useState(catalog[0]?.slug || 'linear');
+  const [productSlug, setProductSlug] = useState(matchedInitial);
   const [reviewTitle, setReviewTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [authorRole, setAuthorRole] = useState('');
@@ -27,7 +36,30 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
   const [experienceDate, setExperienceDate] = useState(() =>
     new Date().toISOString().slice(0, 7)
   );
+  const [pros, setPros] = useState('');
+  const [cons, setCons] = useState('');
+  const [recommended, setRecommended] = useState(true);
   const [comment, setComment] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/reviews/my')
+      .then(
+        (res) =>
+          (res.ok ? res.json() : null) as Promise<{
+            profile?: { displayName?: string; roleTitle?: string } | null;
+          } | null>
+      )
+      .then((data) => {
+        if (!active || !data?.profile?.displayName) return;
+        setAuthorName((prev) => prev || data.profile?.displayName || '');
+        setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Product state
   const [productName, setProductName] = useState('');
@@ -59,6 +91,9 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
               authorRole,
               rating,
               experienceDate,
+              pros: pros.trim() || undefined,
+              cons: cons.trim() || undefined,
+              recommended,
               comment,
               website_confirm: honeypot,
               recaptchaToken,
@@ -81,8 +116,9 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
         setResultMessage(data.message || 'Submitted.');
         if (mode === 'review') {
           setReviewTitle('');
-          setAuthorName('');
-          setAuthorRole('');
+          setPros('');
+          setCons('');
+          setRecommended(true);
           setComment('');
           setRating(5);
           setRecaptchaToken(null);
@@ -144,12 +180,20 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
         <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container flex items-center justify-between gap-gutter-md">
           <span className="font-body text-body-md">{resultMessage}</span>
           {mode === 'review' && (
-            <Link
-              href={getReviewPublicUrl(catalog.find((r) => r.slug === productSlug) || { slug: productSlug })}
-              className="font-label text-label-md text-light-primary hover:underline shrink-0"
-            >
-              View {productSlug} review
-            </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href={getReviewPublicUrl(catalog.find((r) => r.slug === productSlug) || { slug: productSlug })}
+                className="font-label text-label-md text-light-primary hover:underline"
+              >
+                View {productSlug} review
+              </Link>
+              <Link
+                href="/my-reviews"
+                className="font-label text-label-md text-light-secondary hover:underline"
+              >
+                My Reviews
+              </Link>
+            </div>
           )}
         </div>
       )}
@@ -262,13 +306,81 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
               </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-pros" className="font-label text-label-md text-[#008A5C] dark:text-[#4AE3A8]">
+                  What did you like? (Pros)
+                </label>
+                <input
+                  id="sub-pros"
+                  type="text"
+                  maxLength={300}
+                  value={pros}
+                  onChange={(e) => setPros(e.target.value)}
+                  placeholder="e.g. Fast keyboard workflow, clear pricing"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-cons" className="font-label text-label-md text-light-tertiary">
+                  What could be improved? (Cons)
+                </label>
+                <input
+                  id="sub-cons"
+                  type="text"
+                  maxLength={300}
+                  value={cons}
+                  onChange={(e) => setCons(e.target.value)}
+                  placeholder="e.g. Mobile app lags, export options limited"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-label text-label-md text-light-on-surface">
+                Would you recommend this to others?
+              </span>
+              <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setRecommended(true)}
+                  className={`px-3 py-1.5 font-label text-label-sm ${
+                    recommended
+                      ? 'bg-[#00B67A] text-white'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant'
+                  }`}
+                >
+                  Yes, Recommend
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecommended(false)}
+                  className={`px-3 py-1.5 font-label text-label-sm ${
+                    !recommended
+                      ? 'bg-light-error text-light-on-error'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-1">
-              <label htmlFor="sub-comment" className="font-label text-label-md text-light-on-surface">
-                Production Verdict
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="sub-comment" className="font-label text-label-md text-light-on-surface">
+                  Production Verdict
+                </label>
+                <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                  {comment.length}/2000
+                </span>
+              </div>
               <textarea
                 id="sub-comment"
                 required
+                minLength={10}
+                maxLength={2000}
                 rows={4}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}

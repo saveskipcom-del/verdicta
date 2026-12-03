@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getD1Database, voteHelpfulReviewInD1 } from '@/lib/d1';
-import { checkD1RateLimit, getClientIp, sanitizeText, sha256Hex } from '@/lib/security';
+import {
+  checkD1RateLimit,
+  getClientIp,
+  resolveOrCreateReviewerSession,
+  sanitizeText,
+  sha256Hex,
+} from '@/lib/security';
 
 export async function POST(request: Request) {
   try {
@@ -20,13 +26,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await voteHelpfulReviewInD1(reviewId, ipHash);
-    return NextResponse.json({
+    const session = await resolveOrCreateReviewerSession(request);
+    const primaryKey = session.reviewerHash || ipHash;
+    const result = await voteHelpfulReviewInD1(reviewId, primaryKey, ipHash);
+
+    const response = NextResponse.json({
       ok: true,
       reviewId,
       helpfulCount: result.helpfulCount,
+      voted: result.voted,
       alreadyVoted: result.alreadyVoted,
     });
+    if (session.setCookieHeader) {
+      response.headers.set('Set-Cookie', session.setCookieHeader);
+    }
+    return response;
   } catch (err) {
     console.error(
       JSON.stringify({

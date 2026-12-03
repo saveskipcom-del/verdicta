@@ -1,0 +1,546 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { getReviewPublicUrl } from '@/data/reviews';
+import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
+import type { MyReviewItem } from '@/lib/d1';
+
+interface MyReviewsResponse {
+  ok: boolean;
+  hasSession: boolean;
+  profile: { displayName: string; roleTitle: string } | null;
+  reviews?: MyReviewItem[];
+  error?: string;
+}
+
+export function MyReviewsClient() {
+  const [loading, setLoading] = useState(true);
+  const [reviews, setReviews] = useState<MyReviewItem[]>([]);
+  const [displayName, setDisplayName] = useState('');
+  const [roleTitle, setRoleTitle] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Inline Edit & Delete state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editRating, setEditRating] = useState(5);
+  const [editExpDate, setEditExpDate] = useState('');
+  const [editPros, setEditPros] = useState('');
+  const [editCons, setEditCons] = useState('');
+  const [editRecommended, setEditRecommended] = useState(true);
+  const [editComment, setEditComment] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function loadMyData() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/reviews/my?include=reviews', { cache: 'no-store' });
+      const data = (await res.json()) as MyReviewsResponse;
+      if (!res.ok) {
+        setError(data.error || 'Could not load your reviews.');
+        return;
+      }
+      setReviews(data.reviews || []);
+      if (data.profile) {
+        setDisplayName(data.profile.displayName || '');
+        setRoleTitle(data.profile.roleTitle || '');
+      } else if (data.reviews && data.reviews.length > 0) {
+        setDisplayName(data.reviews[0].author || '');
+        setRoleTitle(data.reviews[0].role || '');
+      }
+    } catch {
+      setError('Network error while loading your reviews.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadMyData();
+  }, []);
+
+  const stats = useMemo(() => {
+    const total = reviews.length;
+    const helpful = reviews.reduce((sum, r) => sum + (r.helpfulCount ?? 0), 0);
+    const replies = reviews.filter((r) => Boolean(r.replyText)).length;
+    const avg =
+      total > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / total : 0;
+    return { total, helpful, replies, avg };
+  }, [reviews]);
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (displayName.trim().length < 2 || savingProfile) return;
+    setSavingProfile(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/reviews/my', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: displayName.trim(),
+          roleTitle: roleTitle.trim() || 'Verified User',
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not save reviewer profile.');
+        return;
+      }
+      setNotice('Default reviewer name and role saved across verdicta.org & all profile pages.');
+    } catch {
+      setError('Network error while saving profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  function startEdit(r: MyReviewItem) {
+    setEditingId(r.id);
+    setConfirmDeleteId(null);
+    setEditTitle(r.title || '');
+    setEditRating(r.rating);
+    setEditExpDate(r.experienceDate || new Date().toISOString().slice(0, 7));
+    setEditPros(r.pros || '');
+    setEditCons(r.cons || '');
+    setEditRecommended(r.recommended !== false);
+    setEditComment(r.comment);
+    setError(null);
+    setNotice(null);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent, reviewId: string) {
+    e.preventDefault();
+    if (savingEdit || editComment.trim().length < 10) return;
+    setSavingEdit(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editTitle.trim() || undefined,
+          rating: editRating,
+          experienceDate: editExpDate,
+          pros: editPros.trim() || undefined,
+          cons: editCons.trim() || undefined,
+          recommended: editRecommended,
+          comment: editComment.trim(),
+        }),
+      });
+      const data = (await res.json()) as { error?: string; review?: MyReviewItem };
+      if (!res.ok || !data.review) {
+        setError(data.error || 'Could not update review.');
+        return;
+      }
+      setReviews((prev) =>
+        prev.map((item) =>
+          item.id === reviewId ? { ...item, ...data.review! } : item
+        )
+      );
+      setEditingId(null);
+      setNotice('Review updated and product TrustScore recalculated.');
+    } catch {
+      setError('Network error while saving review.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDelete(reviewId: string) {
+    if (deletingId) return;
+    setDeletingId(reviewId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+        method: 'DELETE',
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not delete review.');
+        return;
+      }
+      setReviews((prev) => prev.filter((item) => item.id !== reviewId));
+      setConfirmDeleteId(null);
+      setNotice('Review deleted and profile rating updated.');
+    } catch {
+      setError('Network error while deleting review.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-gutter-xl">
+      {notice && (
+        <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div className="p-gutter-md rounded-md border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Reviewer Identity + Impact Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <form
+          onSubmit={handleSaveProfile}
+          className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md"
+        >
+          <div>
+            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              Your Reviewer Identity
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+              Save your display name and role once to auto-fill review forms across Verdicta and every profile subdomain.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="my-name" className="font-label text-label-sm">
+                Display Name *
+              </label>
+              <input
+                id="my-name"
+                type="text"
+                required
+                minLength={2}
+                maxLength={80}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Jordan Lee"
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="my-role" className="font-label text-label-sm">
+                Role / Team Size
+              </label>
+              <input
+                id="my-role"
+                type="text"
+                maxLength={80}
+                value={roleTitle}
+                onChange={(e) => setRoleTitle(e.target.value)}
+                placeholder="e.g. Staff Engineer · 12 seats"
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={savingProfile || displayName.trim().length < 2}
+              className="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md disabled:opacity-60"
+            >
+              {savingProfile ? 'Saving...' : 'Save Default Profile'}
+            </button>
+          </div>
+        </form>
+
+        <section
+          aria-label="Reviewer Impact Metrics"
+          className="lg:col-span-5 grid grid-cols-2 gap-gutter-sm"
+        >
+          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span className="font-label text-label-sm text-light-on-surface-variant block">
+              Reviews Published
+            </span>
+            <span className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+              {stats.total}
+            </span>
+          </div>
+          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span className="font-label text-label-sm text-light-on-surface-variant block">
+              Helpful Votes
+            </span>
+            <span className="font-display text-headline-lg text-[#008A5C] dark:text-[#4AE3A8] tabular-nums">
+              {stats.helpful}
+            </span>
+          </div>
+          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span className="font-label text-label-sm text-light-on-surface-variant block">
+              Avg Rating Given
+            </span>
+            <span className="font-display text-headline-lg text-light-primary tabular-nums">
+              {stats.total > 0 ? stats.avg.toFixed(1) : '—'} ★
+            </span>
+          </div>
+          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span className="font-label text-label-sm text-light-on-surface-variant block">
+              Team Replies
+            </span>
+            <span className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+              {stats.replies}
+            </span>
+          </div>
+        </section>
+      </div>
+
+      {/* Reviews List */}
+      <section className="flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            Your Submitted Reviews ({reviews.length})
+          </h2>
+          <Link
+            href="/submit?mode=review"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              rate_review
+            </span>
+            Write a new review
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface-variant">
+            Loading your reviews...
+          </div>
+        ) : reviews.length === 0 ? (
+          <div className="p-gutter-xl rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                No reviews published from this browser yet
+              </h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
+                Whenever you publish a review on Verdicta or any product subdomain, it automatically appears here so you can track helpful votes, read company replies, edit, or remove it anytime.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/reviews"
+                className="px-4 py-2 rounded border border-light-outline-variant font-label text-label-md"
+              >
+                Browse Directory
+              </Link>
+              <Link
+                href="/submit?mode=review"
+                className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+              >
+                Write First Review
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-gutter-md">
+            {reviews.map((r) => {
+              const profileUrl = getReviewPublicUrl({
+                slug: r.productSlug,
+                websiteDomain: r.websiteDomain || undefined,
+              });
+              const isEditing = editingId === r.id;
+
+              return (
+                <article
+                  key={r.id}
+                  className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`${profileUrl}#${r.id}`}
+                        className="font-headline text-headline-sm text-light-primary hover:underline"
+                      >
+                        {r.productName}
+                      </a>
+                      <TrustStars rating={r.rating} size="sm" />
+                      <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-surface-container-low">
+                        {r.status || 'published'}
+                      </span>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                        Helpful: {r.helpfulCount ?? 0}
+                      </span>
+                    </div>
+                    <div className="font-mono text-mono-sm text-light-outline">
+                      {r.updatedAt ? `Edited ${r.updatedAt} · ` : ''}
+                      {r.date}
+                    </div>
+                  </div>
+
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => handleSaveEdit(e, r.id)}
+                      className="p-gutter-md rounded border border-light-primary/50 bg-light-surface-container-low flex flex-col gap-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <InteractiveStarPicker value={editRating} onChange={setEditRating} />
+                        <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setEditRecommended(true)}
+                            className={`px-2.5 py-1 font-label text-label-sm ${
+                              editRecommended ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
+                            }`}
+                          >
+                            Recommends
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditRecommended(false)}
+                            className={`px-2.5 py-1 font-label text-label-sm ${
+                              !editRecommended ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
+                            }`}
+                          >
+                            Doesn&apos;t recommend
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          placeholder="Review headline"
+                          className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                        />
+                        <input
+                          type="month"
+                          value={editExpDate}
+                          onChange={(e) => setEditExpDate(e.target.value)}
+                          className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                        />
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={editPros}
+                          onChange={(e) => setEditPros(e.target.value)}
+                          placeholder="Pros (optional)"
+                          className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                        />
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={editCons}
+                          onChange={(e) => setEditCons(e.target.value)}
+                          placeholder="Cons (optional)"
+                          className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                        />
+                      </div>
+                      <textarea
+                        required
+                        minLength={10}
+                        maxLength={2000}
+                        rows={3}
+                        value={editComment}
+                        onChange={(e) => setEditComment(e.target.value)}
+                        className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-sm"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingEdit || editComment.trim().length < 10}
+                          className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+                        >
+                          {savingEdit ? 'Saving...' : 'Save changes'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      {r.title && (
+                        <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                          {r.title}
+                        </h3>
+                      )}
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {r.comment}
+                      </p>
+                      {(r.pros || r.cons) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {r.pros && (
+                            <div className="p-2.5 rounded border border-[#00B67A]/30 bg-[#00B67A]/5 text-body-sm">
+                              <strong className="text-[#008A5C]">+ Pros:</strong> {r.pros}
+                            </div>
+                          )}
+                          {r.cons && (
+                            <div className="p-2.5 rounded border border-light-tertiary/30 bg-light-tertiary/5 text-body-sm">
+                              <strong className="text-light-tertiary">− Cons:</strong> {r.cons}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {r.replyText && (
+                        <div className="mt-1 p-3 rounded border-l-4 border-light-primary bg-light-surface-container-low text-body-sm">
+                          <span className="font-label text-label-md text-light-primary block">
+                            Reply from {r.replyAuthor || `${r.productName} Team`}
+                          </span>
+                          <span>{r.replyText}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {!isEditing && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60">
+                      <a
+                        href={`${profileUrl}#${r.id}`}
+                        className="font-label text-label-sm text-light-primary hover:underline"
+                      >
+                        View on {r.websiteDomain || r.productSlug} profile →
+                      </a>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(r)}
+                          className="px-3 py-1 rounded border border-light-primary/60 text-light-primary font-label text-label-sm"
+                        >
+                          Edit
+                        </button>
+                        {confirmDeleteId === r.id ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={deletingId === r.id}
+                              onClick={() => handleDelete(r.id)}
+                              className="px-3 py-1 rounded bg-light-error text-light-on-error font-label text-label-sm"
+                            >
+                              {deletingId === r.id ? 'Deleting...' : 'Confirm Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(r.id)}
+                            className="px-3 py-1 rounded border border-light-error/50 text-light-error font-label text-label-sm"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

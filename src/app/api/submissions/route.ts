@@ -8,6 +8,7 @@ import {
   checkD1RateLimit,
   getClientIp,
   recordAuditLog,
+  resolveOrCreateReviewerSession,
   sanitizeText,
   sha256Hex,
   validateSafeHttpUrl,
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
       const authorName = sanitizeText(body.authorName, 80);
       const authorRole = sanitizeText(body.authorRole, 80);
       const experienceDate = sanitizeText(body.experienceDate, 32);
+      const pros = sanitizeText(body.pros, 300);
+      const cons = sanitizeText(body.cons, 300);
+      const recommended = body.recommended === false ? false : true;
       const comment = sanitizeText(body.comment, 2000);
       const rating = Number(body.rating ?? 5);
 
@@ -74,6 +78,8 @@ export async function POST(request: Request) {
         );
       }
 
+      const session = await resolveOrCreateReviewerSession(request);
+
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
         title: title || undefined,
@@ -81,6 +87,10 @@ export async function POST(request: Request) {
         role: authorRole || 'Verified User',
         rating,
         experienceDate: experienceDate || undefined,
+        pros: pros || undefined,
+        cons: cons || undefined,
+        recommended,
+        reviewerHash: session.reviewerHash || undefined,
         comment,
       });
 
@@ -92,13 +102,14 @@ export async function POST(request: Request) {
         details: {
           productSlug,
           rating: review.rating,
+          recommended,
           persisted,
           recaptchaVerified: true,
           recaptchaHostname: captchaResult.hostname || null,
         },
       });
 
-      return NextResponse.json(
+      const response = NextResponse.json(
         {
           ok: true,
           id: review.id,
@@ -110,6 +121,10 @@ export async function POST(request: Request) {
         },
         { status: 201 }
       );
+      if (session.setCookieHeader) {
+        response.headers.set('Set-Cookie', session.setCookieHeader);
+      }
+      return response;
     }
 
     const productName = sanitizeText(body.productName, 100);

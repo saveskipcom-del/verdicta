@@ -3,6 +3,7 @@ import { flagReviewInD1, getD1Database } from '@/lib/d1';
 import {
   checkD1RateLimit,
   getClientIp,
+  getExistingReviewerSession,
   recordAuditLog,
   sanitizeText,
   sha256Hex,
@@ -47,11 +48,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const session = await getExistingReviewerSession(request);
+    const reporterHash = session?.reviewerHash || ipHash;
+
     const result = await flagReviewInD1({
       reviewId,
       reason: rawReason,
       details: details || undefined,
-      reporterHash: ipHash,
+      reporterHash,
     });
 
     await recordAuditLog(db, {

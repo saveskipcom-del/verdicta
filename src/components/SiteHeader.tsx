@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: '/', label: 'Home', icon: 'home', matchPrefixes: ['/'] },
   { href: '/reviews', label: 'Reviews', matchPrefixes: ['/reviews'] },
   { href: '/categories', label: 'Categories', matchPrefixes: ['/categories'] },
+  { href: '/my-reviews', label: 'My Reviews', matchPrefixes: ['/my-reviews'] },
   { href: '/methodology', label: 'Methodology', matchPrefixes: ['/methodology'] },
 ];
 

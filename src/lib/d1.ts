@@ -60,13 +60,29 @@ interface UserReviewRow {
   experience_date?: string | null;
   verified: number;
   comment: string;
+  pros?: string | null;
+  cons?: string | null;
+  recommended?: number | null;
   helpful_count?: number;
   status?: string;
   reply_text?: string | null;
   reply_author?: string | null;
   reply_date?: string | null;
   flags_count?: number;
+  reviewer_hash?: string | null;
+  updated_at?: string | null;
   created_at?: string;
+}
+
+export interface ReviewerProfile {
+  displayName: string;
+  roleTitle: string;
+}
+
+export interface MyReviewItem extends UserReview {
+  productSlug: string;
+  productName: string;
+  websiteDomain: string;
 }
 
 export interface ReviewFlagRow {
@@ -236,12 +252,19 @@ function mapUserReviewRow(row: UserReviewRow): UserReview {
     experienceDate: row.experience_date ?? undefined,
     verified: Boolean(row.verified),
     comment: row.comment,
+    pros: row.pros ?? undefined,
+    cons: row.cons ?? undefined,
+    recommended:
+      row.recommended === undefined || row.recommended === null
+        ? true
+        : Boolean(row.recommended),
     helpfulCount: Number(row.helpful_count ?? 0),
     status: row.status ?? 'published',
     replyText: row.reply_text ?? undefined,
     replyAuthor: row.reply_author ?? undefined,
     replyDate: row.reply_date ?? undefined,
     flagsCount: Number(row.flags_count ?? 0),
+    updatedAt: row.updated_at ?? undefined,
   };
 }
 
@@ -476,6 +499,10 @@ export async function insertUserReviewInD1(input: {
   role: string;
   rating: number;
   experienceDate?: string;
+  pros?: string;
+  cons?: string;
+  recommended?: boolean;
+  reviewerHash?: string;
   comment: string;
 }): Promise<{ review: UserReview; persisted: boolean }> {
   const id = `rev-${crypto.randomUUID()}`;
@@ -486,6 +513,7 @@ export async function insertUserReviewInD1(input: {
   }).format(new Date());
 
   const clampedRating = Math.round(Math.min(5, Math.max(1, Number(input.rating))) * 2) / 2;
+  const recommendedFlag = input.recommended === false ? false : true;
 
   const review: UserReview = {
     id,
@@ -497,6 +525,9 @@ export async function insertUserReviewInD1(input: {
     experienceDate: input.experienceDate?.trim() || undefined,
     verified: true,
     comment: input.comment,
+    pros: input.pros?.trim() || undefined,
+    cons: input.cons?.trim() || undefined,
+    recommended: recommendedFlag,
     helpfulCount: 0,
     status: 'published',
     flagsCount: 0,
@@ -521,10 +552,10 @@ export async function insertUserReviewInD1(input: {
   const newCount = oldCount + 1;
   const newAvg = Number(((oldAvg * oldCount + review.rating) / newCount).toFixed(2));
 
-  await db.batch([
+  const statements = [
     db
       .prepare(
-        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, 'published', 0)"
+        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, pros, cons, recommended, reviewer_hash, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, 'published', 0)"
       )
       .bind(
         review.id,
@@ -535,12 +566,28 @@ export async function insertUserReviewInD1(input: {
         review.rating,
         review.date,
         review.experienceDate || null,
-        review.comment
+        review.comment,
+        review.pros || null,
+        review.cons || null,
+        recommendedFlag ? 1 : 0,
+        input.reviewerHash || null
       ),
     db
       .prepare('UPDATE products SET user_review_count = ?, user_rating = ? WHERE slug = ?')
       .bind(newCount, newAvg, input.productSlug),
-  ]);
+  ];
+
+  if (input.reviewerHash) {
+    statements.push(
+      db
+        .prepare(
+          "INSERT INTO reviewer_profiles (reviewer_hash, display_name, role_title, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(reviewer_hash) DO UPDATE SET display_name = excluded.display_name, role_title = excluded.role_title, updated_at = datetime('now')"
+        )
+        .bind(input.reviewerHash, review.author, review.role)
+    );
+  }
+
+  await db.batch(statements);
 
   return { review, persisted: true };
 }
@@ -659,11 +706,12 @@ export async function insertProductSubmissionInD1(input: {
 
 export async function voteHelpfulReviewInD1(
   reviewId: string,
-  voterHash: string
-): Promise<{ helpfulCount: number; alreadyVoted: boolean }> {
+  voterHash: string,
+  fallbackVoterHash?: string
+): Promise<{ helpfulCount: number; voted: boolean; alreadyVoted: boolean }> {
   const db = await getD1Database();
   if (!db) {
-    return { helpfulCount: 1, alreadyVoted: false };
+    return { helpfulCount: 1, voted: true, alreadyVoted: false };
   }
 
   const existingReview = await db
@@ -676,18 +724,30 @@ export async function voteHelpfulReviewInD1(
   }
 
   const existingVote = await db
-    .prepare('SELECT id FROM review_votes WHERE review_id = ? AND voter_hash = ? LIMIT 1')
-    .bind(reviewId, voterHash)
+    .prepare(
+      fallbackVoterHash && fallbackVoterHash !== voterHash
+        ? 'SELECT id FROM review_votes WHERE review_id = ? AND voter_hash IN (?, ?) LIMIT 1'
+        : 'SELECT id FROM review_votes WHERE review_id = ? AND voter_hash = ? LIMIT 1'
+    )
+    .bind(...(fallbackVoterHash && fallbackVoterHash !== voterHash ? [reviewId, voterHash, fallbackVoterHash] : [reviewId, voterHash]))
     .first<{ id: string }>();
 
+  const currentCount = Number(existingReview.helpful_count ?? 0);
+
   if (existingVote) {
+    const nextCount = Math.max(0, currentCount - 1);
+    await db.batch([
+      db.prepare('DELETE FROM review_votes WHERE id = ?').bind(existingVote.id),
+      db.prepare('UPDATE user_reviews SET helpful_count = ? WHERE id = ?').bind(nextCount, reviewId),
+    ]);
     return {
-      helpfulCount: Number(existingReview.helpful_count ?? 0),
-      alreadyVoted: true,
+      helpfulCount: nextCount,
+      voted: false,
+      alreadyVoted: false,
     };
   }
 
-  const nextCount = Number(existingReview.helpful_count ?? 0) + 1;
+  const nextCount = currentCount + 1;
   await db.batch([
     db
       .prepare('INSERT INTO review_votes (id, review_id, voter_hash) VALUES (?, ?, ?)')
@@ -697,7 +757,7 @@ export async function voteHelpfulReviewInD1(
       .bind(nextCount, reviewId),
   ]);
 
-  return { helpfulCount: nextCount, alreadyVoted: false };
+  return { helpfulCount: nextCount, voted: true, alreadyVoted: false };
 }
 
 export async function subscribeNewsletterInD1(
@@ -1064,10 +1124,223 @@ export async function deleteUserReviewAndRecalcInD1(reviewId: string): Promise<v
       : Number(Math.max(1, Math.min(5, (oldAvg * oldCount - row.rating) / newCount)).toFixed(2));
 
   await db.batch([
+    db.prepare('DELETE FROM review_flags WHERE review_id = ?').bind(reviewId),
     db.prepare('DELETE FROM review_votes WHERE review_id = ?').bind(reviewId),
     db.prepare('DELETE FROM user_reviews WHERE id = ?').bind(reviewId),
     db
       .prepare('UPDATE products SET user_review_count = ?, user_rating = ? WHERE slug = ?')
       .bind(newCount, newAvg, row.product_slug),
   ]);
+}
+
+export async function getReviewerContextFromD1(params: {
+  reviewerHash: string | null;
+  ipHash: string;
+}): Promise<{
+  profile: ReviewerProfile | null;
+  ownedReviewIds: string[];
+  votedReviewIds: string[];
+  flaggedReviewIds: string[];
+}> {
+  const db = await getD1Database();
+  if (!db) {
+    return { profile: null, ownedReviewIds: [], votedReviewIds: [], flaggedReviewIds: [] };
+  }
+
+  const voterHashes = params.reviewerHash && params.reviewerHash !== params.ipHash
+    ? [params.reviewerHash, params.ipHash]
+    : [params.ipHash];
+
+  const votesQuery = voterHashes.length === 2
+    ? db.prepare('SELECT DISTINCT review_id FROM review_votes WHERE voter_hash IN (?, ?)').bind(voterHashes[0], voterHashes[1])
+    : db.prepare('SELECT DISTINCT review_id FROM review_votes WHERE voter_hash = ?').bind(voterHashes[0]);
+
+  const flagsQuery = voterHashes.length === 2
+    ? db.prepare('SELECT DISTINCT review_id FROM review_flags WHERE reporter_hash IN (?, ?)').bind(voterHashes[0], voterHashes[1])
+    : db.prepare('SELECT DISTINCT review_id FROM review_flags WHERE reporter_hash = ?').bind(voterHashes[0]);
+
+  const [votesRes, flagsRes, profileRow, ownedRes] = await Promise.all([
+    votesQuery.all<{ review_id: string }>(),
+    flagsQuery.all<{ review_id: string }>(),
+    params.reviewerHash
+      ? db
+          .prepare('SELECT display_name, role_title FROM reviewer_profiles WHERE reviewer_hash = ? LIMIT 1')
+          .bind(params.reviewerHash)
+          .first<{ display_name: string | null; role_title: string | null }>()
+      : Promise.resolve(null),
+    params.reviewerHash
+      ? db
+          .prepare('SELECT id FROM user_reviews WHERE reviewer_hash = ?')
+          .bind(params.reviewerHash)
+          .all<{ id: string }>()
+      : Promise.resolve({ results: [] as { id: string }[] }),
+  ]);
+
+  return {
+    profile: profileRow?.display_name
+      ? { displayName: profileRow.display_name, roleTitle: profileRow.role_title || '' }
+      : null,
+    ownedReviewIds: (ownedRes?.results || []).map((r) => r.id),
+    votedReviewIds: (votesRes.results || []).map((r) => r.review_id),
+    flaggedReviewIds: (flagsRes.results || []).map((r) => r.review_id),
+  };
+}
+
+export async function getMyReviewsFromD1(reviewerHash: string): Promise<MyReviewItem[]> {
+  const db = await getD1Database();
+  if (!db || !reviewerHash) return [];
+
+  const res = await db
+    .prepare(
+      `SELECT ur.*, p.name AS product_name, p.website_domain AS website_domain
+       FROM user_reviews ur
+       LEFT JOIN products p ON p.slug = ur.product_slug
+       WHERE ur.reviewer_hash = ?
+       ORDER BY ur.created_at DESC`
+    )
+    .bind(reviewerHash)
+    .all<UserReviewRow & { product_name: string | null; website_domain: string | null }>();
+
+  return (res.results || []).map((row) => ({
+    ...mapUserReviewRow(row),
+    productSlug: row.product_slug,
+    productName: row.product_name || row.product_slug,
+    websiteDomain: row.website_domain || '',
+  }));
+}
+
+export async function upsertReviewerProfileInD1(params: {
+  reviewerHash: string;
+  displayName: string;
+  roleTitle: string;
+}): Promise<ReviewerProfile> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  await db
+    .prepare(
+      "INSERT INTO reviewer_profiles (reviewer_hash, display_name, role_title, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(reviewer_hash) DO UPDATE SET display_name = excluded.display_name, role_title = excluded.role_title, updated_at = datetime('now')"
+    )
+    .bind(params.reviewerHash, params.displayName, params.roleTitle)
+    .run();
+
+  return { displayName: params.displayName, roleTitle: params.roleTitle };
+}
+
+export async function updateOwnReviewInD1(params: {
+  reviewId: string;
+  reviewerHash: string;
+  rating: number;
+  title?: string;
+  experienceDate?: string;
+  pros?: string;
+  cons?: string;
+  recommended: boolean;
+  comment: string;
+}): Promise<{ review: UserReview; productSlug: string; productRating: number; productReviewCount: number }> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const existing = await db
+    .prepare('SELECT * FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(params.reviewId)
+    .first<UserReviewRow>();
+
+  if (!existing) {
+    throw new Error('Review not found');
+  }
+  if (!existing.reviewer_hash || existing.reviewer_hash !== params.reviewerHash) {
+    throw new Error('Forbidden');
+  }
+
+  const product = await db
+    .prepare('SELECT user_rating, user_review_count FROM products WHERE slug = ? LIMIT 1')
+    .bind(existing.product_slug)
+    .first<{ user_rating: number; user_review_count: number }>();
+
+  const clampedRating = Math.round(Math.min(5, Math.max(1, Number(params.rating))) * 2) / 2;
+  const oldCount = Number(product?.user_review_count ?? 1);
+  const oldAvg = Number(product?.user_rating ?? existing.rating);
+  const nextAvg =
+    oldCount > 0
+      ? Number(
+          Math.max(
+            1,
+            Math.min(5, (oldAvg * oldCount - Number(existing.rating) + clampedRating) / oldCount)
+          ).toFixed(2)
+        )
+      : clampedRating;
+
+  const updatedDate = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date());
+
+  await db.batch([
+    db
+      .prepare(
+        'UPDATE user_reviews SET rating = ?, title = ?, experience_date = ?, pros = ?, cons = ?, recommended = ?, comment = ?, updated_at = ? WHERE id = ? AND reviewer_hash = ?'
+      )
+      .bind(
+        clampedRating,
+        params.title || null,
+        params.experienceDate || null,
+        params.pros || null,
+        params.cons || null,
+        params.recommended ? 1 : 0,
+        params.comment,
+        updatedDate,
+        params.reviewId,
+        params.reviewerHash
+      ),
+    db
+      .prepare('UPDATE products SET user_rating = ? WHERE slug = ?')
+      .bind(nextAvg, existing.product_slug),
+  ]);
+
+  const saved = await db
+    .prepare('SELECT * FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(params.reviewId)
+    .first<UserReviewRow>();
+
+  return {
+    review: mapUserReviewRow(saved || existing),
+    productSlug: existing.product_slug,
+    productRating: nextAvg,
+    productReviewCount: oldCount,
+  };
+}
+
+export async function deleteOwnReviewInD1(
+  reviewId: string,
+  reviewerHash: string
+): Promise<{ productSlug: string; productRating: number; productReviewCount: number }> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const existing = await db
+    .prepare('SELECT id, product_slug, reviewer_hash FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(reviewId)
+    .first<{ id: string; product_slug: string; reviewer_hash: string | null }>();
+
+  if (!existing) {
+    throw new Error('Review not found');
+  }
+  if (!existing.reviewer_hash || existing.reviewer_hash !== reviewerHash) {
+    throw new Error('Forbidden');
+  }
+
+  await deleteUserReviewAndRecalcInD1(reviewId);
+
+  const product = await db
+    .prepare('SELECT user_rating, user_review_count FROM products WHERE slug = ? LIMIT 1')
+    .bind(existing.product_slug)
+    .first<{ user_rating: number; user_review_count: number }>();
+
+  return {
+    productSlug: existing.product_slug,
+    productRating: Number(product?.user_rating ?? 5),
+    productReviewCount: Number(product?.user_review_count ?? 0),
+  };
 }

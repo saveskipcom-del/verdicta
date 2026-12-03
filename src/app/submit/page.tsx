@@ -17,9 +17,12 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function SubmitPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; product?: string }>;
 }) {
-  const [{ mode }, products] = await Promise.all([searchParams, getAllProductSummariesFromD1()]);
+  const [{ mode, product }, products] = await Promise.all([
+    searchParams,
+    getAllProductSummariesFromD1(),
+  ]);
   const initialMode = mode === 'review' ? 'review' : 'product';
 
   const jsonLd = buildEditorialPageJsonLd({
@@ -52,7 +55,11 @@ export default async function SubmitPage({
           </p>
         </div>
 
-        <SubmitFormClient initialMode={initialMode} products={products} />
+        <SubmitFormClient
+          initialMode={initialMode}
+          initialProductSlug={product}
+          products={products}
+        />
       </main>
     </>
   );

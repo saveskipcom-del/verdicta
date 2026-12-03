@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { SITE_URL, getReviewPublicUrl, type ProductReview, type UserReview } from '@/data/reviews';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
@@ -213,22 +213,30 @@ export function TrustBadgeEmbedButton({ review }: ReviewClientProps) {
  */
 export function UserReviewsSection({ review }: ReviewClientProps) {
   const [communityReviews, setCommunityReviews] = useState<UserReview[]>(review.userReviews);
-  const [addedDeltaRating, setAddedDeltaRating] = useState<number[]>([]);
+  const [liveRating, setLiveRating] = useState<number>(review.userRating);
+  const [liveCount, setLiveCount] = useState<number>(review.userReviewCount);
   const [reviewSort, setReviewSort] = useState<ReviewSort>('helpful');
   const [starFilter, setStarFilter] = useState<number | null>(null);
   const [keywordFilter, setKeywordFilter] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [onlyWithReply, setOnlyWithReply] = useState(false);
+  const [onlyRecommended, setOnlyRecommended] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(8);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  const [ownedIds, setOwnedIds] = useState<Record<string, boolean>>({});
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
+  const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Flagging state
   const [flaggingId, setFlaggingId] = useState<string | null>(null);
   const [flagReason, setFlagReason] = useState<string>(FLAG_REASONS[0]);
   const [flagDetails, setFlagDetails] = useState('');
-  const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [flagMessage, setFlagMessage] = useState<string | null>(null);
 
-  // Form state
+  // Create Form state
   const [showForm, setShowForm] = useState(false);
   const [reviewTitle, setReviewTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
@@ -237,6 +245,9 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [experienceDate, setExperienceDate] = useState(() =>
     new Date().toISOString().slice(0, 7)
   );
+  const [pros, setPros] = useState('');
+  const [cons, setCons] = useState('');
+  const [recommended, setRecommended] = useState(true);
   const [comment, setComment] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -245,22 +256,99 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 
-  const totalCount = review.userReviewCount + addedDeltaRating.length;
+  // Inline Edit / Delete state for own reviews
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editRating, setEditRating] = useState(5);
+  const [editExpDate, setEditExpDate] = useState('');
+  const [editPros, setEditPros] = useState('');
+  const [editCons, setEditCons] = useState('');
+  const [editRecommended, setEditRecommended] = useState(true);
+  const [editComment, setEditComment] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const displayRating = useMemo(() => {
-    if (addedDeltaRating.length === 0) return review.userRating;
-    const baseSum = review.userRating * review.userReviewCount;
-    const extraSum = addedDeltaRating.reduce((a, b) => a + b, 0);
-    return totalCount > 0 ? (baseSum + extraSum) / totalCount : review.userRating;
-  }, [review.userRating, review.userReviewCount, addedDeltaRating, totalCount]);
+  // Hydrate persistent reviewer votes, flags, owned review IDs & saved profile across domain/subdomains
+  useEffect(() => {
+    let active = true;
+    fetch('/api/reviews/my')
+      .then(
+        (res) =>
+          (res.ok ? res.json() : null) as Promise<{
+            profile?: { displayName?: string; roleTitle?: string } | null;
+            ownedReviewIds?: string[];
+            votedReviewIds?: string[];
+            flaggedReviewIds?: string[];
+          } | null>
+      )
+      .then((data) => {
+          if (!active || !data) return;
+          if (data.ownedReviewIds) {
+            const map: Record<string, boolean> = {};
+            for (const id of data.ownedReviewIds) map[id] = true;
+            setOwnedIds(map);
+          }
+          if (data.votedReviewIds) {
+            const map: Record<string, boolean> = {};
+            for (const id of data.votedReviewIds) map[id] = true;
+            setVotedIds(map);
+          }
+          if (data.flaggedReviewIds) {
+            const map: Record<string, boolean> = {};
+            for (const id of data.flaggedReviewIds) map[id] = true;
+            setFlaggedIds(map);
+          }
+          if (data.profile?.displayName) {
+            setAuthorName((prev) => prev || data.profile?.displayName || '');
+            setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
+          }
+        }
+      )
+      .catch(() => {});
+
+    // Highlight linked permalink review if present (#id)
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const targetId = window.location.hash.replace(/^#/, '');
+      if (targetId && targetId !== 'user-reviews') {
+        const idx = communityReviews.findIndex((r) => r.id === targetId);
+        if (idx >= 0) {
+          setVisibleCount((prev) => Math.max(prev, idx + 2));
+          setHighlightedId(targetId);
+          setTimeout(() => {
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 150);
+          setTimeout(() => setHighlightedId(null), 4500);
+        }
+      }
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [communityReviews.length]);
+
+  const recommendSummary = useMemo(() => {
+    if (communityReviews.length === 0) return null;
+    const recCount = communityReviews.filter((r) => r.recommended !== false).length;
+    return Math.round((recCount / communityReviews.length) * 100);
+  }, [communityReviews]);
+
+  const myReviewsCount = useMemo(
+    () => communityReviews.filter((r) => ownedIds[r.id]).length,
+    [communityReviews, ownedIds]
+  );
 
   const sortedReviews = useMemo(() => {
     const q = keywordFilter.trim().toLowerCase();
     const base = communityReviews.filter((r) => {
       if (verifiedOnly && !r.verified) return false;
+      if (onlyWithReply && !r.replyText) return false;
+      if (onlyRecommended && r.recommended === false) return false;
+      if (onlyMine && !ownedIds[r.id]) return false;
       if (starFilter !== null && Math.round(r.rating) !== starFilter) return false;
       if (q) {
-        const hay = `${r.title || ''} ${r.comment} ${r.author} ${r.role} ${r.replyText || ''}`.toLowerCase();
+        const hay = `${r.title || ''} ${r.comment} ${r.pros || ''} ${r.cons || ''} ${r.author} ${r.role} ${r.replyText || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -270,9 +358,22 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       if (reviewSort === 'highest') return b.rating - a.rating;
       if (reviewSort === 'lowest') return a.rating - b.rating;
       if (reviewSort === 'helpful') return (b.helpfulCount ?? 0) - (a.helpfulCount ?? 0);
-      return 0; // already newest first from D1
+      return 0;
     });
-  }, [communityReviews, reviewSort, verifiedOnly, starFilter, keywordFilter]);
+  }, [
+    communityReviews,
+    reviewSort,
+    verifiedOnly,
+    onlyWithReply,
+    onlyRecommended,
+    onlyMine,
+    ownedIds,
+    starFilter,
+    keywordFilter,
+  ]);
+
+  const visibleReviews = sortedReviews.slice(0, visibleCount);
+  const hasMoreReviews = sortedReviews.length > visibleReviews.length;
 
   const ratingHistogram = useMemo(() => {
     const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -310,6 +411,9 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           authorRole: authorRole.trim() || 'Verified User',
           rating,
           experienceDate,
+          pros: pros.trim() || undefined,
+          cons: cons.trim() || undefined,
+          recommended,
           comment: comment.trim(),
           website_confirm: honeypot,
           recaptchaToken,
@@ -333,18 +437,26 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         author: authorName.trim(),
         role: authorRole.trim() || 'Verified User',
         rating,
-        date: 'Dec 3, 2026',
+        date: 'Just now',
         experienceDate,
+        pros: pros.trim() || undefined,
+        cons: cons.trim() || undefined,
+        recommended,
         verified: true,
         comment: comment.trim(),
         helpfulCount: 0,
       };
       setCommunityReviews((prev) => [newEntry, ...prev]);
-      setAddedDeltaRating((prev) => [...prev, newEntry.rating]);
+      setOwnedIds((prev) => ({ ...prev, [newEntry.id]: true }));
+      const nextCount = liveCount + 1;
+      setLiveRating(Number(((liveRating * liveCount + newEntry.rating) / nextCount).toFixed(2)));
+      setLiveCount(nextCount);
+
       setReviewTitle('');
-      setAuthorName('');
-      setAuthorRole('');
       setRating(5);
+      setPros('');
+      setCons('');
+      setRecommended(true);
       setComment('');
       setRecaptchaToken(null);
       setRecaptchaReset((n) => n + 1);
@@ -360,9 +472,102 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     }
   }
 
+  function openEditor(ur: UserReview) {
+    setEditingId(ur.id);
+    setConfirmDeleteId(null);
+    setEditTitle(ur.title || '');
+    setEditRating(ur.rating);
+    setEditExpDate(ur.experienceDate || new Date().toISOString().slice(0, 7));
+    setEditPros(ur.pros || '');
+    setEditCons(ur.cons || '');
+    setEditRecommended(ur.recommended !== false);
+    setEditComment(ur.comment);
+    setSubmitError(null);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent, reviewId: string) {
+    e.preventDefault();
+    if (savingEdit || editComment.trim().length < 10) return;
+    setSavingEdit(true);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editTitle.trim() || undefined,
+          rating: editRating,
+          experienceDate: editExpDate,
+          pros: editPros.trim() || undefined,
+          cons: editCons.trim() || undefined,
+          recommended: editRecommended,
+          comment: editComment.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        review?: UserReview;
+        productRating?: number;
+        productReviewCount?: number;
+      };
+      if (!res.ok || !data.review) {
+        setSubmitError(data.error || 'Could not update your review.');
+        return;
+      }
+
+      setCommunityReviews((prev) =>
+        prev.map((r) => (r.id === reviewId ? data.review! : r))
+      );
+      if (typeof data.productRating === 'number') setLiveRating(data.productRating);
+      if (typeof data.productReviewCount === 'number') setLiveCount(data.productReviewCount);
+      setEditingId(null);
+      setSubmittedNotice('Your review changes have been saved.');
+    } catch {
+      setSubmitError('Network error while updating review.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDeleteOwnReview(reviewId: string) {
+    if (deletingId) return;
+    setDeletingId(reviewId);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+        method: 'DELETE',
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        productRating?: number;
+        productReviewCount?: number;
+      };
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not delete your review.');
+        return;
+      }
+      setCommunityReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      setOwnedIds((prev) => {
+        const next = { ...prev };
+        delete next[reviewId];
+        return next;
+      });
+      if (typeof data.productRating === 'number') setLiveRating(data.productRating);
+      if (typeof data.productReviewCount === 'number') setLiveCount(data.productReviewCount);
+      setConfirmDeleteId(null);
+      setSubmittedNotice('Your review has been removed.');
+    } catch {
+      setSubmitError('Network error while deleting review.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function handleHelpfulVote(reviewId: string) {
-    if (votedIds[reviewId]) return;
-    setVotedIds((prev) => ({ ...prev, [reviewId]: true }));
+    const currentlyVoted = Boolean(votedIds[reviewId]);
+    setVotedIds((prev) => ({ ...prev, [reviewId]: !currentlyVoted }));
 
     try {
       const res = await fetch('/api/reviews/helpful', {
@@ -370,14 +575,19 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reviewId }),
       });
-      const data = (await res.json()) as { helpfulCount?: number };
+      const data = (await res.json()) as { helpfulCount?: number; voted?: boolean };
       if (res.ok && typeof data.helpfulCount === 'number') {
         setCommunityReviews((prev) =>
           prev.map((r) => (r.id === reviewId ? { ...r, helpfulCount: data.helpfulCount } : r))
         );
+        if (typeof data.voted === 'boolean') {
+          setVotedIds((prev) => ({ ...prev, [reviewId]: data.voted! }));
+        }
+      } else {
+        setVotedIds((prev) => ({ ...prev, [reviewId]: currentlyVoted }));
       }
     } catch {
-      setVotedIds((prev) => ({ ...prev, [reviewId]: false }));
+      setVotedIds((prev) => ({ ...prev, [reviewId]: currentlyVoted }));
     }
   }
 
@@ -412,15 +622,46 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     }
   }
 
-  async function copyReviewPermalink(reviewId: string) {
-    const shareUrl = `${getReviewPublicUrl(review)}#${reviewId}`;
+  async function copyReviewPermalink(ur: UserReview) {
+    const shareUrl = `${getReviewPublicUrl(review)}#${ur.id}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: ur.title || `${review.name} review by ${ur.author}`,
+          text: ur.comment.slice(0, 140),
+          url: shareUrl,
+        });
+        setCopiedId(ur.id);
+        setTimeout(() => setCopiedId(null), 2000);
+        return;
+      }
+    } catch {
+      // Fallback cleanly to clipboard copy when share dialog dismissed/unsupported
+    }
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopiedId(reviewId);
+      setCopiedId(ur.id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
       // ignore clipboard error
     }
+  }
+
+  const hasActiveFilters =
+    starFilter !== null ||
+    Boolean(keywordFilter.trim()) ||
+    verifiedOnly ||
+    onlyWithReply ||
+    onlyRecommended ||
+    onlyMine;
+
+  function resetAllFilters() {
+    setStarFilter(null);
+    setKeywordFilter('');
+    setVerifiedOnly(false);
+    setOnlyWithReply(false);
+    setOnlyRecommended(false);
+    setOnlyMine(false);
   }
 
   return (
@@ -438,7 +679,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             {review.name} User Reviews &amp; Community Feedback
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Verified practitioner experiences, ratings distribution, and official profile replies.
+            Verified practitioner experiences, ratings distribution, pros/cons, and official profile replies.
           </p>
         </div>
 
@@ -457,12 +698,22 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       {/* TrustScore Summary + Interactive Star Filter Bars */}
       <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-2">
-          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Verdicta TrustScore
-          </span>
-          <TrustStars rating={displayRating} size="lg" showLabel showScore />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Verdicta TrustScore
+            </span>
+            {recommendSummary !== null && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00B67A]/12 text-[#008A5C] dark:text-[#4AE3A8] font-label text-label-sm">
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                  recommend
+                </span>
+                {recommendSummary}% recommend
+              </span>
+            )}
+          </div>
+          <TrustStars rating={liveRating} size="lg" showLabel showScore />
           <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-            Based on {totalCount.toLocaleString()} {totalCount === 1 ? 'review' : 'reviews'} · Click any star bar to filter
+            Based on {liveCount.toLocaleString()} {liveCount === 1 ? 'review' : 'reviews'} · Click any star bar to filter
           </span>
         </div>
         <div className="flex-1 max-w-xs flex flex-col gap-1">
@@ -502,8 +753,19 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       </div>
 
       {submittedNotice && (
-        <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
-          {submittedNotice}
+        <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm flex items-center justify-between gap-2">
+          <span>{submittedNotice}</span>
+          <a
+            href={
+              typeof window !== 'undefined' &&
+              window.location.hostname.toLowerCase().endsWith('.verdicta.org')
+                ? `${SITE_URL}/my-reviews`
+                : '/my-reviews'
+            }
+            className="font-label text-label-sm text-light-primary hover:underline shrink-0"
+          >
+            Manage my reviews
+          </a>
         </div>
       )}
 
@@ -524,14 +786,51 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           onSubmit={handleAddReview}
           className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-md"
         >
-          <div className="flex flex-col gap-1">
-            <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Rate your recent {review.name} experience
-            </h3>
-            <InteractiveStarPicker value={rating} onChange={setRating} />
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex flex-col gap-1">
+              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                Rate your recent {review.name} experience
+              </h3>
+              <InteractiveStarPicker value={rating} onChange={setRating} />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                Would you recommend {review.name}?
+              </span>
+              <div className="inline-flex rounded border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setRecommended(true)}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
+                    recommended
+                      ? 'bg-[#00B67A] text-white'
+                      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    thumb_up
+                  </span>
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecommended(false)}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
+                    !recommended
+                      ? 'bg-light-error text-light-on-error'
+                      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    thumb_down
+                  </span>
+                  No
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Anti-bot honeypot field */}
           <input
             type="text"
             tabIndex={-1}
@@ -617,13 +916,55 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rev-pros"
+                className="font-label text-label-sm text-[#008A5C] dark:text-[#4AE3A8]"
+              >
+                What did you like? (Pros)
+              </label>
+              <input
+                id="rev-pros"
+                type="text"
+                maxLength={300}
+                value={pros}
+                onChange={(e) => setPros(e.target.value)}
+                placeholder="e.g. Fast UI, transparent pricing, responsive support"
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rev-cons"
+                className="font-label text-label-sm text-light-tertiary dark:text-dark-tertiary"
+              >
+                What could be improved? (Cons)
+              </label>
+              <input
+                id="rev-cons"
+                type="text"
+                maxLength={300}
+                value={cons}
+                onChange={(e) => setCons(e.target.value)}
+                placeholder="e.g. Learning curve on initial setup, reporting exports"
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1">
-            <label
-              htmlFor="rev-comment"
-              className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-            >
-              Tell us about your experience (min 10 chars) *
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="rev-comment"
+                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              >
+                Tell us about your experience (min 10 chars) *
+              </label>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                {comment.length}/2000
+              </span>
+            </div>
             <textarea
               id="rev-comment"
               required
@@ -662,86 +1003,125 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         </form>
       )}
 
-      {/* Search + Sort + Verified Filter Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <div className="flex flex-wrap items-center gap-gutter-sm">
-          <input
-            type="search"
-            value={keywordFilter}
-            onChange={(e) => setKeywordFilter(e.target.value)}
-            placeholder={`Search ${review.name} reviews...`}
-            aria-label={`Search ${review.name} reviews`}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
-          />
+      {/* Search + Sort + Filter Chips */}
+      <div className="flex flex-col gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <input
+              type="search"
+              value={keywordFilter}
+              onChange={(e) => setKeywordFilter(e.target.value)}
+              placeholder={`Search ${review.name} reviews...`}
+              aria-label={`Search ${review.name} reviews`}
+              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+            />
 
-          <div className="flex items-center gap-1.5">
-            <label
-              htmlFor="rev-sort"
-              className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
-              Sort:
-            </label>
-            <select
-              id="rev-sort"
-              value={reviewSort}
-              onChange={(e) => setReviewSort(e.target.value as ReviewSort)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
-            >
-              <option value="helpful">Most Helpful</option>
-              <option value="recent">Most Recent</option>
-              <option value="highest">Highest Rating</option>
-              <option value="lowest">Lowest Rating</option>
-            </select>
+            <div className="flex items-center gap-1.5">
+              <label
+                htmlFor="rev-sort"
+                className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                Sort:
+              </label>
+              <select
+                id="rev-sort"
+                value={reviewSort}
+                onChange={(e) => setReviewSort(e.target.value as ReviewSort)}
+                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              >
+                <option value="helpful">Most Helpful</option>
+                <option value="recent">Most Recent</option>
+                <option value="highest">Highest Rating</option>
+                <option value="lowest">Lowest Rating</option>
+              </select>
+            </div>
           </div>
 
-          {starFilter !== null && (
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setStarFilter(null)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm"
+              aria-pressed={verifiedOnly}
+              onClick={() => setVerifiedOnly((v) => !v)}
+              className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                verifiedOnly
+                  ? 'bg-light-primary text-light-on-primary border-light-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+              }`}
             >
-              <span>{starFilter}★ filter active</span>
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                close
-              </span>
+              Verified only
             </button>
-          )}
+            <button
+              type="button"
+              aria-pressed={onlyRecommended}
+              onClick={() => setOnlyRecommended((v) => !v)}
+              className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                onlyRecommended
+                  ? 'bg-[#00B67A] text-white border-[#00B67A]'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+              }`}
+            >
+              Recommends
+            </button>
+            <button
+              type="button"
+              aria-pressed={onlyWithReply}
+              onClick={() => setOnlyWithReply((v) => !v)}
+              className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                onlyWithReply
+                  ? 'bg-light-primary text-light-on-primary border-light-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+              }`}
+            >
+              With company reply
+            </button>
+            {myReviewsCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={onlyMine}
+                onClick={() => setOnlyMine((v) => !v)}
+                className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                  onlyMine
+                    ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                }`}
+              >
+                Your reviews ({myReviewsCount})
+              </button>
+            )}
+            {starFilter !== null && (
+              <button
+                type="button"
+                onClick={() => setStarFilter(null)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm"
+              >
+                <span>{starFilter}★ only</span>
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            )}
+          </div>
         </div>
-
-        <label className="inline-flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={verifiedOnly}
-            onChange={(e) => setVerifiedOnly(e.target.checked)}
-            className="w-4 h-4 accent-light-primary"
-          />
-          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Verified only
-          </span>
-        </label>
       </div>
 
       {sortedReviews.length === 0 ? (
         <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              {starFilter !== null || keywordFilter.trim()
-                ? 'No reviews match your current filter'
+              {hasActiveFilters
+                ? 'No reviews match your current filters'
                 : `No written community reviews yet for ${review.name}`}
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {starFilter !== null || keywordFilter.trim()
+              {hasActiveFilters
                 ? 'Clear active filters to inspect all practitioner feedback.'
                 : `Used ${review.name} in production? Share the first verified practitioner review.`}
             </p>
           </div>
-          {starFilter !== null || keywordFilter.trim() ? (
+          {hasActiveFilters ? (
             <button
               type="button"
-              onClick={() => {
-                setStarFilter(null);
-                setKeywordFilter('');
-              }}
+              onClick={resetAllFilters}
               className="px-4 py-2 rounded border border-light-primary text-light-primary font-label text-label-md shrink-0"
             >
               Reset filters
@@ -760,14 +1140,22 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-gutter-md">
-          {sortedReviews.map((ur) => {
+          {visibleReviews.map((ur) => {
             const voted = Boolean(votedIds[ur.id]);
             const flagged = Boolean(flaggedIds[ur.id]);
+            const isOwner = Boolean(ownedIds[ur.id]);
+            const isEditing = editingId === ur.id;
+            const isHighlighted = highlightedId === ur.id;
+
             return (
               <article
                 key={ur.id}
                 id={ur.id}
-                className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm scroll-mt-24"
+                className={`p-gutter-lg rounded-md border bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm scroll-mt-24 transition-shadow ${
+                  isHighlighted
+                    ? 'border-light-primary ring-2 ring-light-primary/40 shadow-md'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant'
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex flex-wrap items-center gap-gutter-xs">
@@ -786,26 +1174,168 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                         Verified
                       </span>
                     )}
+                    {isOwner && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-primary/12 text-light-primary font-label text-label-sm">
+                        Your review
+                      </span>
+                    )}
+                    {ur.recommended !== undefined && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-label text-label-sm ${
+                          ur.recommended
+                            ? 'bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8]'
+                            : 'bg-light-error-container/60 text-light-error'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                          {ur.recommended ? 'thumb_up' : 'thumb_down'}
+                        </span>
+                        {ur.recommended ? 'Recommends' : 'Doesn’t recommend'}
+                      </span>
+                    )}
                   </div>
-                  <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline shrink-0">
-                    {ur.date}
-                  </span>
+                  <div className="flex items-center gap-2 font-mono text-mono-sm text-light-outline dark:text-dark-outline shrink-0">
+                    {ur.updatedAt && (
+                      <span className="italic text-light-on-surface-variant">
+                        Edited {ur.updatedAt} ·
+                      </span>
+                    )}
+                    <span>{ur.date}</span>
+                  </div>
                 </div>
 
-                {ur.title && (
-                  <h4 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                    {ur.title}
-                  </h4>
-                )}
+                {isEditing ? (
+                  <form
+                    onSubmit={(e) => handleSaveEdit(e, ur.id)}
+                    className="mt-1 p-gutter-md rounded border border-light-primary/50 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <InteractiveStarPicker value={editRating} onChange={setEditRating} />
+                      <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setEditRecommended(true)}
+                          className={`px-2.5 py-1 font-label text-label-sm ${
+                            editRecommended ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
+                          }`}
+                        >
+                          Recommends
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditRecommended(false)}
+                          className={`px-2.5 py-1 font-label text-label-sm ${
+                            !editRecommended ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
+                          }`}
+                        >
+                          Doesn&apos;t recommend
+                        </button>
+                      </div>
+                    </div>
 
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {ur.comment}
-                </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        placeholder="Review headline"
+                        className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                      />
+                      <input
+                        type="month"
+                        value={editExpDate}
+                        onChange={(e) => setEditExpDate(e.target.value)}
+                        className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                      />
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={editPros}
+                        onChange={(e) => setEditPros(e.target.value)}
+                        placeholder="Pros (optional)"
+                        className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                      />
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={editCons}
+                        onChange={(e) => setEditCons(e.target.value)}
+                        placeholder="Cons (optional)"
+                        className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                      />
+                    </div>
 
-                {ur.experienceDate && (
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <strong>Date of experience:</strong> {ur.experienceDate}
-                  </span>
+                    <textarea
+                      required
+                      minLength={10}
+                      maxLength={2000}
+                      rows={3}
+                      value={editComment}
+                      onChange={(e) => setEditComment(e.target.value)}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm"
+                    />
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingEdit || editComment.trim().length < 10}
+                        className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+                      >
+                        {savingEdit ? 'Saving...' : 'Save changes'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    {ur.title && (
+                      <h4 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                        {ur.title}
+                      </h4>
+                    )}
+
+                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {ur.comment}
+                    </p>
+
+                    {(ur.pros || ur.cons) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        {ur.pros && (
+                          <div className="p-2.5 rounded border border-[#00B67A]/30 bg-[#00B67A]/5 text-body-sm">
+                            <span className="font-label text-label-sm text-[#008A5C] dark:text-[#4AE3A8] block">
+                              + Pros
+                            </span>
+                            <span className="text-light-on-surface dark:text-dark-on-surface">
+                              {ur.pros}
+                            </span>
+                          </div>
+                        )}
+                        {ur.cons && (
+                          <div className="p-2.5 rounded border border-light-tertiary/30 bg-light-tertiary/5 text-body-sm">
+                            <span className="font-label text-label-sm text-light-tertiary dark:text-dark-tertiary block">
+                              − Cons
+                            </span>
+                            <span className="text-light-on-surface dark:text-dark-on-surface">
+                              {ur.cons}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {ur.experienceDate && (
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <strong>Date of experience:</strong> {ur.experienceDate}
+                      </span>
+                    )}
+                  </>
                 )}
 
                 {/* Official Reply from Profile / Editorial Team */}
@@ -831,26 +1361,26 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={voted}
+                      aria-pressed={voted}
                       onClick={() => handleHelpfulVote(ur.id)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-label-sm font-label transition-colors ${
                         voted
-                          ? 'border-light-secondary text-light-secondary bg-light-secondary-container/20'
+                          ? 'border-light-secondary text-light-secondary bg-light-secondary-container/25'
                           : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary'
                       }`}
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                         thumb_up
                       </span>
-                      <span>Helpful ({ur.helpfulCount ?? 0})</span>
+                      <span>{voted ? 'Voted Helpful' : 'Helpful'} ({ur.helpfulCount ?? 0})</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => copyReviewPermalink(ur.id)}
+                      onClick={() => copyReviewPermalink(ur)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
@@ -858,19 +1388,66 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       </span>
                       <span>{copiedId === ur.id ? 'Copied!' : 'Share'}</span>
                     </button>
+
+                    {isOwner && !isEditing && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditor(ur)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-primary/60 text-light-primary font-label text-label-sm hover:bg-light-primary/10 transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                            edit
+                          </span>
+                          Edit
+                        </button>
+                        {confirmDeleteId === ur.id ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={deletingId === ur.id}
+                              onClick={() => handleDeleteOwnReview(ur.id)}
+                              className="px-2.5 py-1 rounded bg-light-error text-light-on-error font-label text-label-sm disabled:opacity-60"
+                            >
+                              {deletingId === ur.id ? 'Deleting...' : 'Confirm Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(ur.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-error/50 text-light-error font-label text-label-sm hover:bg-light-error/10 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                              delete
+                            </span>
+                            Delete
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={flagged}
-                    onClick={() => setFlaggingId(flaggingId === ur.id ? null : ur.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error font-label text-label-sm disabled:opacity-50 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      flag
-                    </span>
-                    <span>{flagged ? 'Reported' : 'Report'}</span>
-                  </button>
+                  {!isOwner && (
+                    <button
+                      type="button"
+                      disabled={flagged}
+                      onClick={() => setFlaggingId(flaggingId === ur.id ? null : ur.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error font-label text-label-sm disabled:opacity-50 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        flag
+                      </span>
+                      <span>{flagged ? 'Reported' : 'Report'}</span>
+                    </button>
+                  )}
                 </div>
 
                 {flaggingId === ur.id && !flagged && (
@@ -920,6 +1497,16 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               </article>
             );
           })}
+
+          {hasMoreReviews && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + 8)}
+              className="self-center px-5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-light-primary hover:text-light-primary font-label text-label-md transition-colors"
+            >
+              Load more reviews ({sortedReviews.length - visibleReviews.length} remaining)
+            </button>
+          )}
         </div>
       )}
     </section>
