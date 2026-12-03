@@ -1,5 +1,6 @@
 import { CATEGORIES, SITE_URL } from '@/data/reviews';
 import { getAllReviewsFromD1 } from '@/lib/d1';
+import { TOP_COMPARISON_PAIRS } from '@/app/compare/[pair]/page';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,9 @@ export async function GET() {
     '',
     '## Categories',
     ...CATEGORIES.map((c) => `- [${c.name}](${SITE_URL}/categories/${c.slug}): ${c.description}`),
+    '',
+    '## Head-to-Head Comparisons',
+    ...TOP_COMPARISON_PAIRS.map((pair) => `- [${pair.replace('-vs-', ' vs ')}](${SITE_URL}/compare/${pair})`),
     '',
     '## Reviewed Products & Benchmarks',
     ...reviews.map(

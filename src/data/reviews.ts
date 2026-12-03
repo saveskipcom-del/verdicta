@@ -1320,7 +1320,7 @@ export const TEARDOWN_SPOTLIGHTS: TeardownSpotlight[] = [
     summary: 'We measured cold starts, bandwidth overages, and global TTFB across 18 edge regions.',
     readTime: '12 min read',
     ctaLabel: 'Read comparison',
-    href: '/compare?tools=cloudflare-pages,vercel',
+    href: '/compare/cloudflare-pages-vs-vercel',
     imageUrl: CLOUDFLARE_HERO,
     imageAlt: 'Global edge network diagram',
   },

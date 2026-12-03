@@ -38,6 +38,7 @@ export async function generateMetadata({
     )}/5 user rating, pros and cons, pricing breakdown, and benchmark comparison.`,
     path: `/reviews/${review.slug}`,
     type: 'article',
+    imageUrl: review.heroImageUrl,
     keywords: [
       `${review.name} review`,
       `${review.name} pricing`,
@@ -327,7 +328,7 @@ export default async function ReviewDetailPage({
                 </a>
                 {competitor && (
                   <Link
-                    href={`/compare?tools=${review.slug},${competitor.slug}`}
+                    href={`/compare/${review.slug}-vs-${competitor.slug}`}
                     className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -381,7 +382,7 @@ export default async function ReviewDetailPage({
                       {alt.startingPrice}
                     </span>
                     <Link
-                      href={`/compare?tools=${review.slug},${alt.slug}`}
+                      href={`/compare/${review.slug}-vs-${alt.slug}`}
                       className="font-label text-label-sm text-light-primary hover:underline"
                     >
                       Compare vs {review.name}

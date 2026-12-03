@@ -51,12 +51,21 @@ export const metadata: Metadata = {
     title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
     description:
       'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+    images: [
+      {
+        url: `${SITE_URL}/og-default.png`,
+        width: 1200,
+        height: 630,
+        alt: 'Verdicta — Independent Web & Product Review Index',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
     description:
       'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+    images: [`${SITE_URL}/og-default.png`],
   },
 };
 

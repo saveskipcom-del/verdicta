@@ -29,7 +29,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={buildWebsiteJsonLd()} />
+      <JsonLd data={buildWebsiteJsonLd(reviews)} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
         {/* Discovery Hero & Search */}

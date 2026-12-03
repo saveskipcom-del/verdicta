@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { CATEGORIES, SITE_URL } from '@/data/reviews';
 import { getAllReviewsFromD1 } from '@/lib/d1';
+import { TOP_COMPARISON_PAIRS } from '@/app/compare/[pair]/page';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
+  const comparisonRoutes: MetadataRoute.Sitemap = TOP_COMPARISON_PAIRS.map((pair) => ({
+    url: `${SITE_URL}/compare/${pair}`,
+    lastModified: new Date('2026-12-03'),
+    changeFrequency: 'weekly',
+    priority: 0.85,
+  }));
+
   const reviewRoutes: MetadataRoute.Sitemap = reviews.map((r) => ({
     url: `${SITE_URL}/reviews/${r.slug}`,
     lastModified: new Date(r.updatedIso),
@@ -66,5 +74,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...reviewRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...comparisonRoutes, ...reviewRoutes];
 }
