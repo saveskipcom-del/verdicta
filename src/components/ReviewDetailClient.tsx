@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import type { ProductReview, UserReview } from '@/data/reviews';
+import { RecaptchaV2 } from '@/components/RecaptchaV2';
 
 interface ReviewClientProps {
   review: ProductReview;
@@ -147,6 +148,8 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [rating, setRating] = useState('5');
   const [comment, setComment] = useState('');
   const [honeypot, setHoneypot] = useState('');
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaReset, setRecaptchaReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
@@ -187,6 +190,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   async function handleAddReview(e: React.FormEvent) {
     e.preventDefault();
     if (!authorName.trim() || !comment.trim() || submitting) return;
+    if (!recaptchaToken) {
+      setSubmitError('Please check "I\'m not a robot" (Google reCAPTCHA) before publishing.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
 
@@ -203,6 +210,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           rating: numericRating,
           comment: comment.trim(),
           website_confirm: honeypot,
+          recaptchaToken,
         }),
       });
       const data = (await res.json()) as {
@@ -213,6 +221,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       };
       if (!res.ok) {
         setSubmitError(data.error || 'Could not save review.');
+        setRecaptchaReset((n) => n + 1);
         return;
       }
 
@@ -232,6 +241,8 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       setAuthorRole('');
       setRating('5');
       setComment('');
+      setRecaptchaToken(null);
+      setRecaptchaReset((n) => n + 1);
       setShowForm(false);
       setSubmittedNotice(
         data.message || `Thank you — your review for ${review.name} has been published.`
@@ -434,21 +445,27 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
             />
           </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md"
-            >
-              {submitting ? 'Publishing...' : 'Publish review'}
-            </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-1">
+            <RecaptchaV2
+              onVerify={(tok) => setRecaptchaToken(tok)}
+              resetTrigger={recaptchaReset}
+            />
+            <div className="flex justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !recaptchaToken}
+                className="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md"
+              >
+                {submitting ? 'Publishing...' : 'Publish review'}
+              </button>
+            </div>
           </div>
         </form>
       )}

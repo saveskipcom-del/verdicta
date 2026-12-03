@@ -11,6 +11,7 @@ import {
   sanitizeText,
   sha256Hex,
   validateSafeHttpUrl,
+  verifyRecaptchaV2Token,
 } from '@/lib/security';
 import { CATEGORIES } from '@/data/reviews';
 
@@ -24,7 +25,8 @@ export async function POST(request: Request) {
     }
 
     const db = await getD1Database();
-    const ipHash = await sha256Hex(getClientIp(request));
+    const clientIp = getClientIp(request);
+    const ipHash = await sha256Hex(clientIp);
     const rate = await checkD1RateLimit(db, 'submissions', ipHash, 8, 900);
     if (!rate.allowed) {
       return NextResponse.json(
@@ -59,6 +61,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Rating must be between 1 and 5.' }, { status: 400 });
       }
 
+      const captchaResult = await verifyRecaptchaV2Token(
+        String(body.recaptchaToken || ''),
+        clientIp
+      );
+      if (!captchaResult.ok) {
+        return NextResponse.json(
+          { error: captchaResult.error || 'Please complete Google reCAPTCHA verification.' },
+          { status: 400 }
+        );
+      }
+
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
         author: authorName,
@@ -72,7 +85,13 @@ export async function POST(request: Request) {
         targetId: review.id,
         actor: authorName,
         ipHash,
-        details: { productSlug, rating: review.rating, persisted },
+        details: {
+          productSlug,
+          rating: review.rating,
+          persisted,
+          recaptchaVerified: true,
+          recaptchaHostname: captchaResult.hostname || null,
+        },
       });
 
       return NextResponse.json(

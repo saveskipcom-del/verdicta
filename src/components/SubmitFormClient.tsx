@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
+import { RecaptchaV2 } from '@/components/RecaptchaV2';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product';
@@ -29,9 +30,15 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
   const [category, setCategory] = useState(CATEGORIES[0]?.slug || 'saas');
   const [notes, setNotes] = useState('');
   const [honeypot, setHoneypot] = useState('');
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaReset, setRecaptchaReset] = useState(0);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === 'review' && !recaptchaToken) {
+      setErrorMessage('Please complete the Google reCAPTCHA verification before submitting.');
+      return;
+    }
     setSubmitting(true);
     setResultMessage(null);
     setErrorMessage(null);
@@ -39,7 +46,16 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
     try {
       const payload =
         mode === 'review'
-          ? { mode, productSlug, authorName, authorRole, rating: Number(rating), comment, website_confirm: honeypot }
+          ? {
+              mode,
+              productSlug,
+              authorName,
+              authorRole,
+              rating: Number(rating),
+              comment,
+              website_confirm: honeypot,
+              recaptchaToken,
+            }
           : { mode, productName, websiteUrl, category, notes, website_confirm: honeypot };
 
       const res = await fetch('/api/submissions', {
@@ -53,12 +69,15 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
       };
       if (!res.ok) {
         setErrorMessage(data.error || 'Submission failed.');
+        if (mode === 'review') setRecaptchaReset((n) => n + 1);
       } else {
         setResultMessage(data.message || 'Submitted.');
         if (mode === 'review') {
           setAuthorName('');
           setAuthorRole('');
           setComment('');
+          setRecaptchaToken(null);
+          setRecaptchaReset((n) => n + 1);
         } else {
           setProductName('');
           setWebsiteUrl('');
@@ -296,6 +315,13 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
           </>
         )}
 
+        {mode === 'review' && (
+          <RecaptchaV2
+            onVerify={(tok) => setRecaptchaToken(tok)}
+            resetTrigger={recaptchaReset}
+          />
+        )}
+
         <div className="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant">
           <span className="font-body text-body-sm text-light-on-surface-variant">
             No sponsored placements. All submissions follow our{' '}
@@ -306,7 +332,7 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
           </span>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || (mode === 'review' && !recaptchaToken)}
             className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg transition-colors"
           >
             {submitting

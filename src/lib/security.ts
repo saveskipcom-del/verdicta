@@ -211,6 +211,102 @@ export async function getGeminiApiKey(): Promise<string | null> {
   return null;
 }
 
+export async function getRecaptchaSecretKey(): Promise<string | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const cfEnv = env as unknown as Record<string, unknown>;
+    if (
+      typeof cfEnv?.RECAPTCHA_SECRET_KEY === 'string' &&
+      cfEnv.RECAPTCHA_SECRET_KEY.trim().length > 10
+    ) {
+      return cfEnv.RECAPTCHA_SECRET_KEY.trim();
+    }
+  } catch {
+    // Fallback to process.env outside Cloudflare runtime
+  }
+  const envKey = process.env.RECAPTCHA_SECRET_KEY;
+  if (typeof envKey === 'string' && envKey.trim().length > 10) {
+    return envKey.trim();
+  }
+  return null;
+}
+
+export async function verifyRecaptchaV2Token(
+  token: string,
+  remoteIp?: string
+): Promise<{ ok: boolean; error?: string; hostname?: string }> {
+  const secret = await getRecaptchaSecretKey();
+  if (!secret) {
+    return {
+      ok: false,
+      error: 'reCAPTCHA verification is not configured on the server.',
+    };
+  }
+
+  const cleanedToken = typeof token === 'string' ? token.trim() : '';
+  if (!cleanedToken || cleanedToken.length > 4096) {
+    return {
+      ok: false,
+      error: 'Please verify that you are not a robot using Google reCAPTCHA.',
+    };
+  }
+
+  try {
+    const body = new URLSearchParams({
+      secret,
+      response: cleanedToken,
+    });
+    if (remoteIp && remoteIp !== '127.0.0.1') {
+      body.set('remoteip', remoteIp);
+    }
+
+    const res = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+      method: 'POST',
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+
+    if (!res.ok) {
+      return { ok: false, error: 'reCAPTCHA verification service unavailable. Please try again.' };
+    }
+
+    const data = (await res.json()) as {
+      success?: boolean;
+      hostname?: string;
+      'error-codes'?: string[];
+    };
+
+    if (!data.success) {
+      return {
+        ok: false,
+        error: 'Google reCAPTCHA verification failed. Please check the box and try again.',
+      };
+    }
+
+    if (data.hostname) {
+      const h = data.hostname.toLowerCase();
+      const allowedHost =
+        h === 'verdicta.org' ||
+        h.endsWith('.verdicta.org') ||
+        h === 'localhost' ||
+        h === '127.0.0.1';
+      if (!allowedHost) {
+        return { ok: false, error: 'reCAPTCHA token hostname mismatch.' };
+      }
+    }
+
+    return { ok: true, hostname: data.hostname };
+  } catch {
+    return {
+      ok: false,
+      error: 'Timed out verifying Google reCAPTCHA. Please try again.',
+    };
+  }
+}
+
 async function importHmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
