@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import {
-  CATEGORIES,
-  PRODUCT_REVIEWS,
-  getCategoryMeta,
-  type CategorySlug,
-} from '@/data/reviews';
+import { CATEGORIES, getCategoryMeta, type CategorySlug } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { DirectoryBrowser } from '@/components/DirectoryBrowser';
+
+export const dynamic = 'force-dynamic';
 
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ slug: c.slug }));
@@ -45,7 +43,8 @@ export default async function CategoryDetailPage({
   const category = getCategoryMeta(slug);
   if (!category) notFound();
 
-  const categoryReviews = PRODUCT_REVIEWS.filter((r) => r.category === category.slug);
+  const allReviews = await getAllReviewsFromD1();
+  const categoryReviews = allReviews.filter((r) => r.category === category.slug);
 
   return (
     <>
@@ -59,7 +58,7 @@ export default async function CategoryDetailPage({
         })}
       />
       <DirectoryBrowser
-        reviews={PRODUCT_REVIEWS}
+        reviews={allReviews}
         initialCategory={category.slug as CategorySlug}
         pageTitle={category.name}
         pageDescription={category.description}

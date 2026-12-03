@@ -15,31 +15,65 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
   const [authorRole, setAuthorRole] = useState('');
   const [rating, setRating] = useState('5');
   const [comment, setComment] = useState('');
-  const [submittedNotice, setSubmittedNotice] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 
   const totalCount =
     review.userReviewCount + (communityReviews.length - review.userReviews.length);
 
-  function handleAddReview(e: React.FormEvent) {
+  async function handleAddReview(e: React.FormEvent) {
     e.preventDefault();
-    if (!authorName.trim() || !comment.trim()) return;
-    const newEntry: UserReview = {
-      id: `user-${Date.now()}`,
-      author: authorName.trim(),
-      role: authorRole.trim() || 'Verified User',
-      rating: Number(rating),
-      date: 'Dec 3, 2026',
-      verified: true,
-      comment: comment.trim(),
-    };
-    setCommunityReviews((prev) => [newEntry, ...prev]);
-    setAuthorName('');
-    setAuthorRole('');
-    setRating('5');
-    setComment('');
-    setShowForm(false);
-    setSubmittedNotice(true);
-    setActiveTab('community');
+    if (!authorName.trim() || !comment.trim() || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'review',
+          productSlug: review.slug,
+          authorName: authorName.trim(),
+          authorRole: authorRole.trim() || 'Verified User',
+          rating: Number(rating),
+          comment: comment.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        id?: string;
+        message?: string;
+        review?: UserReview;
+      };
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not save review.');
+        return;
+      }
+
+      const newEntry: UserReview = data.review || {
+        id: data.id || `user-${Date.now()}`,
+        author: authorName.trim(),
+        role: authorRole.trim() || 'Verified User',
+        rating: Number(rating),
+        date: 'Dec 3, 2026',
+        verified: true,
+        comment: comment.trim(),
+      };
+      setCommunityReviews((prev) => [newEntry, ...prev]);
+      setAuthorName('');
+      setAuthorRole('');
+      setRating('5');
+      setComment('');
+      setShowForm(false);
+      setSubmittedNotice(data.message || `Thank you — your review for ${review.name} has been saved.`);
+      setActiveTab('community');
+    } catch {
+      setSubmitError('Network error while saving review.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -151,7 +185,13 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
 
           {submittedNotice && (
             <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
-              Thank you — your review for {review.name} has been added to the community thread.
+              {submittedNotice}
+            </div>
+          )}
+
+          {submitError && (
+            <div className="p-gutter-md rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+              {submitError}
             </div>
           )}
 
@@ -226,9 +266,10 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md"
                 >
-                  Publish review
+                  {submitting ? 'Publishing...' : 'Publish review'}
                 </button>
               </div>
             </form>

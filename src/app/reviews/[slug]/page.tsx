@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PRODUCT_REVIEWS, getReviewBySlug } from '@/data/reviews';
+import { PRODUCT_REVIEWS } from '@/data/reviews';
+import { getReviewBySlugFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildReviewJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { EditorialImage } from '@/components/EditorialImage';
 import { ReviewDetailClient } from '@/components/ReviewDetailClient';
+
+export const dynamic = 'force-dynamic';
 
 export function generateStaticParams() {
   return PRODUCT_REVIEWS.map((r) => ({ slug: r.slug }));
@@ -17,7 +20,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const review = getReviewBySlug(slug);
+  const review = await getReviewBySlugFromD1(slug);
   if (!review) {
     return buildPageMetadata({
       title: 'Review Not Found',
@@ -49,10 +52,10 @@ export default async function ReviewDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const review = getReviewBySlug(slug);
+  const review = await getReviewBySlugFromD1(slug);
   if (!review) notFound();
 
-  const competitor = getReviewBySlug(review.primaryCompetitorSlug);
+  const competitor = await getReviewBySlugFromD1(review.primaryCompetitorSlug);
 
   return (
     <>

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
-import { PRODUCT_REVIEWS } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { DirectoryBrowser } from '@/components/DirectoryBrowser';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Category Directory & Side-by-Side Comparison',
@@ -12,7 +14,9 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: ['software directory', 'SaaS leaderboard', 'AI tools index', 'web hosting ratings'],
 });
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const reviews = await getAllReviewsFromD1();
+
   return (
     <>
       <JsonLd
@@ -21,11 +25,11 @@ export default function CategoriesPage() {
           description:
             'Filter 1,240 independent reviews by category, pricing model, and verified user score.',
           path: '/categories',
-          reviews: PRODUCT_REVIEWS,
+          reviews,
         })}
       />
       <DirectoryBrowser
-        reviews={PRODUCT_REVIEWS}
+        reviews={reviews}
         pageTitle="Web & Product Directory"
         pageDescription="Filter 1,240 independent reviews by category, pricing model, and verified user score."
         breadcrumbLabel="All Categories"

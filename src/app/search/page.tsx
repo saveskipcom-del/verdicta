@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { searchReviews } from '@/data/reviews';
+import { searchReviewsFromD1 } from '@/lib/d1';
 import { buildPageMetadata } from '@/lib/seo';
 import { SearchBar } from '@/components/SearchBar';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   searchParams,
@@ -27,7 +29,7 @@ export default async function SearchPage({
 }) {
   const { q } = await searchParams;
   const query = (q || '').trim();
-  const results = searchReviews(query);
+  const results = await searchReviewsFromD1(query);
 
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl">

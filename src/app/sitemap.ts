@@ -1,7 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { CATEGORIES, PRODUCT_REVIEWS, SITE_URL } from '@/data/reviews';
+import { CATEGORIES, SITE_URL } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const reviews = await getAllReviewsFromD1();
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
@@ -54,7 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  const reviewRoutes: MetadataRoute.Sitemap = PRODUCT_REVIEWS.map((r) => ({
+  const reviewRoutes: MetadataRoute.Sitemap = reviews.map((r) => ({
     url: `${SITE_URL}/reviews/${r.slug}`,
     lastModified: new Date(r.updatedIso),
     changeFrequency: 'weekly',

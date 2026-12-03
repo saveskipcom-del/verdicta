@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { PRODUCT_REVIEWS, TEARDOWN_SPOTLIGHTS } from '@/data/reviews';
+import { TEARDOWN_SPOTLIGHTS } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildWebsiteJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SearchBar } from '@/components/SearchBar';
 import { HomeInteractiveSection } from '@/components/HomeInteractiveSection';
 import { EditorialImage } from '@/components/EditorialImage';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
@@ -21,7 +24,9 @@ export const metadata: Metadata = buildPageMetadata({
   ],
 });
 
-export default function HomePage() {
+export default async function HomePage() {
+  const reviews = await getAllReviewsFromD1();
+
   return (
     <>
       <JsonLd data={buildWebsiteJsonLd()} />
@@ -47,7 +52,7 @@ export default function HomePage() {
           </div>
 
           {/* Interactive Filter Chips + Magazine Split Hero */}
-          <HomeInteractiveSection reviews={PRODUCT_REVIEWS} />
+          <HomeInteractiveSection reviews={reviews} />
         </section>
 
         {/* Editorial & Visual Spotlight Grid */}

@@ -44,11 +44,14 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = (await res.json()) as {
+        error?: string;
+        message?: string;
+      };
       if (!res.ok) {
         setErrorMessage(data.error || 'Submission failed.');
       } else {
-        setResultMessage(data.message);
+        setResultMessage(data.message || 'Submitted.');
         if (mode === 'review') {
           setAuthorName('');
           setAuthorRole('');

@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { PRODUCT_REVIEWS } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildCanonical, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { CompareClient } from '@/components/CompareClient';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Side-by-Side Tool & Website Comparison Matrix',
@@ -19,6 +21,7 @@ export default async function ComparePage({
   searchParams: Promise<{ tools?: string }>;
 }) {
   const { tools } = await searchParams;
+  const allReviews = await getAllReviewsFromD1();
   const initialSlugs = tools
     ? tools
         .split(',')
@@ -56,7 +59,7 @@ export default async function ComparePage({
           </p>
         </div>
 
-        <CompareClient allReviews={PRODUCT_REVIEWS} initialSlugs={initialSlugs} />
+        <CompareClient allReviews={allReviews} initialSlugs={initialSlugs} />
       </main>
     </>
   );

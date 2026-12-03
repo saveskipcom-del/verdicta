@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
-import { PRODUCT_REVIEWS } from '@/data/reviews';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { DirectoryBrowser } from '@/components/DirectoryBrowser';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'All Independent Product & Website Reviews (2026)',
@@ -12,7 +14,9 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: ['independent software reviews', 'SaaS reviews 2026', 'product benchmarks'],
 });
 
-export default function ReviewsIndexPage() {
+export default async function ReviewsIndexPage() {
+  const reviews = await getAllReviewsFromD1();
+
   return (
     <>
       <JsonLd
@@ -21,11 +25,11 @@ export default function ReviewsIndexPage() {
           description:
             'Explore lab-tested reviews across SaaS productivity suites, AI search & coding tools, cloud hosting, and website builders.',
           path: '/reviews',
-          reviews: PRODUCT_REVIEWS,
+          reviews,
         })}
       />
       <DirectoryBrowser
-        reviews={PRODUCT_REVIEWS}
+        reviews={reviews}
         pageTitle="Independent Reviews Index"
         pageDescription="Every lab-tested website, SaaS platform, AI tool, and hosting provider scored on Verdicta rubric v4.2."
         breadcrumbLabel="Reviews"
