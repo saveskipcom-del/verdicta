@@ -174,6 +174,11 @@ export function buildWebsiteJsonLd(reviews: ProductReview[] = []) {
 
 export function buildReviewJsonLd(review: ProductReview) {
   const url = getReviewPublicUrl(review);
+  const seoHeadline =
+    review.tagline.toLowerCase().includes(review.name.toLowerCase()) &&
+    /\breview\b/i.test(review.tagline)
+      ? review.tagline
+      : `${review.name} Review: ${review.tagline}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -182,8 +187,8 @@ export function buildReviewJsonLd(review: ProductReview) {
         '@type': 'Review',
         '@id': `${url}/#review`,
         url,
-        name: review.tagline,
-        headline: review.tagline,
+        name: seoHeadline,
+        headline: seoHeadline,
         description: review.summary,
         reviewBody: review.editorialVerdict,
         inLanguage: 'en-US',

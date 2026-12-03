@@ -29,6 +29,11 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
   const visitRel = review.affiliateUrl
     ? 'noopener noreferrer nofollow sponsored'
     : 'noopener noreferrer nofollow';
+  const seoHeadline =
+    review.tagline.toLowerCase().includes(review.name.toLowerCase()) &&
+    /\breview\b/i.test(review.tagline)
+      ? review.tagline
+      : `${review.name} Review: ${review.tagline}`;
 
   return (
     <>
@@ -81,7 +86,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               </div>
 
               <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                {review.tagline}
+                {seoHeadline}
               </h1>
 
               <div className="flex items-center gap-gutter-md">
@@ -205,7 +210,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 id="deep-dive-heading"
                 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
               >
-                Lab Testing &amp; Analysis
+                {review.name} Lab Testing &amp; In-Depth Review
               </h2>
               {review.longFormSections.map((sec) => (
                 <div key={sec.heading} className="flex flex-col gap-gutter-sm">
@@ -237,7 +242,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   id="faq-heading"
                   className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
                 >
-                  Frequently asked questions
+                  {review.name} Frequently Asked Questions
                 </h2>
                 <div className="flex flex-col gap-gutter-md">
                   {review.faqs.map((faq) => (

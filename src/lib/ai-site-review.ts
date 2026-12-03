@@ -227,7 +227,7 @@ REQUIRED JSON SCHEMA:
   "slug": "lowercase hyphenated url slug derived from product name (e.g. 'figma', 'stripe', 'vercel-v0')",
   "category": "MUST be exactly one of: saas | ai | hosting | design",
   "subCategory": "2-4 word sub-category (e.g. 'Collaborative UI Design', 'Developer Payments API', 'Edge Deployment')",
-  "tagline": "Compelling 1-sentence editorial headline (max 140 chars)",
+  "tagline": "SEO-friendly H1 review headline starting cleanly with '<Name> Review:' (e.g. 'Figma Review: Collaborative UI Design Put to the Test' or 'Stripe Review: The Gold Standard for Payment APIs', max 115 chars)",
   "summary": "Balanced 2-sentence overview of what the product does and who it serves (max 340 chars)",
   "editorialVerdict": "Concise analyst verdict paragraph (max 650 chars)",
   "editorialScore": 8.8,
@@ -254,14 +254,14 @@ REQUIRED JSON SCHEMA:
     { "name": "Enterprise", "price": "Custom", "notes": "SSO, SLA, compliance & dedicated support" }
   ],
   "longFormSections": [
-    { "heading": "Core Capabilities & Architecture", "body": "2 concise paragraphs (~60-90 words total)" },
-    { "heading": "Strengths, Trade-offs & Real-World Fit", "body": "2 concise paragraphs (~60-90 words total)" },
-    { "heading": "Pricing Breakdown & Verdict", "body": "2 concise paragraphs (~60-80 words total)" }
+    { "heading": "<Name> Core Capabilities & Architecture", "body": "2 concise paragraphs (~60-90 words total)" },
+    { "heading": "<Name> Strengths, Trade-offs & Real-World Fit", "body": "2 concise paragraphs (~60-90 words total)" },
+    { "heading": "<Name> Pricing Breakdown & Final Verdict", "body": "2 concise paragraphs (~60-80 words total)" }
   ],
   "faqs": [
-    { "question": "Is there a free plan?", "answer": "Direct factual answer." },
-    { "question": "Who is it best suited for?", "answer": "Direct factual answer." },
-    { "question": "How does pricing scale for teams?", "answer": "Direct factual answer." }
+    { "question": "Does <Name> offer a free plan?", "answer": "Direct factual answer." },
+    { "question": "Who is <Name> best suited for?", "answer": "Direct factual answer." },
+    { "question": "Is <Name> worth it for growing teams in 2026?", "answer": "Direct factual answer." }
   ],
   "primaryCompetitorSlug": "Pick the single closest slug from: ${existingSlugs.join(', ') || 'linear'}",
   "schemaCategory": "One of: WebApplication | SoftwareApplication | DeveloperApplication | DesignApplication"
@@ -269,9 +269,10 @@ REQUIRED JSON SCHEMA:
 
 RULES:
 1. Choose "category" strictly from: ${categoryList}.
-2. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
-3. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Usage-based" with startingPriceNumeric: 0.
-4. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, and free of marketing hype.`;
+2. Replace <Name> placeholders with the actual product name. Make "tagline" an authoritative SEO review title formatted as "<Product Name> Review: <Strong Value/Verdict Hook>".
+3. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
+4. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Usage-based" with startingPriceNumeric: 0.
+5. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, and free of marketing hype.`;
 }
 
 async function callGeminiJson(
@@ -334,6 +335,29 @@ async function callGeminiJson(
   throw new Error(lastError);
 }
 
+function buildSeoReviewTagline(name: string, rawTagline: unknown, subCategory: unknown): string {
+  const cleanName = sanitizeText(name, 60) || 'Site';
+  const raw = sanitizeText(rawTagline, 160);
+  const lower = raw.toLowerCase();
+  const nameLower = cleanName.toLowerCase();
+
+  if (raw && lower.includes(nameLower) && /\breview\b/i.test(raw)) {
+    return raw.slice(0, 140);
+  }
+
+  const cleanedHook = raw
+    .replace(new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[:\\-–—]?\\s*`, 'i'), '')
+    .replace(/^review\s*[:\\-–—]?\s*/i, '')
+    .trim();
+
+  const fallbackHook =
+    sanitizeText(subCategory, 60)
+      ? `${sanitizeText(subCategory, 60)} Verdict & Benchmarks`
+      : 'Features, Pricing & Lab Verdict';
+
+  return `${cleanName} Review: ${cleanedHook || fallbackHook}`.slice(0, 140);
+}
+
 /**
  * Fetches website metadata and generates a validated Verdicta product review payload via Gemini Free API.
  */
@@ -375,9 +399,29 @@ export async function generateProductReviewWithGemini(params: {
       ? parsed.primaryCompetitorSlug.toLowerCase()
       : params.existingSlugs[0] || 'linear';
 
+  const resolvedName = sanitizeText(parsed.name, 80) || snapshot.websiteDomain;
+  const seoTagline = buildSeoReviewTagline(resolvedName, parsed.tagline, parsed.subCategory);
+  const normalizedSections = Array.isArray(parsed.longFormSections)
+    ? parsed.longFormSections.map((s) => {
+        const sec = s as { heading?: unknown; body?: unknown };
+        const h = sanitizeText(sec.heading, 120);
+        const seoHeading =
+          h && !h.toLowerCase().includes(resolvedName.toLowerCase())
+            ? `${resolvedName} ${h}`.slice(0, 120)
+            : h;
+        return { heading: seoHeading, body: sec.body };
+      })
+    : parsed.longFormSections;
+
   const normalizedPayload = parseProductPayload(
     {
       ...parsed,
+      name: resolvedName,
+      tagline: seoTagline,
+      longFormSections: normalizedSections,
+      heroImageAlt:
+        sanitizeText(parsed.heroImageAlt, 160) ||
+        `${resolvedName} (${snapshot.websiteDomain}) review interface`,
       slug: candidateSlug,
       category: safeCategory,
       websiteUrl: snapshot.normalizedUrl,
