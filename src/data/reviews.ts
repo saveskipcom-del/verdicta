@@ -87,7 +87,7 @@ export interface TeardownSpotlight {
   isMethodologyCard?: boolean;
 }
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://verdicta.index';
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://verdicta.org').replace(/\/+$/, '');
 
 export const CATEGORIES: CategoryMeta[] = [
   {
