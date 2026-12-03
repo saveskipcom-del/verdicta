@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ProductReview } from '@/data/reviews';
+import { getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 
 interface CompareClientProps {
   allReviews: ProductReview[];
@@ -140,7 +140,7 @@ export function CompareClient({ allReviews, initialSlugs }: CompareClientProps) 
               {selectedProducts.map((p) => (
                 <th key={p.slug} scope="col" className="px-4 py-3.5">
                   <div className="flex flex-col gap-0.5">
-                    <Link href={`/reviews/${p.slug}`} className="font-headline text-headline-sm text-light-primary hover:underline">
+                    <Link href={getReviewPublicUrl(p)} className="font-headline text-headline-sm text-light-primary hover:underline">
                       {p.name}
                     </Link>
                     <span className="font-body text-body-sm text-light-on-surface-variant font-normal">
@@ -286,7 +286,7 @@ export function CompareClient({ allReviews, initialSlugs }: CompareClientProps) 
               {selectedProducts.map((p) => (
                 <td key={p.slug} className="px-4 py-3.5">
                   <Link
-                    href={`/reviews/${p.slug}`}
+                    href={getReviewPublicUrl(p)}
                     className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline"
                   >
                     Read {p.name} review

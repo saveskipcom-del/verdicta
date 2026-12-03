@@ -15,9 +15,18 @@ const CSP_HEADER = [
   'upgrade-insecure-requests',
 ].join('; ');
 
-export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+const PASSTHROUGH_EXACT = new Set([
+  '/icon.svg',
+  '/icon-512.png',
+  '/og-default.png',
+  '/manifest.webmanifest',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/rss.xml',
+  '/llms.txt',
+]);
 
+function applySecurityHeaders(response: NextResponse, pathname: string) {
   response.headers.set('Content-Security-Policy', CSP_HEADER);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
@@ -29,12 +38,48 @@ export function middleware(request: NextRequest) {
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   response.headers.set('X-DNS-Prefetch-Control', 'off');
 
-  const path = request.nextUrl.pathname;
-  if (path.startsWith('/admin') || path.startsWith('/api/')) {
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (pathname.startsWith('/admin') || pathname.startsWith('/api/') || pathname.startsWith('/domain-review/')) {
+    if (pathname.startsWith('/admin') || pathname.startsWith('/api/')) {
+      response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    }
+  }
+  return response;
+}
+
+export function middleware(request: NextRequest) {
+  const hostHeader = request.headers.get('host') || '';
+  const hostname = hostHeader.split(':')[0].toLowerCase();
+  const { pathname, search } = request.nextUrl;
+
+  if (hostname === 'www.verdicta.org') {
+    const redirectUrl = new URL(`https://verdicta.org${pathname}${search}`);
+    return applySecurityHeaders(NextResponse.redirect(redirectUrl, 308), pathname);
   }
 
-  return response;
+  // Handle product domain subdomains: e.g. linear.app.verdicta.org -> /domain-review/linear.app
+  if (hostname.endsWith('.verdicta.org')) {
+    const subdomain = hostname.slice(0, -'.verdicta.org'.length);
+
+    if (
+      subdomain &&
+      !subdomain.startsWith('_') &&
+      !pathname.startsWith('/api/') &&
+      !pathname.startsWith('/_next/') &&
+      !PASSTHROUGH_EXACT.has(pathname)
+    ) {
+      if (pathname === '/' || pathname === '') {
+        const rewriteUrl = request.nextUrl.clone();
+        rewriteUrl.pathname = `/domain-review/${encodeURIComponent(subdomain)}`;
+        return applySecurityHeaders(NextResponse.rewrite(rewriteUrl), pathname);
+      }
+
+      // Navigation from a subdomain back to main portal pages redirects cleanly to verdicta.org
+      const targetUrl = new URL(`https://verdicta.org${pathname}${search}`);
+      return applySecurityHeaders(NextResponse.redirect(targetUrl, 308), pathname);
+    }
+  }
+
+  return applySecurityHeaders(NextResponse.next(), pathname);
 }
 
 export const config = {

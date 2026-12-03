@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CATEGORIES, PRODUCT_REVIEWS } from '@/data/reviews';
+import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl } from '@/data/reviews';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product';
@@ -115,7 +115,7 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
           <span className="font-body text-body-md">{resultMessage}</span>
           {mode === 'review' && (
             <Link
-              href={`/reviews/${productSlug}`}
+              href={getReviewPublicUrl(PRODUCT_REVIEWS.find((r) => r.slug === productSlug) || { slug: productSlug })}
               className="font-label text-label-md text-light-primary hover:underline shrink-0"
             >
               View {productSlug} review

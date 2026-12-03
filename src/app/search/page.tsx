@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { getReviewPublicUrl } from '@/data/reviews';
 import { searchReviewsFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildSearchJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
@@ -86,7 +87,7 @@ export default async function SearchPage({
               {results.map((item) => (
                 <Link
                   key={item.slug}
-                  href={`/reviews/${item.slug}`}
+                  href={getReviewPublicUrl(item)}
                   className="group flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary transition-colors"
                 >
                   <div className="flex flex-col gap-gutter-sm">

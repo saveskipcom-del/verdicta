@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { CATEGORIES, type CategorySlug, type ProductReview } from '@/data/reviews';
+import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
 import { useCompareTray } from '@/components/CompareTray';
 
 type SortOption = 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
@@ -434,7 +434,7 @@ export function DirectoryBrowser({
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-gutter-sm">
                                 <Link
-                                  href={`/reviews/${item.slug}`}
+                                  href={getReviewPublicUrl(item)}
                                   className="text-light-primary dark:text-dark-primary hover:underline"
                                 >
                                   <span className="font-label text-label-lg">{item.name}</span>
@@ -483,7 +483,7 @@ export function DirectoryBrowser({
                               <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
                                 {item.subCategory}
                               </span>
-                              <Link href={`/reviews/${item.slug}`} className="block">
+                              <Link href={getReviewPublicUrl(item)} className="block">
                                 <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-primary">
                                   {item.name}
                                 </h2>
@@ -527,7 +527,7 @@ export function DirectoryBrowser({
                       key={item.slug}
                       className="flex flex-col gap-gutter-sm p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest"
                     >
-                      <Link href={`/reviews/${item.slug}`} className="flex items-start justify-between gap-gutter-sm">
+                      <Link href={getReviewPublicUrl(item)} className="flex items-start justify-between gap-gutter-sm">
                         <div>
                           <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
                             {item.subCategory}

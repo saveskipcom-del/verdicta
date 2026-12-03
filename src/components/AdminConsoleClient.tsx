@@ -9,7 +9,7 @@ import type {
   SubmissionRow,
   SubscriberRow,
 } from '@/lib/d1';
-import { CATEGORIES, type CategorySlug, type ProductReview, type UserReview } from '@/data/reviews';
+import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview, type UserReview } from '@/data/reviews';
 import {
   AdminProductModal,
   type ProductModalInitialValues,
@@ -491,7 +491,7 @@ export function AdminConsoleClient() {
                       <tr key={p.slug} className="hover:bg-light-surface-container-low/40">
                         <td className="px-4 py-3">
                           <div className="flex flex-col">
-                            <Link href={`/reviews/${p.slug}`} target="_blank" className="font-label text-label-lg text-light-primary hover:underline">
+                            <Link href={getReviewPublicUrl(p)} target="_blank" className="font-label text-label-lg text-light-primary hover:underline">
                               {p.name}
                             </Link>
                             <span className="font-mono text-mono-sm text-light-on-surface-variant">
@@ -579,7 +579,7 @@ export function AdminConsoleClient() {
                 >
                   <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={`/reviews/${r.productSlug}`} className="font-label text-label-lg text-light-primary hover:underline">
+                      <Link href={getReviewPublicUrl(data.products.find((p) => p.slug === r.productSlug) || { slug: r.productSlug })} className="font-label text-label-lg text-light-primary hover:underline">
                         {r.productSlug}
                       </Link>
                       <span className="font-mono text-mono-sm text-light-secondary">{r.rating.toFixed(1)} ★</span>

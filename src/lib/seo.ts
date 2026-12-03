@@ -1,8 +1,17 @@
 import type { Metadata } from 'next';
-import { SITE_URL, type ProductReview, type CategoryMeta, type ReviewFAQ } from '@/data/reviews';
+import {
+  SITE_URL,
+  getReviewPublicUrl,
+  type ProductReview,
+  type CategoryMeta,
+  type ReviewFAQ,
+} from '@/data/reviews';
 
-export function buildCanonical(path: string): string {
-  const normalized = path.startsWith('/') ? path : `/${path}`;
+export function buildCanonical(pathOrUrl: string): string {
+  if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+    return pathOrUrl;
+  }
+  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
   return `${SITE_URL}${normalized === '/' ? '' : normalized}`;
 }
 
@@ -75,9 +84,10 @@ export function buildPageMetadata({
 }
 
 function buildSoftwareAppNode(r: ProductReview) {
+  const reviewUrl = getReviewPublicUrl(r);
   return {
     '@type': 'SoftwareApplication',
-    '@id': `${buildCanonical(`/reviews/${r.slug}`)}#software`,
+    '@id': `${reviewUrl}/#software`,
     name: r.name,
     description: r.summary,
     image: r.heroImageUrl,
@@ -151,7 +161,7 @@ export function buildWebsiteJsonLd(reviews: ProductReview[] = []) {
               itemListElement: reviews.slice(0, 14).map((r, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
-                url: buildCanonical(`/reviews/${r.slug}`),
+                url: getReviewPublicUrl(r),
                 name: `${r.name} Review (${r.editorialScore.toFixed(1)}/10)`,
                 item: buildSoftwareAppNode(r),
               })),
@@ -163,14 +173,14 @@ export function buildWebsiteJsonLd(reviews: ProductReview[] = []) {
 }
 
 export function buildReviewJsonLd(review: ProductReview) {
-  const url = buildCanonical(`/reviews/${review.slug}`);
+  const url = getReviewPublicUrl(review);
   return {
     '@context': 'https://schema.org',
     '@graph': [
       buildOrganizationNode(),
       {
         '@type': 'Review',
-        '@id': `${url}#review`,
+        '@id': `${url}/#review`,
         url,
         name: review.tagline,
         headline: review.tagline,
@@ -275,7 +285,7 @@ export function buildDirectoryJsonLd({
             '@type': 'ListItem',
             position: index + 1,
             name: r.name,
-            url: buildCanonical(`/reviews/${r.slug}`),
+            url: getReviewPublicUrl(r),
             item: buildSoftwareAppNode(r),
           })),
         },
@@ -334,7 +344,7 @@ export function buildComparisonJsonLd({
             '@type': 'ListItem',
             position: index + 1,
             name: p.name,
-            url: buildCanonical(`/reviews/${p.slug}`),
+            url: getReviewPublicUrl(p),
             item: buildSoftwareAppNode(p),
           })),
         },
@@ -388,7 +398,7 @@ export function buildSearchJsonLd(query: string, results: ProductReview[]) {
             '@type': 'ListItem',
             position: i + 1,
             name: r.name,
-            url: buildCanonical(`/reviews/${r.slug}`),
+            url: getReviewPublicUrl(r),
           })),
         },
       },

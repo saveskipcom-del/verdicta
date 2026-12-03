@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PRODUCT_REVIEWS } from '@/data/reviews';
+import { PRODUCT_REVIEWS, getReviewPublicUrl } from '@/data/reviews';
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -95,7 +95,7 @@ export function SearchBar({
           {matches.map((item) => (
             <Link
               key={item.slug}
-              href={`/reviews/${item.slug}`}
+              href={getReviewPublicUrl(item)}
               onClick={() => setOpen(false)}
               className="flex items-center justify-between px-3.5 py-2.5 hover:bg-light-surface-container-low transition-colors"
             >
@@ -128,15 +128,15 @@ export function SearchBar({
       {showTrending && (
         <div className="flex flex-wrap items-center gap-gutter-sm text-light-on-surface-variant">
           <span className="font-label text-label-sm">Trending:</span>
-          <Link href="/reviews/perplexity-pro" className="text-light-primary hover:underline">
+          <Link href="https://perplexity.ai.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Perplexity Pro</span>
           </Link>
           <span aria-hidden="true">·</span>
-          <Link href="/reviews/cloudflare-pages" className="text-light-primary hover:underline">
+          <Link href="https://pages.cloudflare.com.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Cloudflare Pages</span>
           </Link>
           <span aria-hidden="true">·</span>
-          <Link href="/reviews/linear" className="text-light-primary hover:underline">
+          <Link href="https://linear.app.verdicta.org" className="text-light-primary hover:underline">
             <span className="font-label text-label-sm">Linear</span>
           </Link>
         </div>

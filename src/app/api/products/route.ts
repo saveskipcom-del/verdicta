@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getReviewPublicUrl } from '@/data/reviews';
 import { getAllReviewsFromD1, getPlatformStatsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
         hasFreeTier: p.hasFreeTier,
         isOpenSource: p.isOpenSource,
         updatedIso: p.updatedIso,
-        url: `https://verdicta.org/reviews/${p.slug}`,
+        url: getReviewPublicUrl(p),
       })),
     },
     {

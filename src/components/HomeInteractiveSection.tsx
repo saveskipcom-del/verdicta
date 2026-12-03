@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CATEGORIES, type CategorySlug, type ProductReview } from '@/data/reviews';
+import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
 import { EditorialImage } from '@/components/EditorialImage';
 
 interface HomeInteractiveSectionProps {
@@ -141,7 +141,7 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
               </span>
             </div>
             <Link
-              href={`/reviews/${featuredReview.slug}`}
+              href={getReviewPublicUrl(featuredReview)}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
             >
               <span className="font-label text-label-lg">Read full review</span>
@@ -170,7 +170,7 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
             {fallbackLatest.map((item) => (
               <Link
                 key={item.slug}
-                href={`/reviews/${item.slug}`}
+                href={getReviewPublicUrl(item)}
                 className="review-card group flex flex-col gap-gutter-sm p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change"
               >
                 <div className="flex items-start justify-between gap-gutter-md">

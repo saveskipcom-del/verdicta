@@ -285,6 +285,52 @@ export async function getReviewBySlugFromD1(slug: string): Promise<ProductReview
   }
 }
 
+export async function getReviewByDomainOrSlugFromD1(
+  domainOrSlug: string
+): Promise<ProductReview | undefined> {
+  const normalized = domainOrSlug.trim().toLowerCase().replace(/^www\./, '');
+  const fallbackMatch = () =>
+    PRODUCT_REVIEWS.find(
+      (r) =>
+        r.websiteDomain.toLowerCase() === normalized ||
+        r.slug.toLowerCase() === normalized ||
+        r.websiteDomain.toLowerCase().replace(/\./g, '-') === normalized
+    );
+
+  const db = await getD1Database();
+  if (!db) return fallbackMatch();
+
+  try {
+    const row = await db
+      .prepare(
+        "SELECT * FROM products WHERE LOWER(website_domain) = ? OR LOWER(slug) = ? OR LOWER(REPLACE(website_domain, '.', '-')) = ? LIMIT 1"
+      )
+      .bind(normalized, normalized, normalized)
+      .first<ProductRow>();
+
+    if (!row) return undefined;
+
+    const reviewsRes = await db
+      .prepare(
+        "SELECT * FROM user_reviews WHERE product_slug = ? AND (status = 'published' OR status IS NULL) ORDER BY helpful_count DESC, created_at DESC"
+      )
+      .bind(row.slug)
+      .all<UserReviewRow>();
+
+    const userReviews = (reviewsRes.results || []).map(mapUserReviewRow);
+    return mapProductRow(row, userReviews);
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'D1 getReviewByDomainOrSlugFromD1 failed, using static fallback',
+        domainOrSlug: normalized,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return fallbackMatch();
+  }
+}
+
 export async function searchReviewsFromD1(query: string): Promise<ProductReview[]> {
   const all = await getAllReviewsFromD1();
   const q = query.trim().toLowerCase();

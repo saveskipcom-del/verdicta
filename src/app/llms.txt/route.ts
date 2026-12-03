@@ -1,4 +1,4 @@
-import { CATEGORIES, SITE_URL, TOP_COMPARISON_PAIRS } from '@/data/reviews';
+import { CATEGORIES, SITE_URL, TOP_COMPARISON_PAIRS, getReviewPublicUrl } from '@/data/reviews';
 import { getAllReviewsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export async function GET() {
       (r) =>
         `- [${r.name} (${r.editorialScore.toFixed(1)}/10 Editorial, ${r.userRating.toFixed(
           1
-        )}/5 User Avg)](${SITE_URL}/reviews/${r.slug}): ${r.summary}`
+        )}/5 User Avg)](${getReviewPublicUrl(r)}): ${r.summary}`
     ),
     '',
   ];

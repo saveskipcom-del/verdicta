@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/data/reviews';
+import { SITE_URL, getReviewPublicUrl } from '@/data/reviews';
 import { getAllReviewsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
@@ -19,8 +19,8 @@ export async function GET() {
       (r) => `
     <item>
       <title>${escapeXml(`${r.name} Review (${r.editorialScore.toFixed(1)}/10) — ${r.tagline}`)}</title>
-      <link>${SITE_URL}/reviews/${r.slug}</link>
-      <guid isPermaLink="true">${SITE_URL}/reviews/${r.slug}</guid>
+      <link>${getReviewPublicUrl(r)}</link>
+      <guid isPermaLink="true">${getReviewPublicUrl(r)}</guid>
       <pubDate>${new Date(r.updatedIso).toUTCString()}</pubDate>
       <category>${escapeXml(r.categoryLabel)}</category>
       <description>${escapeXml(r.editorialVerdict)}</description>
