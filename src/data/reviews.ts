@@ -50,6 +50,7 @@ export interface ProductReview {
   platforms: string;
   bestFor: string;
   websiteUrl: string;
+  affiliateUrl?: string;
   websiteDomain: string;
   updatedAt: string;
   updatedIso: string;
@@ -99,6 +100,17 @@ export function getReviewPublicUrl(review: { slug: string; websiteDomain?: strin
   const label = raw.replace(/\./g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   if (!label) return `${SITE_URL}/reviews/${review.slug}`;
   return `https://${label}.verdicta.org`;
+}
+
+export function getProductVisitUrl(review: {
+  websiteUrl: string;
+  affiliateUrl?: string | null;
+}): string {
+  const aff = typeof review.affiliateUrl === 'string' ? review.affiliateUrl.trim() : '';
+  if (aff && /^https?:\/\//i.test(aff)) {
+    return aff;
+  }
+  return review.websiteUrl;
 }
 
 export const TOP_COMPARISON_PAIRS = [

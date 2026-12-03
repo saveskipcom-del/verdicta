@@ -101,7 +101,13 @@ export async function POST(request: Request) {
     });
 
     const finalInput =
-      existingByDomain && overwrite ? { ...input, slug: existingByDomain.slug } : input;
+      existingByDomain && overwrite
+        ? {
+            ...input,
+            slug: existingByDomain.slug,
+            affiliateUrl: existingByDomain.affiliateUrl,
+          }
+        : input;
 
     if (!autoSave) {
       return NextResponse.json({

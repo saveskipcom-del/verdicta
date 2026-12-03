@@ -57,6 +57,7 @@ export function AdminProductModal({
   const [featured, setFeatured] = useState(p?.featured ?? ai?.featured ?? false);
   const [badge, setBadge] = useState(p?.badge || ai?.badge || '');
   const [websiteUrl, setWebsiteUrl] = useState(p?.websiteUrl || ai?.websiteUrl || sub?.websiteUrl || 'https://');
+  const [affiliateUrl, setAffiliateUrl] = useState(p?.affiliateUrl || ai?.affiliateUrl || '');
   const [platforms, setPlatforms] = useState(p?.platforms || ai?.platforms || 'Web, macOS, Windows');
   const [bestFor, setBestFor] = useState(p?.bestFor || ai?.bestFor || 'Product & engineering teams');
   const [tagline, setTagline] = useState(p?.tagline || ai?.tagline || '');
@@ -153,6 +154,7 @@ export function AdminProductModal({
       featured,
       badge,
       websiteUrl,
+      affiliateUrl: affiliateUrl.trim() || undefined,
       platforms,
       bestFor,
       tagline: tagline || `${name} Review: Lab benchmarks and verdict`,
@@ -367,6 +369,19 @@ export function AdminProductModal({
                 className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
               />
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="font-label text-label-sm">
+              Affiliate Link URL (Optional — overrides &ldquo;Visit&rdquo; button)
+            </label>
+            <input
+              type="url"
+              value={affiliateUrl}
+              onChange={(e) => setAffiliateUrl(e.target.value)}
+              placeholder="https://partner.example.com/?ref=verdicta (leave empty to use original Website URL)"
+              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">

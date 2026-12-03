@@ -30,6 +30,16 @@ export function parseProductPayload(
     throw new Error(urlCheck.error);
   }
 
+  const rawAffiliate = sanitizeText(body.affiliateUrl, 512);
+  let affiliateUrl: string | undefined;
+  if (rawAffiliate && rawAffiliate !== 'https://') {
+    const affCheck = validateSafeHttpUrl(rawAffiliate);
+    if (!affCheck.ok) {
+      throw new Error(`Affiliate URL error: ${affCheck.error}`);
+    }
+    affiliateUrl = affCheck.url;
+  }
+
   const editorialScore = Number(body.editorialScore ?? 8.5);
   if (!Number.isFinite(editorialScore) || editorialScore < 0 || editorialScore > 10) {
     throw new Error('Editorial score must be between 0 and 10.');
@@ -119,6 +129,7 @@ export function parseProductPayload(
     platforms: sanitizeText(body.platforms, 120) || 'Web',
     bestFor: sanitizeText(body.bestFor, 120) || 'Teams & builders',
     websiteUrl: urlCheck.url,
+    affiliateUrl,
     badge: sanitizeText(body.badge, 60) || undefined,
     featured: Boolean(body.featured),
     readTime: sanitizeText(body.readTime, 30) || '8 min read',

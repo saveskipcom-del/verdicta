@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getReviewPublicUrl, type ProductReview } from '@/data/reviews';
+import { getProductVisitUrl, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 import { buildReviewJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { EditorialImage } from '@/components/EditorialImage';
@@ -105,9 +105,13 @@ export function ReviewDetailView({ review, allReviews }: ReviewDetailViewProps) 
                 </div>
               </div>
               <a
-                href={review.websiteUrl}
+                href={getProductVisitUrl(review)}
                 target="_blank"
-                rel="noopener noreferrer nofollow"
+                rel={
+                  review.affiliateUrl
+                    ? 'noopener noreferrer nofollow sponsored'
+                    : 'noopener noreferrer nofollow'
+                }
                 className="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded bg-light-primary text-light-on-primary"
               >
                 <span className="font-label text-label-lg">Visit {review.websiteDomain}</span>
@@ -273,9 +277,13 @@ export function ReviewDetailView({ review, allReviews }: ReviewDetailViewProps) 
 
               <div className="flex flex-col gap-gutter-sm pt-gutter-sm">
                 <a
-                  href={review.websiteUrl}
+                  href={getProductVisitUrl(review)}
                   target="_blank"
-                  rel="noopener noreferrer nofollow"
+                  rel={
+                    review.affiliateUrl
+                      ? 'noopener noreferrer nofollow sponsored'
+                      : 'noopener noreferrer nofollow'
+                  }
                   className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
                 >
                   <span className="font-label text-label-lg">Visit {review.websiteDomain}</span>

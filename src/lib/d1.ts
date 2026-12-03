@@ -27,6 +27,7 @@ interface ProductRow {
   platforms: string;
   best_for: string;
   website_url: string;
+  affiliate_url?: string | null;
   website_domain: string;
   updated_at: string;
   updated_iso: string;
@@ -119,6 +120,7 @@ export interface AdminProductInput {
   platforms: string;
   bestFor: string;
   websiteUrl: string;
+  affiliateUrl?: string;
   badge?: string;
   featured: boolean;
   readTime: string;
@@ -171,6 +173,7 @@ function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
     platforms: row.platforms,
     bestFor: row.best_for,
     websiteUrl: row.website_url,
+    affiliateUrl: row.affiliate_url || undefined,
     websiteDomain: row.website_domain,
     updatedAt: row.updated_at,
     updatedIso: row.updated_iso,
@@ -646,8 +649,8 @@ export async function upsertProductInD1(
           has_free_tier, is_open_source, platforms, best_for, website_url, website_domain,
           updated_at, updated_iso, badge, featured, read_time, author_json,
           hero_image_url, hero_image_alt, pros_json, cons_json, benchmarks_json,
-          pricing_tiers_json, long_form_sections_json, faqs_json, primary_competitor_slug, schema_category
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          pricing_tiers_json, long_form_sections_json, faqs_json, primary_competitor_slug, schema_category, affiliate_url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         input.slug,
@@ -684,7 +687,8 @@ export async function upsertProductInD1(
         JSON.stringify(input.longFormSections),
         JSON.stringify(input.faqs),
         input.primaryCompetitorSlug,
-        input.schemaCategory
+        input.schemaCategory,
+        input.affiliateUrl || null
       )
       .run();
   } else {
@@ -697,7 +701,7 @@ export async function upsertProductInD1(
           website_domain = ?, updated_at = ?, updated_iso = ?, badge = ?, featured = ?, read_time = ?,
           hero_image_url = ?, hero_image_alt = ?, pros_json = ?, cons_json = ?, benchmarks_json = ?,
           pricing_tiers_json = ?, long_form_sections_json = ?, faqs_json = ?,
-          primary_competitor_slug = ?, schema_category = ?
+          primary_competitor_slug = ?, schema_category = ?, affiliate_url = ?
         WHERE slug = ?`
       )
       .bind(
@@ -732,6 +736,7 @@ export async function upsertProductInD1(
         JSON.stringify(input.faqs),
         input.primaryCompetitorSlug,
         input.schemaCategory,
+        input.affiliateUrl || null,
         input.slug
       )
       .run();
@@ -759,6 +764,18 @@ export async function toggleProductFeaturedInD1(slug: string, featured: boolean)
   await db
     .prepare('UPDATE products SET featured = ? WHERE slug = ?')
     .bind(featured ? 1 : 0, slug)
+    .run();
+}
+
+export async function updateProductAffiliateUrlInD1(
+  slug: string,
+  affiliateUrl: string | null
+): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db
+    .prepare('UPDATE products SET affiliate_url = ? WHERE slug = ?')
+    .bind(affiliateUrl, slug)
     .run();
 }
 

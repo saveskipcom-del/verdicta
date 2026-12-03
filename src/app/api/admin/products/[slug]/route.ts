@@ -3,6 +3,7 @@ import {
   deleteProductInD1,
   getD1Database,
   toggleProductFeaturedInD1,
+  updateProductAffiliateUrlInD1,
   upsertProductInD1,
 } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
@@ -12,7 +13,9 @@ import {
   getClientIp,
   getCookieFromRequest,
   recordAuditLog,
+  sanitizeText,
   sha256Hex,
+  validateSafeHttpUrl,
   verifyAdminSession,
 } from '@/lib/security';
 
@@ -68,11 +71,35 @@ export async function PATCH(
   try {
     const { slug } = await params;
     const body = (await request.json()) as Record<string, unknown>;
+    const db = await getD1Database();
+    const ipHash = await sha256Hex(getClientIp(request));
+
+    if ('affiliateUrl' in body) {
+      const rawAffiliate = sanitizeText(body.affiliateUrl, 512);
+      let nextAffiliate: string | null = null;
+      if (rawAffiliate) {
+        const check = validateSafeHttpUrl(rawAffiliate);
+        if (!check.ok) {
+          return NextResponse.json({ error: check.error }, { status: 400 });
+        }
+        nextAffiliate = check.url;
+      }
+
+      await updateProductAffiliateUrlInD1(slug, nextAffiliate);
+      await recordAuditLog(db, {
+        action: 'admin.product_affiliate_update',
+        targetId: slug,
+        actor: 'editor',
+        ipHash,
+        details: { affiliateUrl: nextAffiliate },
+      });
+
+      return NextResponse.json({ ok: true, slug, affiliateUrl: nextAffiliate });
+    }
+
     const featured = Boolean(body.featured);
     await toggleProductFeaturedInD1(slug, featured);
 
-    const db = await getD1Database();
-    const ipHash = await sha256Hex(getClientIp(request));
     await recordAuditLog(db, {
       action: featured ? 'admin.product_feature' : 'admin.product_unfeature',
       targetId: slug,
@@ -83,7 +110,7 @@ export async function PATCH(
     return NextResponse.json({ ok: true, slug, featured });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unable to toggle featured flag.' },
+      { error: err instanceof Error ? err.message : 'Unable to update product.' },
       { status: 400 }
     );
   }

@@ -50,6 +50,11 @@ export function AdminConsoleClient() {
   // Product modal
   const [productModal, setProductModal] = useState<ProductModalInitialValues | null>(null);
 
+  // Inline affiliate link editing in Products table
+  const [editingAffiliateSlug, setEditingAffiliateSlug] = useState<string | null>(null);
+  const [affiliateDraft, setAffiliateDraft] = useState('');
+  const [savingAffiliateSlug, setSavingAffiliateSlug] = useState<string | null>(null);
+
   // One-Click Gemini AI Site Generator
   const [aiUrl, setAiUrl] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
@@ -155,6 +160,32 @@ export function AdminConsoleClient() {
     if (res.ok) {
       showToast(`${slug} featured status updated.`);
       await loadAdminData();
+    }
+  }
+
+  async function saveAffiliateLink(slug: string, nextUrl: string | null) {
+    setSavingAffiliateSlug(slug);
+    try {
+      const res = await fetch(`/api/admin/products/${slug}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ affiliateUrl: nextUrl || '' }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        showToast(json.error || 'Invalid affiliate URL.');
+        return;
+      }
+      setEditingAffiliateSlug(null);
+      setAffiliateDraft('');
+      showToast(
+        nextUrl
+          ? `Affiliate link saved for ${slug}.`
+          : `Affiliate link cleared for ${slug} (using original URL).`
+      );
+      await loadAdminData();
+    } finally {
+      setSavingAffiliateSlug(null);
     }
   }
 
@@ -678,6 +709,7 @@ export function AdminConsoleClient() {
                       <th className="px-4 py-3 font-label text-label-sm">Category</th>
                       <th className="px-4 py-3 font-label text-label-sm">Editorial</th>
                       <th className="px-4 py-3 font-label text-label-sm">User Rating</th>
+                      <th className="px-4 py-3 font-label text-label-sm">Affiliate Link</th>
                       <th className="px-4 py-3 font-label text-label-sm">Featured</th>
                       <th className="px-4 py-3 font-label text-label-sm text-right">Actions</th>
                     </tr>
@@ -701,6 +733,80 @@ export function AdminConsoleClient() {
                         </td>
                         <td className="px-4 py-3 font-mono text-mono-sm text-light-secondary tabular-nums">
                           {p.userRating.toFixed(1)} ★ ({p.userReviewCount})
+                        </td>
+                        <td className="px-4 py-3 max-w-[260px]">
+                          {editingAffiliateSlug === p.slug ? (
+                            <div className="flex flex-col gap-1.5">
+                              <input
+                                type="url"
+                                value={affiliateDraft}
+                                onChange={(e) => setAffiliateDraft(e.target.value)}
+                                placeholder="https://partner.link/?ref=..."
+                                className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-2 py-1 text-mono-sm font-mono"
+                              />
+                              <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={savingAffiliateSlug === p.slug}
+                                  onClick={() => saveAffiliateLink(p.slug, affiliateDraft.trim())}
+                                  className="px-2 py-0.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-50"
+                                >
+                                  Save
+                                </button>
+                                {p.affiliateUrl && (
+                                  <button
+                                    type="button"
+                                    disabled={savingAffiliateSlug === p.slug}
+                                    onClick={() => saveAffiliateLink(p.slug, null)}
+                                    className="px-2 py-0.5 rounded border border-light-error text-light-error font-label text-label-sm disabled:opacity-50"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingAffiliateSlug(null);
+                                    setAffiliateDraft('');
+                                  }}
+                                  className="px-2 py-0.5 rounded border border-light-outline-variant font-label text-label-sm"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col gap-1">
+                              {p.affiliateUrl ? (
+                                <a
+                                  href={p.affiliateUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={p.affiliateUrl}
+                                  className="font-mono text-mono-sm text-light-primary truncate hover:underline"
+                                >
+                                  Affiliate: {p.affiliateUrl}
+                                </a>
+                              ) : (
+                                <span
+                                  title={p.websiteUrl}
+                                  className="font-mono text-mono-sm text-light-on-surface-variant truncate"
+                                >
+                                  Original: {p.websiteUrl}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingAffiliateSlug(p.slug);
+                                  setAffiliateDraft(p.affiliateUrl || '');
+                                }}
+                                className="self-start font-label text-label-sm text-light-primary hover:underline"
+                              >
+                                {p.affiliateUrl ? 'Edit Affiliate' : '+ Set Affiliate'}
+                              </button>
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <button
