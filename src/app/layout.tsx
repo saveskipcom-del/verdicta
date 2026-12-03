@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import { Space_Grotesk, Inter, IBM_Plex_Mono } from 'next/font/google';
+import './globals.css';
+import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SITE_URL } from '@/data/reviews';
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-space-grotesk',
+  display: 'swap',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  variable: '--font-ibm-plex-mono',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    template: '%s | Verdicta',
+  },
+  description:
+    'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+  applicationName: 'Verdicta',
+  authors: [{ name: 'Verdicta Editorial Lab' }],
+  creator: 'Verdicta',
+  publisher: 'Verdicta',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: 'Verdicta',
+    title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    description:
+      'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    description:
+      'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${inter.variable} ${ibmPlexMono.variable}`}
+    >
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}

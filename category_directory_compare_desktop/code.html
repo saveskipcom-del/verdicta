@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Category Directory &amp; Side-by-Side Comparison | Verdicta</title>
+  <meta name="description" content="Browse, filter, and compare top-rated websites, SaaS tools, AI apps, and web hosting providers by editorial score and verified user ratings.">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#059669',
+        'on-accent': '#1C1C1C',
+        'success': '#006C4A',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#006C4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#82F5C1',
+        'light-on-secondary-container': '#00714E',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#1A1B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E8E7F3',
+        'light-surface-container-highest': '#E2E1ED',
+        'light-on-surface': '#1A1B23',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#68DBA9',
+        'dark-on-secondary': '#003825',
+        'dark-secondary-container': '#25A475',
+        'dark-on-secondary-container': '#002114',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E2E1ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#1A1B23',
+        'dark-surface-container': '#1E1F27',
+        'dark-surface-container-high': '#282932',
+        'dark-surface-container-highest': '#33343D',
+        'dark-on-surface': '#E2E1ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E2E1ED',
+        'dark-inverse-on-surface': '#2E3039',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Responsive Header -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#" class="flex items-center gap-gutter-sm text-light-on-surface shrink-0">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+            </span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Verdicta</span>
+          </a>
+          <nav aria-label="Main navigation" class="hidden md:flex items-center gap-gutter-lg">
+            <a href="#" class="text-light-on-surface-variant hover:text-light-on-surface py-5 transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reviews</span>
+            </a>
+            <a href="#" aria-current="page" class="text-light-primary border-b-2 border-light-primary py-5">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Categories</span>
+            </a>
+            <a href="#" class="text-light-on-surface-variant hover:text-light-on-surface py-5 transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Comparisons</span>
+            </a>
+            <a href="#" class="text-light-on-surface-variant hover:text-light-on-surface py-5 transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Methodology</span>
+            </a>
+          </nav>
+        </div>
+        <div class="hidden md:flex items-center gap-gutter-md shrink-0">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="text-label-lg">Compare tools</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-light-primary text-light-on-primary font-label hover:bg-light-primary-container transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="text-label-lg">Write a review</span>
+          </button>
+        </div>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open menu" class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl">
+      <!-- Directory Header & Breadcrumb -->
+      <div class="flex flex-col gap-gutter-sm">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm text-light-on-surface-variant">
+          <a href="#" class="hover:text-light-primary"><span data-design-text-token="label-md" class="font-label text-label-md">Home</span></a>
+          <span aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">All Categories</span>
+        </nav>
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md lg:gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+              Web &amp; Product Directory
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Filter 1,240 independent reviews by category, pricing model, and verified user score.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Sort by:</span>
+            <select aria-label="Sort reviews" class="rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-sm text-light-on-surface px-3 py-1.5 focus:border-light-primary focus:ring-0">
+              <option>Highest Editorial Score</option>
+              <option>Highest User Rating</option>
+              <option>Most Reviewed</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-col Filter Sidebar + 9-col Sortable Table & Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <aside aria-label="Directory filters" class="lg:col-span-3 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Category</h2>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">SaaS &amp; Productivity (412)</span>
+            </label>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">AI &amp; Search (280)</span>
+            </label>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Web Hosting (194)</span>
+            </label>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Website Builders (165)</span>
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Pricing Tier</h2>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Free tier available</span>
+            </label>
+            <label class="flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Open source</span>
+            </label>
+          </div>
+        </aside>
+
+        <section aria-label="Leaderboard results" class="lg:col-span-9 flex flex-col gap-gutter-lg min-w-0">
+          <!-- Active Filter Chips -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-gutter-xs pl-3 pr-2 py-1 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Free tier available</span>
+              <button type="button" aria-label="Remove Free tier available" class="inline-flex items-center justify-center w-4 h-4 rounded-full text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+              </button>
+            </span>
+          </div>
+
+          <!-- COMPONENT: table-interactive -->
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+            <table class="w-full min-w-[600px] text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-md" class="font-label text-label-md">Product / Website</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-md" class="font-label text-label-md">Category</span></th>
+                  <th scope="col" aria-sort="descending" class="px-4 py-3 text-light-primary"><span data-design-text-token="label-md" class="font-label text-label-md">Editorial</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-md" class="font-label text-label-md">User Avg</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant text-right"><span data-design-text-token="label-md" class="font-label text-label-md">Starting Price</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low/50">
+                  <td class="px-4 py-3.5"><a href="#" class="text-light-primary hover:underline"><span data-design-text-token="label-lg" class="font-label text-label-lg">Linear</span></a></td>
+                  <td class="px-4 py-3.5 text-light-on-surface-variant"><span data-design-text-token="body-sm" class="font-body text-body-sm">Project Management</span></td>
+                  <td class="px-4 py-3.5 text-light-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">9.4 / 10</span></td>
+                  <td class="px-4 py-3.5 text-light-secondary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4.9 ★ (842)</span></td>
+                  <td class="px-4 py-3.5 text-right text-light-on-surface-variant"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">$0 / mo</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50">
+                  <td class="px-4 py-3.5"><a href="#" class="text-light-primary hover:underline"><span data-design-text-token="label-lg" class="font-label text-label-lg">Cloudflare Pages</span></a></td>
+                  <td class="px-4 py-3.5 text-light-on-surface-variant"><span data-design-text-token="body-sm" class="font-body text-body-sm">Web Hosting</span></td>
+                  <td class="px-4 py-3.5 text-light-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">9.3 / 10</span></td>
+                  <td class="px-4 py-3.5 text-light-secondary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4.8 ★ (615)</span></td>
+                  <td class="px-4 py-3.5 text-right text-light-on-surface-variant"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">$0 / mo</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50">
+                  <td class="px-4 py-3.5"><a href="#" class="text-light-primary hover:underline"><span data-design-text-token="label-lg" class="font-label text-label-lg">Perplexity Pro</span></a></td>
+                  <td class="px-4 py-3.5 text-light-on-surface-variant"><span data-design-text-token="body-sm" class="font-body text-body-sm">AI &amp; Search</span></td>
+                  <td class="px-4 py-3.5 text-light-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">9.1 / 10</span></td>
+                  <td class="px-4 py-3.5 text-light-secondary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4.8 ★ (1,420)</span></td>
+                  <td class="px-4 py-3.5 text-right text-light-on-surface-variant"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">$20 / mo</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50">
+                  <td class="px-4 py-3.5"><a href="#" class="text-light-primary hover:underline"><span data-design-text-token="label-lg" class="font-label text-label-lg">Framer Sites</span></a></td>
+                  <td class="px-4 py-3.5 text-light-on-surface-variant"><span data-design-text-token="body-sm" class="font-body text-body-sm">Website Builders</span></td>
+                  <td class="px-4 py-3.5 text-light-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">8.9 / 10</span></td>
+                  <td class="px-4 py-3.5 text-light-secondary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4.7 ★ (510)</span></td>
+                  <td class="px-4 py-3.5 text-right text-light-on-surface-variant"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">$5 / mo</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50">
+                  <td class="px-4 py-3.5"><a href="#" class="text-light-primary hover:underline"><span data-design-text-token="label-lg" class="font-label text-label-lg">Notion</span></a></td>
+                  <td class="px-4 py-3.5 text-light-on-surface-variant"><span data-design-text-token="body-sm" class="font-body text-body-sm">Docs &amp; Wikis</span></td>
+                  <td class="px-4 py-3.5 text-light-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">8.7 / 10</span></td>
+                  <td class="px-4 py-3.5 text-light-secondary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4.6 ★ (2,190)</span></td>
+                  <td class="px-4 py-3.5 text-right text-light-on-surface-variant"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">$0 / mo</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Shared Responsive Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-lowest mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm lg:gap-gutter-md">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Verdicta</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Independent web &amp; product review index.</span>
+        </div>
+        <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-gutter-md lg:gap-gutter-lg text-light-on-surface-variant">
+          <a href="#" class="hover:text-light-on-surface"><span data-design-text-token="label-md" class="font-label text-label-md">Editorial Policy</span></a>
+          <a href="#" class="hover:text-light-on-surface"><span data-design-text-token="label-md" class="font-label text-label-md">Sitemap</span></a>
+          <a href="#" class="hover:text-light-on-surface"><span data-design-text-token="label-md" class="font-label text-label-md">Submit a Product</span></a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

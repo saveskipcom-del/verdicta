@@ -1,0 +1,307 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { CATEGORIES, PRODUCT_REVIEWS } from '@/data/reviews';
+
+interface SubmitFormClientProps {
+  initialMode: 'review' | 'product';
+}
+
+export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
+  const [mode, setMode] = useState<'review' | 'product'>(initialMode);
+  const [submitting, setSubmitting] = useState(false);
+  const [resultMessage, setResultMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Review state
+  const [productSlug, setProductSlug] = useState(PRODUCT_REVIEWS[0]?.slug || 'linear');
+  const [authorName, setAuthorName] = useState('');
+  const [authorRole, setAuthorRole] = useState('');
+  const [rating, setRating] = useState('5');
+  const [comment, setComment] = useState('');
+
+  // Product state
+  const [productName, setProductName] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [category, setCategory] = useState(CATEGORIES[0]?.slug || 'saas');
+  const [notes, setNotes] = useState('');
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setResultMessage(null);
+    setErrorMessage(null);
+
+    try {
+      const payload =
+        mode === 'review'
+          ? { mode, productSlug, authorName, authorRole, rating: Number(rating), comment }
+          : { mode, productName, websiteUrl, category, notes };
+
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMessage(data.error || 'Submission failed.');
+      } else {
+        setResultMessage(data.message);
+        if (mode === 'review') {
+          setAuthorName('');
+          setAuthorRole('');
+          setComment('');
+        } else {
+          setProductName('');
+          setWebsiteUrl('');
+          setNotes('');
+        }
+      }
+    } catch {
+      setErrorMessage('Network error while submitting.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Mode Switcher */}
+      <div className="flex items-center gap-gutter-sm border-b border-light-outline-variant" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'review'}
+          onClick={() => {
+            setMode('review');
+            setResultMessage(null);
+            setErrorMessage(null);
+          }}
+          className={`pb-3 px-1 border-b-2 font-label text-label-lg transition-colors ${
+            mode === 'review'
+              ? 'border-light-primary text-light-primary'
+              : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+          }`}
+        >
+          Write a user review
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'product'}
+          onClick={() => {
+            setMode('product');
+            setResultMessage(null);
+            setErrorMessage(null);
+          }}
+          className={`pb-3 px-1 border-b-2 font-label text-label-lg transition-colors ${
+            mode === 'product'
+              ? 'border-light-primary text-light-primary'
+              : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+          }`}
+        >
+          Submit a product for lab testing
+        </button>
+      </div>
+
+      {resultMessage && (
+        <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container flex items-center justify-between gap-gutter-md">
+          <span className="font-body text-body-md">{resultMessage}</span>
+          {mode === 'review' && (
+            <Link
+              href={`/reviews/${productSlug}`}
+              className="font-label text-label-md text-light-primary hover:underline shrink-0"
+            >
+              View {productSlug} review
+            </Link>
+          )}
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-gutter-md rounded-md border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+          {errorMessage}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
+      >
+        {mode === 'review' ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-product" className="font-label text-label-md text-light-on-surface">
+                  Product / Website
+                </label>
+                <select
+                  id="sub-product"
+                  value={productSlug}
+                  onChange={(e) => setProductSlug(e.target.value)}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                >
+                  {PRODUCT_REVIEWS.map((r) => (
+                    <option key={r.slug} value={r.slug}>
+                      {r.name} ({r.subCategory})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-rating" className="font-label text-label-md text-light-on-surface">
+                  Overall Score
+                </label>
+                <select
+                  id="sub-rating"
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                >
+                  <option value="5">5.0 ★ — Best in class</option>
+                  <option value="4.5">4.5 ★ — Strongly recommend</option>
+                  <option value="4">4.0 ★ — Solid with trade-offs</option>
+                  <option value="3">3.0 ★ — Average</option>
+                  <option value="2">2.0 ★ — Below expectations</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-author" className="font-label text-label-md text-light-on-surface">
+                  Your Name
+                </label>
+                <input
+                  id="sub-author"
+                  type="text"
+                  required
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="e.g. Elena Vance"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sub-role" className="font-label text-label-md text-light-on-surface">
+                  Role &amp; Usage Duration
+                </label>
+                <input
+                  id="sub-role"
+                  type="text"
+                  value={authorRole}
+                  onChange={(e) => setAuthorRole(e.target.value)}
+                  placeholder="e.g. Staff Engineer · 18 months"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="sub-comment" className="font-label text-label-md text-light-on-surface">
+                Production Verdict
+              </label>
+              <textarea
+                id="sub-comment"
+                required
+                rows={4}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Share measurable speed, pricing surprises, migration notes, or daily friction..."
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="prod-name" className="font-label text-label-md text-light-on-surface">
+                  Product / Website Name
+                </label>
+                <input
+                  id="prod-name"
+                  type="text"
+                  required
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  placeholder="e.g. Raycast, PlanetScale"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="prod-url" className="font-label text-label-md text-light-on-surface">
+                  Canonical URL
+                </label>
+                <input
+                  id="prod-url"
+                  type="url"
+                  required
+                  value={websiteUrl}
+                  onChange={(e) => setWebsiteUrl(e.target.value)}
+                  placeholder="https://example.com"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="prod-cat" className="font-label text-label-md text-light-on-surface">
+                Primary Category
+              </label>
+              <select
+                id="prod-cat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as typeof category)}
+                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="prod-notes" className="font-label text-label-md text-light-on-surface">
+                What should Verdicta Lab benchmark?
+              </label>
+              <textarea
+                id="prod-notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Key workflows, latency claims, or competitor tools to test against..."
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+              />
+            </div>
+          </>
+        )}
+
+        <div className="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant">
+          <span className="font-body text-body-sm text-light-on-surface-variant">
+            No sponsored placements. All submissions follow our{' '}
+            <Link href="/editorial-policy" className="text-light-primary hover:underline">
+              Editorial Policy
+            </Link>
+            .
+          </span>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg transition-colors"
+          >
+            {submitting
+              ? 'Submitting...'
+              : mode === 'review'
+              ? 'Submit review'
+              : 'Queue for lab review'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

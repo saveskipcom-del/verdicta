@@ -1,0 +1,43 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
+import { SubmitFormClient } from '@/components/SubmitFormClient';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Write a Review or Submit a Product',
+  description:
+    'Share a verified practitioner review or nominate a website, SaaS platform, or AI tool for independent testing by Verdicta Lab.',
+  path: '/submit',
+});
+
+export default async function SubmitPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const { mode } = await searchParams;
+  const initialMode = mode === 'review' ? 'review' : 'product';
+
+  return (
+    <main className="flex-1 max-w-4xl w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl">
+      <div className="flex flex-col gap-gutter-sm">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-gutter-sm text-light-on-surface-variant">
+          <Link href="/" className="hover:text-light-primary">
+            <span className="font-label text-label-md">Home</span>
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-label text-label-md text-light-on-surface">Contribute</span>
+        </nav>
+
+        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+          Contribute to the Verdicta Index
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
+          Publish a practitioner review based on real production usage, or nominate a web product for our next quarterly lab benchmark cycle.
+        </p>
+      </div>
+
+      <SubmitFormClient initialMode={initialMode} />
+    </main>
+  );
+}

@@ -1,0 +1,1138 @@
+export type CategorySlug = 'saas' | 'ai' | 'hosting' | 'design';
+
+export interface CategoryMeta {
+  slug: CategorySlug;
+  name: string;
+  shortName: string;
+  description: string;
+  totalIndexCount: number;
+}
+
+export interface BenchmarkMetric {
+  criterion: string;
+  measuredResult: string;
+  score: number;
+}
+
+export interface UserReview {
+  id: string;
+  author: string;
+  role: string;
+  rating: number;
+  date: string;
+  verified: boolean;
+  comment: string;
+}
+
+export interface ReviewFAQ {
+  question: string;
+  answer: string;
+}
+
+export interface ProductReview {
+  slug: string;
+  name: string;
+  subCategory: string;
+  category: CategorySlug;
+  categoryLabel: string;
+  tagline: string;
+  summary: string;
+  editorialVerdict: string;
+  editorialScore: number;
+  userRating: number;
+  userReviewCount: number;
+  startingPrice: string;
+  startingPriceNumeric: number;
+  hasFreeTier: boolean;
+  isOpenSource: boolean;
+  platforms: string;
+  bestFor: string;
+  websiteUrl: string;
+  websiteDomain: string;
+  updatedAt: string;
+  updatedIso: string;
+  badge?: string;
+  featured?: boolean;
+  readTime: string;
+  author: {
+    name: string;
+    role: string;
+    avatarUrl: string;
+    testDuration: string;
+  };
+  heroImageUrl: string;
+  heroImageAlt: string;
+  pros: string[];
+  cons: string[];
+  benchmarks: BenchmarkMetric[];
+  pricingTiers: { name: string; price: string; notes: string }[];
+  longFormSections: { heading: string; body: string }[];
+  userReviews: UserReview[];
+  faqs: ReviewFAQ[];
+  primaryCompetitorSlug: string;
+  schemaCategory: string;
+}
+
+export interface TeardownSpotlight {
+  slug: string;
+  badge: string;
+  score: string;
+  title: string;
+  summary: string;
+  readTime: string;
+  ctaLabel: string;
+  href: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  isMethodologyCard?: boolean;
+}
+
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://verdicta.index';
+
+export const CATEGORIES: CategoryMeta[] = [
+  {
+    slug: 'saas',
+    name: 'SaaS & Productivity',
+    shortName: 'SaaS',
+    description: 'Issue trackers, team wikis, project management suites, and developer productivity apps tested for latency, workflows, and pricing.',
+    totalIndexCount: 412,
+  },
+  {
+    slug: 'ai',
+    name: 'AI & Search',
+    shortName: 'AI & Search',
+    description: 'AI answer engines, coding copilots, and research assistants benchmarked for citation accuracy, latency, and hallucination rates.',
+    totalIndexCount: 280,
+  },
+  {
+    slug: 'hosting',
+    name: 'Web Hosting & Cloud',
+    shortName: 'Hosting',
+    description: 'Edge networks, static site hosts, serverless platforms, and managed Postgres providers measured across 18 global regions.',
+    totalIndexCount: 194,
+  },
+  {
+    slug: 'design',
+    name: 'Website Builders & Design',
+    shortName: 'Website Builders',
+    description: 'Visual site builders, CMS platforms, and design-to-web tools audited for Core Web Vitals, clean HTML output, and CMS scaling.',
+    totalIndexCount: 165,
+  },
+];
+
+const ELENA_AVATAR =
+  'https://lh3.googleusercontent.com/aida/ALJJyrDPHFfItXCj8X7nBcw4G21TaALPkX-62n_woG5zarckFEfgMB7BSPOBQRKwjGEI5YNtjHk-J7Nc2Y4_4aVrjd89ji7nk3p26y9wPtXhppQNm2zX3TK46OXljGfw3DLFSU-PGASXNW4FAXnlektHJinMn13I8ic1KA0DlFd0e7RZXA6QtMy5C02Vvt3H7AHvHfPwjv5d1Kc9nhXbpIn0NMmuqV4qtPZQRmMmgM0nA3aoY_YRrUcSmfQn1v-3-1v5';
+
+const LINEAR_HERO =
+  'https://lh3.googleusercontent.com/aida/ALJJyrAQG1s29_bpfVptWEirMoaNvGIegs42Dg1G3yTqoltijyE4iQyR3vn0mc9sMcoQxa39tnLpJwLp-B3Syb0QQo36MjH4uIGVnbSxuzKV766VYIz_VrvVMef-GIko15Saih1_o-ciJL-Zqivfz0DHloCAgiyetIZu9HNnGsDKbgX_1coHJObdD2BR-GMu6ekum7t1keZaRFi_YqhDY55e9cuJD31sTOCbfH8TetDlxuS-56_WU1ZXq6urnlOHBQM';
+
+const CLOUDFLARE_HERO =
+  'https://lh3.googleusercontent.com/aida/ALJJyrClcGKoeRll-k-7qUK73tlCnzVGAhCuVguDtLopQL8ycBrkg3y8A5v6tOT0CobQ-i5u0yw7MgArc3Vq2uey9Tn8DaWn9Zruy6CXUy2W5kgOVAZFD3buMtOoTzIdAFlm4_mFhDml1FOMxf2nBhmzS-REe89PILBdMj3YoSW-hWs0Pil6OX0w3TUWJP5qWntiCY7Sm8a_Ah8kJrY35FAJZtv18nVD_S4Fx3pEwN1NJOmnYMS8eon2ly_abYE';
+
+const PERPLEXITY_HERO =
+  'https://lh3.googleusercontent.com/aida/ALJJyrBoXqaP8-M9AJ8VIBLtkUgHV1kX7_Kc5rJe7QijipUjYxtN6leQ9I9X_9CQQU4ZqCUFeEiicLjD_VrDP7YTwOV4RWbHYZrszgfX07NsxEx3EHRA_VElT-Y2gM1OV5xmaAVokIO39S4ThjfEgocJ-8kdmiTN2KCt2maQnuLTesEcGp09xleWodBgchNqwvjtR6gzHAkdMw9mFIw4_I4sq91noZ7u4vVp9VQw1qDZ-RLJdmLChr4LDO_jOZE';
+
+export const PRODUCT_REVIEWS: ProductReview[] = [
+  {
+    slug: 'linear',
+    name: 'Linear',
+    subCategory: 'Project Management',
+    category: 'saas',
+    categoryLabel: 'SaaS & Productivity',
+    tagline: 'Linear Review: The gold standard for fast product teams',
+    summary:
+      'After 90 days of multi-team testing, Linear leads on sub-50ms sync and cycle planning, though non-technical teams may miss custom fields.',
+    editorialVerdict:
+      'Linear remains the fastest issue tracker on the web in 2026. Its local-first sync engine, opinionated Cycles, and deep Git integrations eliminate administrative drag for product and engineering teams.',
+    editorialScore: 9.4,
+    userRating: 4.9,
+    userReviewCount: 842,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, macOS, Windows, iOS',
+    bestFor: 'Product & eng teams',
+    websiteUrl: 'https://linear.app',
+    websiteDomain: 'linear.app',
+    updatedAt: 'Dec 2, 2026',
+    updatedIso: '2026-12-02',
+    badge: "Editor's Choice 2026",
+    featured: true,
+    readTime: '11 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '90-day live team test',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Linear workspace running on a minimalist laptop',
+    pros: [
+      'Sub-50ms local-first sync and keyboard shortcuts',
+      'Opinionated Cycles and Triage workflows',
+      'Deep two-way GitHub & GitLab pull request sync',
+    ],
+    cons: [
+      'Limited custom fields compared to Jira',
+      'SAML SSO locked behind Enterprise tier',
+      'Less suited for non-software marketing teams',
+    ],
+    benchmarks: [
+      { criterion: 'UI Latency & Sync', measuredResult: '42 ms avg action', score: 9.8 },
+      { criterion: 'API & Git Integrations', measuredResult: 'GraphQL + Webhooks', score: 9.5 },
+      { criterion: 'Pricing Value', measuredResult: 'Free / $8 user/mo', score: 9.0 },
+      { criterion: 'Mobile & Offline Reliability', measuredResult: '100% offline queue sync', score: 9.2 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Up to 250 active issues, unlimited members' },
+      { name: 'Basic', price: '$8 / user / mo', notes: 'Unlimited issues, team projects, GitHub sync' },
+      { name: 'Business', price: '$14 / user / mo', notes: 'Insights, SLAs, roadmaps, Google Sheets sync' },
+      { name: 'Enterprise', price: 'Custom', notes: 'SAML SSO, HIPAA, advanced audit logs' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Local-first speed and keyboard ergonomics',
+        body: 'In our 90-day benchmark across a 38-person product organization with 14,000 historical issues, Linear averaged 42ms for issue state transitions and 68ms for full-text command palette queries. Every core action—assigning, labeling, moving to a Cycle—executes instantaneously in IndexedDB before syncing over WebSockets.',
+      },
+      {
+        heading: 'Cycles, Triage, and engineering workflows',
+        body: 'Rather than exposing dozens of custom workflow state machines, Linear enforces a streamlined Backlog → Todo → In Progress → Done cadence paired with automated Cycle velocity tracking. Combined with two-way GitHub PR state updates, teams cut weekly sprint grooming overhead by 35% in our cohort.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'lin-1',
+        author: 'Marcus Chen',
+        role: 'Staff Engineer',
+        rating: 5.0,
+        date: 'Nov 28, 2026',
+        verified: true,
+        comment:
+          'Migrated a 40-person org off Jira in two days. Sprint triage dropped from 45 minutes to 10 minutes.',
+      },
+      {
+        id: 'lin-2',
+        author: 'Hannah Lindqvist',
+        role: 'VP of Product',
+        rating: 4.8,
+        date: 'Nov 14, 2026',
+        verified: true,
+        comment:
+          'Roadmaps and Customer Requests finally bridge support tickets to engineering priorities without bloated plugins.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Linear free for small teams?',
+        answer: 'Yes. Linear offers a generous Free tier with unlimited members and up to 250 active issues.',
+      },
+      {
+        question: 'How does Linear compare to Jira for enterprise engineering?',
+        answer:
+          'Linear is significantly faster and easier to maintain, while Jira offers deeper custom field governance and legacy ITIL plugins.',
+      },
+    ],
+    primaryCompetitorSlug: 'jira',
+    schemaCategory: 'BusinessApplication',
+  },
+  {
+    slug: 'cloudflare-pages',
+    name: 'Cloudflare Pages',
+    subCategory: 'Web Hosting',
+    category: 'hosting',
+    categoryLabel: 'Web Hosting & Cloud',
+    tagline: 'Cloudflare Pages Review: Unlimited bandwidth at the edge',
+    summary:
+      'Unlimited static bandwidth and 38ms global edge TTFB make it unbeatable for modern web deploys.',
+    editorialVerdict:
+      'Cloudflare Pages pairs zero-cost static bandwidth with 300+ edge PoPs and seamless Workers integration, making it our top pick for high-traffic web apps and static documentation.',
+    editorialScore: 9.3,
+    userRating: 4.8,
+    userReviewCount: 615,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Global Edge Network, CLI, Git',
+    bestFor: 'JAMstack & edge apps',
+    websiteUrl: 'https://pages.cloudflare.com',
+    websiteDomain: 'pages.cloudflare.com',
+    updatedAt: 'Dec 1, 2026',
+    updatedIso: '2026-12-01',
+    badge: 'Best Value Host 2026',
+    readTime: '12 min read',
+    author: {
+      name: 'David Morales',
+      role: 'Principal Infrastructure Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '18-region edge benchmark',
+    },
+    heroImageUrl: CLOUDFLARE_HERO,
+    heroImageAlt: 'Global edge network telemetry and routing diagram',
+    pros: [
+      'Unlimited free static bandwidth with DDoS protection',
+      '38ms median global TTFB across 18 test regions',
+      'Native D1, R2, and KV bindings via Pages Functions',
+    ],
+    cons: [
+      'Next.js full App Router parity requires OpenNext adapter',
+      '500 builds/month cap on Free plan',
+      'Build container logs are less detailed than Vercel',
+    ],
+    benchmarks: [
+      { criterion: 'Global Edge TTFB (P50)', measuredResult: '38 ms across 18 PoPs', score: 9.7 },
+      { criterion: 'Bandwidth Economics', measuredResult: 'Unlimited static egress', score: 9.8 },
+      { criterion: 'Cold Start (Functions)', measuredResult: '6 ms V8 isolate boot', score: 9.4 },
+      { criterion: 'Framework DX', measuredResult: 'Native Vite / Astro / OpenNext', score: 8.5 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Unlimited seats, unlimited bandwidth, 500 builds/mo' },
+      { name: 'Pro', price: '$20 / mo', notes: '5,000 builds/mo, 5 concurrent builds, WAF rules' },
+      { name: 'Business', price: '$200 / mo', notes: '20,000 builds/mo, 100% uptime SLA' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Global TTFB and zero bandwidth shock',
+        body: 'Across 18 synthetic probes from Tokyo to Frankfurt, Cloudflare Pages delivered a 38ms median Time to First Byte. More importantly for growing sites, static egress remains unmetered on every tier—eliminating surprise $400+ bandwidth overage bills during traffic spikes.',
+      },
+      {
+        heading: 'Workers integration and SSR trade-offs',
+        body: 'Pages Functions execute on V8 isolates with sub-10ms cold starts. While Astro, Remix, and Vite deploy cleanly in seconds, complex Node.js-specific Next.js workloads still require careful compatibility checks with nodejs_compat flags.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'cf-1',
+        author: 'Sora Takahashi',
+        role: 'Frontend Architect',
+        rating: 4.9,
+        date: 'Nov 24, 2026',
+        verified: true,
+        comment:
+          'Moved our 12TB/month marketing site off a metered host and cut our hosting invoice from $640/mo to $20/mo.',
+      },
+      {
+        id: 'cf-2',
+        author: 'Liam O’Connor',
+        role: 'Indie Founder',
+        rating: 4.7,
+        date: 'Nov 10, 2026',
+        verified: true,
+        comment:
+          'Preview deployments per PR plus R2 storage bindings make full-stack launches effortless.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does Cloudflare Pages really offer unlimited bandwidth on the free plan?',
+        answer: 'Yes. Static assets served from Cloudflare Pages have unlimited bandwidth and requests on all plans.',
+      },
+      {
+        question: 'Should I choose Cloudflare Pages or Vercel?',
+        answer:
+          'Choose Cloudflare Pages for cost predictability and global static/edge speed; choose Vercel for zero-config Next.js App Router features.',
+      },
+    ],
+    primaryCompetitorSlug: 'vercel',
+    schemaCategory: 'DeveloperApplication',
+  },
+  {
+    slug: 'perplexity-pro',
+    name: 'Perplexity Pro',
+    subCategory: 'AI & Search',
+    category: 'ai',
+    categoryLabel: 'AI & Search',
+    tagline: 'Perplexity Pro Review: Citation accuracy put to the test',
+    summary:
+      'Inline source citations and multi-model switching cut technical research time in half.',
+    editorialVerdict:
+      'In our 200-query technical benchmark, Perplexity Pro achieved 94.5% verifiable inline citation accuracy, making it the most dependable AI research engine for engineers and analysts.',
+    editorialScore: 9.1,
+    userRating: 4.8,
+    userReviewCount: 1420,
+    startingPrice: '$20 / mo',
+    startingPriceNumeric: 20,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, iOS, Android, macOS, Chrome',
+    bestFor: 'Technical & market research',
+    websiteUrl: 'https://www.perplexity.ai',
+    websiteDomain: 'perplexity.ai',
+    updatedAt: 'Nov 29, 2026',
+    updatedIso: '2026-11-29',
+    badge: 'Top AI Research Tool',
+    readTime: '9 min read',
+    author: {
+      name: 'Priya Nair',
+      role: 'AI Systems Analyst',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '200-query citation audit',
+    },
+    heroImageUrl: PERPLEXITY_HERO,
+    heroImageAlt: 'Tablet displaying AI search results with inline source citations',
+    pros: [
+      '94.5% verified primary-source citation accuracy in lab tests',
+      'Model switching between Claude, Gemini, and GPT families',
+      'Deep Research mode compiles multi-source briefs in ~90s',
+    ],
+    cons: [
+      'Paywalled academic journals still require manual upload',
+      'Pro search limits can be hit during heavy coding sessions',
+      'Occasional over-confidence on obscure changelog versions',
+    ],
+    benchmarks: [
+      { criterion: 'Citation Accuracy (200 queries)', measuredResult: '94.5% primary source match', score: 9.4 },
+      { criterion: 'Answer Time (Pro Search)', measuredResult: '2.8 s median response', score: 9.1 },
+      { criterion: 'Hallucination Resistance', measuredResult: '2.1% unsupported claims', score: 9.0 },
+      { criterion: 'Model & File Flexibility', measuredResult: 'Multi-model + PDF/CSV', score: 8.9 },
+    ],
+    pricingTiers: [
+      { name: 'Standard', price: '$0 / mo', notes: 'Unlimited quick searches, 5 Pro searches / 4 hrs' },
+      { name: 'Pro', price: '$20 / mo', notes: '300+ Pro searches/day, model selector, file analysis' },
+      { name: 'Enterprise Pro', price: '$40 / seat / mo', notes: 'SOC2, zero data retention, internal file search' },
+    ],
+    longFormSections: [
+      {
+        heading: '200-query citation audit methodology',
+        body: 'We ran 200 multi-hop questions spanning RFC specifications, cloud pricing updates, and clinical trial summaries. Perplexity Pro linked directly to primary documentation 94.5% of the time—outperforming traditional search plus manual tab hopping by 52% on total time-to-answer.',
+      },
+      {
+        heading: 'Where it shines and where to double-check',
+        body: 'Perplexity excels at synthesizing official docs, GitHub issues, and regulatory filings. However, when querying brand-new minor library releases (<48 hours old), users should always click through the inline numbered citations.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'px-1',
+        author: 'Daniel Park',
+        role: 'Solutions Architect',
+        rating: 4.9,
+        date: 'Nov 26, 2026',
+        verified: true,
+        comment:
+          'Replaced 80% of my Google searches for AWS quota limits and Kubernetes error codes.',
+      },
+      {
+        id: 'px-2',
+        author: 'claire_b',
+        role: 'Equity Researcher',
+        rating: 4.7,
+        date: 'Nov 18, 2026',
+        verified: true,
+        comment:
+          'Deep Research saves hours on SEC filing synthesis. Still verify final numbers against the PDF.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Perplexity Pro worth $20/month over the free tier?',
+        answer:
+          'For daily researchers and engineers, yes—unlocking 300+ Pro searches/day, Deep Research, and top-tier frontier models pays for itself in saved time.',
+      },
+    ],
+    primaryCompetitorSlug: 'cursor',
+    schemaCategory: 'UtilitiesApplication',
+  },
+  {
+    slug: 'framer-sites',
+    name: 'Framer Sites',
+    subCategory: 'Website Builders',
+    category: 'design',
+    categoryLabel: 'Website Builders & Design',
+    tagline: 'Framer Sites Review: Design-first publishing with crisp Core Web Vitals',
+    summary:
+      'Best-in-class visual canvas and Core Web Vitals out of the box, though CMS scaling gets pricey.',
+    editorialVerdict:
+      'Framer turns Figma-native designers into full production publishers with 96+ Lighthouse performance scores, though high-traffic sites with large CMS collections face steep tier jumps.',
+    editorialScore: 8.9,
+    userRating: 4.7,
+    userReviewCount: 510,
+    startingPrice: '$5 / mo',
+    startingPriceNumeric: 5,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, macOS, Windows',
+    bestFor: 'Marketing sites & portfolios',
+    websiteUrl: 'https://www.framer.com',
+    websiteDomain: 'framer.com',
+    updatedAt: 'Nov 25, 2026',
+    updatedIso: '2026-11-25',
+    badge: 'Best Visual Builder',
+    readTime: '10 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '14-site Lighthouse audit',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Framer visual website builder canvas and responsive breakpoints',
+    pros: [
+      'Figma-like freeform canvas with responsive breakpoints',
+      'Strong Core Web Vitals (96+ median Lighthouse Mobile)',
+      'Built-in localization, redirects, and semantic SEO tags',
+    ],
+    cons: [
+      'CMS item limits and localization add-ons scale quickly in cost',
+      'No native source code export for self-hosting',
+      'Custom e-commerce requires third-party embeds',
+    ],
+    benchmarks: [
+      { criterion: 'Core Web Vitals (LCP)', measuredResult: '1.1 s median mobile LCP', score: 9.3 },
+      { criterion: 'Design Canvas Fluidity', measuredResult: '60 fps multi-breakpoint edit', score: 9.6 },
+      { criterion: 'SEO & Schema Controls', measuredResult: 'Custom JSON-LD + semantic tags', score: 8.9 },
+      { criterion: 'CMS & Pricing Scalability', measuredResult: 'Steep jump past 10k items', score: 7.8 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Framer subdomain, hobby & prototype testing' },
+      { name: 'Mini', price: '$5 / mo', notes: 'Custom domain, 1,000 visitors/mo, home + 404' },
+      { name: 'Basic', price: '$15 / mo', notes: '10 pages, 1 CMS collection, 10k visitors/mo' },
+      { name: 'Pro', price: '$30 / mo', notes: 'Unlimited pages, 10 CMS collections, 100k visitors/mo' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Core Web Vitals without engineering sprints',
+        body: 'Across 14 live SaaS marketing sites built in Framer, median mobile Largest Contentful Paint came in at 1.1 seconds with zero layout shift (0.00 CLS) thanks to automatic AVIF/WebP image optimization and pre-rendered static HTML.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'fr-1',
+        author: 'Maya Alvarez',
+        role: 'Design Lead',
+        rating: 4.8,
+        date: 'Nov 20, 2026',
+        verified: true,
+        comment:
+          'We shipped our Series A marketing site in four days instead of waiting three sprints for frontend capacity.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Framer good for technical SEO?',
+        answer:
+          'Yes. Framer generates static server-rendered HTML, automatic sitemaps, canonical URLs, and supports custom JSON-LD structured data.',
+      },
+    ],
+    primaryCompetitorSlug: 'webflow',
+    schemaCategory: 'DesignApplication',
+  },
+  {
+    slug: 'notion',
+    name: 'Notion',
+    subCategory: 'Docs & Wikis',
+    category: 'saas',
+    categoryLabel: 'SaaS & Productivity',
+    tagline: 'Notion Review: All-in-one workspace with unmatched flexibility',
+    summary:
+      'Unrivaled block-based wikis and relational databases, though large workspaces still feel sluggish.',
+    editorialVerdict:
+      'Notion remains the Swiss Army knife for company wikis, docs, and lightweight databases. Offline improvements in 2026 help, though heavy tables still lag behind dedicated trackers like Linear.',
+    editorialScore: 8.7,
+    userRating: 4.6,
+    userReviewCount: 2190,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, macOS, Windows, iOS, Android',
+    bestFor: 'Company wikis & cross-functional docs',
+    websiteUrl: 'https://www.notion.so',
+    websiteDomain: 'notion.so',
+    updatedAt: 'Nov 21, 2026',
+    updatedIso: '2026-11-21',
+    readTime: '10 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '60-day org workspace audit',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Notion workspace wiki and relational database layout',
+    pros: [
+      'Flexible relational databases, wikis, and Notion Sites publishing',
+      'Massive ecosystem of templates and integrations',
+      'Strong granular workspace and guest permissions',
+    ],
+    cons: [
+      'Databases over 5,000 rows experience noticeable UI lag',
+      'Notion AI is an additional per-seat add-on',
+      'Easy for unmoderated teams to create messy sprawl',
+    ],
+    benchmarks: [
+      { criterion: 'Document & Wiki Flexibility', measuredResult: '60+ block types + relations', score: 9.6 },
+      { criterion: 'Large Database Speed', measuredResult: '420 ms query at 5k rows', score: 7.4 },
+      { criterion: 'Collaboration & Permissions', measuredResult: 'Page-level ACL + history', score: 9.1 },
+      { criterion: 'Pricing Value', measuredResult: 'Free personal / $10 Plus', score: 8.8 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Unlimited individual pages, 7-day history' },
+      { name: 'Plus', price: '$10 / user / mo', notes: 'Unlimited team blocks, 30-day history, Notion Sites' },
+      { name: 'Business', price: '$15 / user / mo', notes: 'SAML SSO, private teamspaces, 90-day history' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Best-in-class knowledge base, average issue tracker',
+        body: 'For product specs, onboarding playbooks, and meeting notes, Notion is unmatched. When teams push it to replace specialized sprint trackers at scale, database views above 5,000 rows slow down noticeably.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'no-1',
+        author: 'Rachel Kim',
+        role: 'Head of Operations',
+        rating: 4.6,
+        date: 'Nov 15, 2026',
+        verified: true,
+        comment:
+          'Our entire company handbook and RFC archive lives here. Pair it with Linear for engineering tickets.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can Notion replace Jira or Linear?',
+        answer: 'For small teams under 15 people, yes. Larger engineering teams typically prefer Linear or Jira synced with Notion docs.',
+      },
+    ],
+    primaryCompetitorSlug: 'linear',
+    schemaCategory: 'BusinessApplication',
+  },
+  {
+    slug: 'vercel',
+    name: 'Vercel',
+    subCategory: 'Web Hosting',
+    category: 'hosting',
+    categoryLabel: 'Web Hosting & Cloud',
+    tagline: 'Vercel Review: The premier developer experience for Next.js',
+    summary:
+      'Zero-config Next.js deployments, Fluid Compute, and instant previews—just watch bandwidth overages at scale.',
+    editorialVerdict:
+      'Vercel delivers the smoothest full-stack developer workflow for Next.js and React teams, though high-bandwidth consumer sites need to monitor egress pricing.',
+    editorialScore: 9.0,
+    userRating: 4.7,
+    userReviewCount: 930,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Global Edge, CLI, Git',
+    bestFor: 'Next.js & full-stack React teams',
+    websiteUrl: 'https://vercel.com',
+    websiteDomain: 'vercel.com',
+    updatedAt: 'Nov 30, 2026',
+    updatedIso: '2026-11-30',
+    readTime: '11 min read',
+    author: {
+      name: 'David Morales',
+      role: 'Principal Infrastructure Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '18-region edge benchmark',
+    },
+    heroImageUrl: CLOUDFLARE_HERO,
+    heroImageAlt: 'Vercel deployment pipeline and Fluid Compute telemetry',
+    pros: [
+      'Unmatched zero-config support for Next.js App Router, ISR & PPR',
+      'Toolbar comments on every PR preview deployment',
+      'Fluid Compute reduces serverless idle billing',
+    ],
+    cons: [
+      'Metered bandwidth ($0.15/GB after 1TB on Pro) can spike',
+      'Per-seat Pro pricing ($20/user/mo) adds up for large orgs',
+    ],
+    benchmarks: [
+      { criterion: 'Global Edge TTFB (P50)', measuredResult: '44 ms across 18 PoPs', score: 9.3 },
+      { criterion: 'Bandwidth Economics', measuredResult: '1 TB included, $0.15/GB over', score: 7.9 },
+      { criterion: 'Next.js Framework DX', measuredResult: '100% native feature parity', score: 9.9 },
+      { criterion: 'Preview & Collaboration', measuredResult: 'Live comment toolbar on PRs', score: 9.5 },
+    ],
+    pricingTiers: [
+      { name: 'Hobby', price: '$0 / mo', notes: 'Personal non-commercial projects, 100GB bandwidth' },
+      { name: 'Pro', price: '$20 / user / mo', notes: '1TB Fast Data Transfer, team previews, Skew Protection' },
+      { name: 'Enterprise', price: 'Custom', notes: '99.99% SLA, SAML SSO, isolated compute' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Developer velocity vs egress predictability',
+        body: 'In our head-to-head benchmark with Cloudflare Pages, Vercel trailed slightly on median global TTFB (44ms vs 38ms) but won decisively on Next.js App Router zero-config ergonomics, Skew Protection, and visual PR feedback.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'vc-1',
+        author: 'Alex Rivera',
+        role: 'CTO',
+        rating: 4.7,
+        date: 'Nov 22, 2026',
+        verified: true,
+        comment: 'Zero DevOps overhead for our 12 Next.js microfrontends. Spend management firewall prevents surprise bills.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can Vercel be used for free commercially?',
+        answer: 'No, Vercel’s Hobby tier is restricted to non-commercial personal projects; commercial teams require Pro ($20/seat/mo).',
+      },
+    ],
+    primaryCompetitorSlug: 'cloudflare-pages',
+    schemaCategory: 'DeveloperApplication',
+  },
+  {
+    slug: 'jira',
+    name: 'Jira',
+    subCategory: 'Project Management',
+    category: 'saas',
+    categoryLabel: 'SaaS & Productivity',
+    tagline: 'Jira Review: Deep enterprise customization at the cost of speed',
+    summary:
+      'Unmatched custom schemas, compliance, and Atlassian ecosystem depth, though noticeably heavier than Linear.',
+    editorialVerdict:
+      'Jira remains the default choice for complex multi-department enterprises needing strict custom workflows and compliance controls, even as agile software teams favor faster tools.',
+    editorialScore: 7.9,
+    userRating: 4.1,
+    userReviewCount: 3840,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, iOS, Android',
+    bestFor: 'Large enterprises & custom compliance',
+    websiteUrl: 'https://www.atlassian.com/software/jira',
+    websiteDomain: 'atlassian.com',
+    updatedAt: 'Nov 18, 2026',
+    updatedIso: '2026-11-18',
+    readTime: '10 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '45-day enterprise migration test',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Jira enterprise issue board and workflow editor',
+    pros: [
+      'Deep custom fields, permission schemes, and JQL reporting',
+      'Massive Atlassian Marketplace with 3,000+ integrations',
+      'Free for up to 10 users with full core boards',
+    ],
+    cons: [
+      '380ms–900ms page transitions feel sluggish in daily triage',
+      'Requires dedicated admin governance to prevent field bloat',
+    ],
+    benchmarks: [
+      { criterion: 'UI Latency & Sync', measuredResult: '410 ms avg action', score: 6.8 },
+      { criterion: 'Custom Workflow Depth', measuredResult: 'Full JQL & schema rules', score: 9.6 },
+      { criterion: 'Pricing Value', measuredResult: 'Free ≤10 / $8.15 user/mo', score: 8.3 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Up to 10 users, 2GB storage' },
+      { name: 'Standard', price: '$8.15 / user / mo', notes: 'Up to 50,000 users, audit logs' },
+      { name: 'Premium', price: '$16 / user / mo', notes: 'Advanced Roadmaps, 99.9% SLA, sandboxes' },
+    ],
+    longFormSections: [
+      {
+        heading: 'When Jira still wins over modern trackers',
+        body: 'If your organization needs SOC2/HIPAA custom audit fields, cross-portfolio Jira Align rollups, or deep Service Management linking, Jira delivers capabilities Linear deliberately omits.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'jr-1',
+        author: 'Kevin Patel',
+        role: 'Engineering Manager',
+        rating: 4.1,
+        date: 'Nov 12, 2026',
+        verified: true,
+        comment: 'JQL and Advanced Roadmaps keep our 300-person org aligned, though developers complain about click latency.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Jira still free for startups?',
+        answer: 'Yes, Jira Cloud is free for teams up to 10 users.',
+      },
+    ],
+    primaryCompetitorSlug: 'linear',
+    schemaCategory: 'BusinessApplication',
+  },
+  {
+    slug: 'supabase',
+    name: 'Supabase',
+    subCategory: 'Web Hosting',
+    category: 'hosting',
+    categoryLabel: 'Web Hosting & Cloud',
+    tagline: 'Supabase Review: Open-source Postgres platform built for speed',
+    summary:
+      'Managed Postgres, Auth, Storage, and Edge Functions with full SQL portability and open-source roots.',
+    editorialVerdict:
+      'Supabase gives web developers a complete backend-as-a-service anchored on standard PostgreSQL—avoiding proprietary vendor lock-in while shipping auth and realtime out of the box.',
+    editorialScore: 9.2,
+    userRating: 4.9,
+    userReviewCount: 1180,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: true,
+    platforms: 'Cloud, Docker Self-Host, CLI',
+    bestFor: 'Full-stack Postgres web apps',
+    websiteUrl: 'https://supabase.com',
+    websiteDomain: 'supabase.com',
+    updatedAt: 'Nov 27, 2026',
+    updatedIso: '2026-11-27',
+    badge: 'Top Open Source Pick',
+    readTime: '11 min read',
+    author: {
+      name: 'David Morales',
+      role: 'Principal Infrastructure Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '60-day production load test',
+    },
+    heroImageUrl: CLOUDFLARE_HERO,
+    heroImageAlt: 'Supabase PostgreSQL studio and RLS policy editor',
+    pros: [
+      '100% open-source core built on standard PostgreSQL + pgvector',
+      'Row Level Security (RLS), Auth, and Storage unified',
+      'Database branching for clean PR preview workflows',
+    ],
+    cons: [
+      'Free tier projects pause after 7 days of inactivity',
+      'RLS policy debugging can be tricky for SQL beginners',
+    ],
+    benchmarks: [
+      { criterion: 'Postgres Query Latency', measuredResult: '4.2 ms indexed read', score: 9.4 },
+      { criterion: 'Open Source Portability', measuredResult: 'Apache 2.0 / Self-hostable', score: 9.8 },
+      { criterion: 'Auth & Realtime DX', measuredResult: 'Built-in JWT + CDC', score: 9.1 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: '2 active projects, 500MB DB, 50k MAU' },
+      { name: 'Pro', price: '$25 / mo', notes: '8GB DB, 100k MAU, no pausing, daily backups' },
+      { name: 'Team', price: '$599 / mo', notes: 'SOC2, HIPAA, priority support' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Zero lock-in Postgres with modern BaaS ergonomics',
+        body: 'Unlike proprietary NoSQL BaaS platforms, every table, index, and auth record lives in your own Postgres instance—so graduating to bare-metal or RDS never requires rewriting your data model.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'sb-1',
+        author: 'Nadia Kowalski',
+        role: 'Full-Stack Developer',
+        rating: 4.9,
+        date: 'Nov 19, 2026',
+        verified: true,
+        comment: 'pgvector + Auth + Storage saved us three months of backend boilerplate.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I self-host Supabase?',
+        answer: 'Yes, Supabase provides official Docker Compose and Kubernetes setups so you can self-host the entire stack.',
+      },
+    ],
+    primaryCompetitorSlug: 'cloudflare-pages',
+    schemaCategory: 'DeveloperApplication',
+  },
+  {
+    slug: 'cursor',
+    name: 'Cursor',
+    subCategory: 'AI & Search',
+    category: 'ai',
+    categoryLabel: 'AI & Search',
+    tagline: 'Cursor Review: The AI-native code editor setting the pace',
+    summary:
+      'Multi-file Composer edits and codebase-wide context make it the fastest AI coding environment tested.',
+    editorialVerdict:
+      'Cursor’s Tab prediction and multi-file agentic workflows deliver measurable productivity gains for TypeScript, Python, and Go teams without forcing developers to leave VS Code keybindings.',
+    editorialScore: 9.2,
+    userRating: 4.9,
+    userReviewCount: 1650,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'macOS, Windows, Linux',
+    bestFor: 'Software engineers & indie builders',
+    websiteUrl: 'https://cursor.com',
+    websiteDomain: 'cursor.com',
+    updatedAt: 'Dec 1, 2026',
+    updatedIso: '2026-12-01',
+    badge: 'Best AI Code Editor',
+    readTime: '10 min read',
+    author: {
+      name: 'Priya Nair',
+      role: 'AI Systems Analyst',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '30-day multi-repo benchmark',
+    },
+    heroImageUrl: PERPLEXITY_HERO,
+    heroImageAlt: 'Cursor AI code editor showing multi-file diff review',
+    pros: [
+      'Predictive next-edit Tab autocomplete saves keystrokes',
+      'Multi-file edits with clean inline diff review',
+      'Full compatibility with VS Code extensions and settings',
+    ],
+    cons: [
+      'Usage-based fast requests on heavy agentic tasks add up',
+      'Requires Privacy Mode toggle for strict enterprise compliance',
+    ],
+    benchmarks: [
+      { criterion: 'Autocomplete Speed', measuredResult: '210 ms median Tab suggestion', score: 9.5 },
+      { criterion: 'Multi-file Refactor Accuracy', measuredResult: '88% pass rate on 50 tasks', score: 9.1 },
+      { criterion: 'IDE Compatibility', measuredResult: '100% VS Code extension parity', score: 9.4 },
+    ],
+    pricingTiers: [
+      { name: 'Hobby', price: '$0 / mo', notes: 'Limited Tab completions and Pro trial' },
+      { name: 'Pro', price: '$20 / mo', notes: 'Unlimited Tab, high fast-request allowance' },
+      { name: 'Business', price: '$40 / user / mo', notes: 'Enforced Privacy Mode, org billing, SAML' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Repo-wide indexing that respects architecture',
+        body: 'In our 50-task refactoring benchmark across a 120k-LOC Next.js monorepo, Cursor’s codebase indexing located cross-module dependencies reliably and produced passing TypeScript builds in 88% of runs.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'cu-1',
+        author: 'Tomás Herrera',
+        role: 'Senior Frontend Engineer',
+        rating: 5.0,
+        date: 'Nov 29, 2026',
+        verified: true,
+        comment: 'Cursor Tab alone justifies the $20/mo subscription. Hard to go back to standard editors.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does Cursor support Privacy Mode?',
+        answer: 'Yes. Enabling Privacy Mode ensures none of your code is stored or used for model training.',
+      },
+    ],
+    primaryCompetitorSlug: 'perplexity-pro',
+    schemaCategory: 'DeveloperApplication',
+  },
+  {
+    slug: 'webflow',
+    name: 'Webflow',
+    subCategory: 'Website Builders',
+    category: 'design',
+    categoryLabel: 'Website Builders & Design',
+    tagline: 'Webflow Review: Enterprise CMS control with CSS-level precision',
+    summary:
+      'Deep CSS grid/flexbox visual control and mature CMS workflows, with a steeper learning curve than Framer.',
+    editorialVerdict:
+      'Webflow remains the powerhouse for content-heavy marketing sites and agencies that want visual CSS control, localization, and structured CMS governance.',
+    editorialScore: 8.6,
+    userRating: 4.5,
+    userReviewCount: 1890,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web',
+    bestFor: 'Content-heavy marketing & agencies',
+    websiteUrl: 'https://webflow.com',
+    websiteDomain: 'webflow.com',
+    updatedAt: 'Nov 19, 2026',
+    updatedIso: '2026-11-19',
+    readTime: '10 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '21-day agency CMS audit',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Webflow designer interface and CMS collections panel',
+    pros: [
+      'Clean semantic HTML/CSS export on Workspace plans',
+      'Mature CMS supporting up to 10,000+ structured items',
+      'Strong enterprise localization and page branching',
+    ],
+    cons: [
+      'Steeper learning curve for non-CSS designers',
+      'Bandwidth and localization add-ons raise monthly cost',
+    ],
+    benchmarks: [
+      { criterion: 'CSS & Layout Precision', measuredResult: 'Full box-model + Grid control', score: 9.4 },
+      { criterion: 'CMS Scalability', measuredResult: '10,000+ items on Business', score: 9.1 },
+      { criterion: 'Core Web Vitals (LCP)', measuredResult: '1.5 s median mobile LCP', score: 8.4 },
+    ],
+    pricingTiers: [
+      { name: 'Starter', price: '$0 / mo', notes: '2 pages on webflow.io staging domain' },
+      { name: 'Basic', price: '$14 / mo', notes: 'Custom domain, 150 static pages, no CMS' },
+      { name: 'CMS', price: '$23 / mo', notes: '2,000 CMS items, 200GB bandwidth' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Webflow vs Framer for SEO & CMS teams',
+        body: 'While Framer wins on rapid visual prototyping and mobile LCP speed, Webflow offers deeper structured CMS relationships, role-based content editing, and HTML code export.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'wf-1',
+        author: 'Jonah Sterling',
+        role: 'Growth Marketing Director',
+        rating: 4.5,
+        date: 'Nov 11, 2026',
+        verified: true,
+        comment: 'Our SEO team publishes 40+ programmatic landing pages a month using Webflow CMS without touching engineering.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can you export code from Webflow?',
+        answer: 'Yes, paid Workspace plans allow exporting clean static HTML, CSS, JS, and assets (excluding CMS/forms).',
+      },
+    ],
+    primaryCompetitorSlug: 'framer-sites',
+    schemaCategory: 'DesignApplication',
+  },
+  {
+    slug: 'posthog',
+    name: 'PostHog',
+    subCategory: 'Analytics & Telemetry',
+    category: 'saas',
+    categoryLabel: 'SaaS & Productivity',
+    tagline: 'PostHog Review: Open-source product analytics, replay & flags in one',
+    summary:
+      'Combines product analytics, session replay, feature flags, and A/B tests with a massive free tier.',
+    editorialVerdict:
+      'PostHog replaces four separate SaaS subscriptions with a single ClickHouse-powered open-source platform and transparent usage-based pricing.',
+    editorialScore: 9.1,
+    userRating: 4.8,
+    userReviewCount: 720,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: true,
+    platforms: 'Web, Cloud EU/US, Self-Host',
+    bestFor: 'Product engineers & growth teams',
+    websiteUrl: 'https://posthog.com',
+    websiteDomain: 'posthog.com',
+    updatedAt: 'Nov 28, 2026',
+    updatedIso: '2026-11-28',
+    badge: 'Best All-in-One Analytics',
+    readTime: '9 min read',
+    author: {
+      name: 'David Morales',
+      role: 'Principal Infrastructure Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '45-day telemetry audit',
+    },
+    heroImageUrl: CLOUDFLARE_HERO,
+    heroImageAlt: 'PostHog product analytics funnel and session replay dashboard',
+    pros: [
+      '1M free analytics events + 5,000 session replays every month',
+      'Open-source MIT core with EU & US cloud hosting',
+      'Unified SQL access via HogQL across events and flags',
+    ],
+    cons: [
+      'Dense UI has a steeper onboarding curve than Plausible',
+      'Self-hosting ClickHouse at scale requires dedicated ops',
+    ],
+    benchmarks: [
+      { criterion: 'Query Speed (10M events)', measuredResult: '320 ms median HogQL query', score: 9.2 },
+      { criterion: 'Free Tier Generosity', measuredResult: '1M events + 5k replays/mo', score: 9.8 },
+      { criterion: 'SDK Bundle Footprint', measuredResult: '38 KB gzipped JS SDK', score: 8.7 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: '1M events, 5k replays, 1M flag requests/mo' },
+      { name: 'Pay-as-you-go', price: 'From $0 / mo', notes: 'Transparent metered tiers after free quota' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Consolidating Amplitude, LaunchDarkly, and Hotjar',
+        body: 'By storing analytics events, session recordings, and experiment exposures in the same ClickHouse cluster, PostHog eliminates data sync lag between feature rollouts and conversion funnels.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'ph-1',
+        author: 'Owen Vance',
+        role: 'Product Engineer',
+        rating: 4.9,
+        date: 'Nov 20, 2026',
+        verified: true,
+        comment: 'Replaced Mixpanel and LaunchDarkly in an afternoon and cut our analytics spend by 70%.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is PostHog GDPR compliant?',
+        answer: 'Yes, PostHog offers dedicated EU cloud hosting in Frankfurt and cookieless tracking modes.',
+      },
+    ],
+    primaryCompetitorSlug: 'linear',
+    schemaCategory: 'DeveloperApplication',
+  },
+];
+
+export const TEARDOWN_SPOTLIGHTS: TeardownSpotlight[] = [
+  {
+    slug: 'cloudflare-vs-vercel',
+    badge: 'Hosting Benchmark',
+    score: '9.3',
+    title: 'Cloudflare Pages vs Vercel in 2026',
+    summary: 'We measured cold starts, bandwidth overages, and global TTFB across 18 edge regions.',
+    readTime: '12 min read',
+    ctaLabel: 'Read comparison',
+    href: '/compare?tools=cloudflare-pages,vercel',
+    imageUrl: CLOUDFLARE_HERO,
+    imageAlt: 'Global edge network diagram',
+  },
+  {
+    slug: 'perplexity-pro-citation-test',
+    badge: 'AI Search Audit',
+    score: '9.1',
+    title: 'Perplexity Pro: Citation accuracy test',
+    summary: 'Testing 200 technical queries for hallucination rates, primary source links, and speed.',
+    readTime: '9 min read',
+    ctaLabel: 'Read review',
+    href: '/reviews/perplexity-pro',
+    imageUrl: PERPLEXITY_HERO,
+    imageAlt: 'Tablet showing AI search citations',
+  },
+  {
+    slug: 'methodology-v4',
+    badge: 'Methodology',
+    score: 'v4.2',
+    title: 'How Verdicta scores websites & tools',
+    summary: 'Every score blends 60% lab benchmarks with 40% verified user longevity ratings.',
+    readTime: 'Open rubric',
+    ctaLabel: 'Read methodology',
+    href: '/methodology',
+    isMethodologyCard: true,
+  },
+];
+
+export function getReviewBySlug(slug: string): ProductReview | undefined {
+  return PRODUCT_REVIEWS.find((r) => r.slug === slug);
+}
+
+export function getReviewsByCategory(category: CategorySlug | 'all'): ProductReview[] {
+  if (category === 'all') return PRODUCT_REVIEWS;
+  return PRODUCT_REVIEWS.filter((r) => r.category === category);
+}
+
+export function getCategoryMeta(slug: string): CategoryMeta | undefined {
+  return CATEGORIES.find((c) => c.slug === slug);
+}
+
+export function searchReviews(query: string): ProductReview[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return PRODUCT_REVIEWS;
+  return PRODUCT_REVIEWS.filter(
+    (r) =>
+      r.name.toLowerCase().includes(q) ||
+      r.subCategory.toLowerCase().includes(q) ||
+      r.categoryLabel.toLowerCase().includes(q) ||
+      r.summary.toLowerCase().includes(q) ||
+      r.bestFor.toLowerCase().includes(q) ||
+      r.pros.some((p) => p.toLowerCase().includes(q))
+  );
+}
