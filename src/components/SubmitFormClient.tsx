@@ -169,7 +169,7 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <div className="flex flex-col gap-1">
                 <label htmlFor="sub-product" className="font-label text-label-md text-light-on-surface">
-                  Product / Website
+                  Profile
                 </label>
                 <select
                   id="sub-product"
@@ -253,7 +253,7 @@ export function SubmitFormClient({ initialMode, products }: SubmitFormClientProp
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <div className="flex flex-col gap-1">
                 <label htmlFor="prod-name" className="font-label text-label-md text-light-on-surface">
-                  Product / Website Name
+                  Profile Name
                 </label>
                 <input
                   id="prod-name"

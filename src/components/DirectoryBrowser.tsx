@@ -379,7 +379,7 @@ export function DirectoryBrowser({
                     <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
                       <tr>
                         <th scope="col" className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          <span className="font-label text-label-md">Product / Website</span>
+                          <span className="font-label text-label-md">Profile</span>
                         </th>
                         <th scope="col" className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           <span className="font-label text-label-md">Category</span>
