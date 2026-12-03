@@ -8,17 +8,6 @@ import { CompareClient } from '@/components/CompareClient';
 
 export const dynamic = 'force-dynamic';
 
-export const TOP_COMPARISON_PAIRS = [
-  'linear-vs-jira',
-  'cloudflare-pages-vs-vercel',
-  'framer-sites-vs-webflow',
-  'perplexity-pro-vs-claude',
-  'cursor-vs-claude',
-  'supabase-vs-vercel',
-  'raycast-vs-linear',
-  'ghost-vs-webflow',
-];
-
 function parsePair(pair: string): [string, string] | null {
   const parts = pair.split('-vs-');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;

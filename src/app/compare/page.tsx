@@ -4,7 +4,7 @@ import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildComparisonJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { CompareClient } from '@/components/CompareClient';
-import { TOP_COMPARISON_PAIRS } from '@/app/compare/[pair]/page';
+import { TOP_COMPARISON_PAIRS } from '@/data/reviews';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { CATEGORIES, SITE_URL } from '@/data/reviews';
+import { CATEGORIES, SITE_URL, TOP_COMPARISON_PAIRS } from '@/data/reviews';
 import { getAllReviewsFromD1 } from '@/lib/d1';
-import { TOP_COMPARISON_PAIRS } from '@/app/compare/[pair]/page';
 
 export const dynamic = 'force-dynamic';
 

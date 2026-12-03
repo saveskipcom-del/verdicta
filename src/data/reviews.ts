@@ -91,6 +91,17 @@ export interface TeardownSpotlight {
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://verdicta.org').replace(/\/+$/, '');
 
+export const TOP_COMPARISON_PAIRS = [
+  'linear-vs-jira',
+  'cloudflare-pages-vs-vercel',
+  'framer-sites-vs-webflow',
+  'perplexity-pro-vs-claude',
+  'cursor-vs-claude',
+  'supabase-vs-vercel',
+  'raycast-vs-linear',
+  'ghost-vs-webflow',
+];
+
 export const CATEGORIES: CategoryMeta[] = [
   {
     slug: 'saas',

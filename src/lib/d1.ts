@@ -80,12 +80,58 @@ export interface AuditLogRow {
   created_at: string;
 }
 
+export interface SubscriberRow {
+  id: string;
+  email: string;
+  focus_category: string;
+  created_at: string;
+}
+
+export interface RateLimitRow {
+  key: string;
+  count: number;
+  reset_at: number;
+}
+
 export interface PlatformStats {
   productsCount: number;
   userReviewsCount: number;
   submissionsCount: number;
   subscribersCount: number;
   helpfulVotesCount: number;
+  rateLimitsCount: number;
+}
+
+export interface AdminProductInput {
+  slug: string;
+  name: string;
+  subCategory: string;
+  category: CategorySlug;
+  categoryLabel: string;
+  tagline: string;
+  summary: string;
+  editorialVerdict: string;
+  editorialScore: number;
+  startingPrice: string;
+  startingPriceNumeric: number;
+  hasFreeTier: boolean;
+  isOpenSource: boolean;
+  platforms: string;
+  bestFor: string;
+  websiteUrl: string;
+  badge?: string;
+  featured: boolean;
+  readTime: string;
+  heroImageUrl: string;
+  heroImageAlt: string;
+  pros: string[];
+  cons: string[];
+  benchmarks: BenchmarkMetric[];
+  pricingTiers: { name: string; price: string; notes: string }[];
+  longFormSections: { heading: string; body: string }[];
+  faqs: ReviewFAQ[];
+  primaryCompetitorSlug: string;
+  schemaCategory: string;
 }
 
 export async function getD1Database(): Promise<D1Database | null> {
@@ -422,16 +468,18 @@ export async function getPlatformStatsFromD1(): Promise<PlatformStats> {
       submissionsCount: 0,
       subscribersCount: 0,
       helpfulVotesCount: 0,
+      rateLimitsCount: 0,
     };
   }
 
   try {
-    const [p, ur, sub, subs, votes] = await db.batch([
+    const [p, ur, sub, subs, votes, rl] = await db.batch([
       db.prepare('SELECT COUNT(*) as c FROM products'),
       db.prepare('SELECT COUNT(*) as c FROM user_reviews'),
       db.prepare('SELECT COUNT(*) as c FROM product_submissions'),
       db.prepare('SELECT COUNT(*) as c FROM subscribers'),
       db.prepare('SELECT COUNT(*) as c FROM review_votes'),
+      db.prepare('SELECT COUNT(*) as c FROM rate_limits'),
     ]);
     return {
       productsCount: Number((p.results?.[0] as { c: number } | undefined)?.c ?? 0),
@@ -439,6 +487,7 @@ export async function getPlatformStatsFromD1(): Promise<PlatformStats> {
       submissionsCount: Number((sub.results?.[0] as { c: number } | undefined)?.c ?? 0),
       subscribersCount: Number((subs.results?.[0] as { c: number } | undefined)?.c ?? 0),
       helpfulVotesCount: Number((votes.results?.[0] as { c: number } | undefined)?.c ?? 0),
+      rateLimitsCount: Number((rl.results?.[0] as { c: number } | undefined)?.c ?? 0),
     };
   } catch {
     return {
@@ -447,26 +496,43 @@ export async function getPlatformStatsFromD1(): Promise<PlatformStats> {
       submissionsCount: 0,
       subscribersCount: 0,
       helpfulVotesCount: 0,
+      rateLimitsCount: 0,
     };
   }
 }
 
 export async function getAdminDashboardDataFromD1(): Promise<{
   stats: PlatformStats;
+  products: ProductReview[];
   recentReviews: (UserReview & { productSlug: string })[];
   submissions: SubmissionRow[];
+  subscribers: SubscriberRow[];
+  rateLimits: RateLimitRow[];
   auditLogs: AuditLogRow[];
 }> {
-  const stats = await getPlatformStatsFromD1();
+  const [stats, products] = await Promise.all([
+    getPlatformStatsFromD1(),
+    getAllReviewsFromD1(),
+  ]);
   const db = await getD1Database();
   if (!db) {
-    return { stats, recentReviews: [], submissions: [], auditLogs: [] };
+    return {
+      stats,
+      products,
+      recentReviews: [],
+      submissions: [],
+      subscribers: [],
+      rateLimits: [],
+      auditLogs: [],
+    };
   }
 
-  const [revRes, subRes, audRes] = await db.batch([
-    db.prepare('SELECT * FROM user_reviews ORDER BY created_at DESC LIMIT 30'),
-    db.prepare('SELECT * FROM product_submissions ORDER BY created_at DESC LIMIT 30'),
-    db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30'),
+  const [revRes, subRes, subsRes, rlRes, audRes] = await db.batch([
+    db.prepare('SELECT * FROM user_reviews ORDER BY created_at DESC LIMIT 100'),
+    db.prepare('SELECT * FROM product_submissions ORDER BY created_at DESC LIMIT 100'),
+    db.prepare('SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 200'),
+    db.prepare('SELECT * FROM rate_limits ORDER BY reset_at DESC LIMIT 50'),
+    db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60'),
   ]);
 
   const recentReviews = ((revRes.results || []) as unknown as UserReviewRow[]).map((r) => ({
@@ -476,8 +542,209 @@ export async function getAdminDashboardDataFromD1(): Promise<{
 
   return {
     stats,
+    products,
     recentReviews,
     submissions: (subRes.results || []) as unknown as SubmissionRow[],
+    subscribers: (subsRes.results || []) as unknown as SubscriberRow[],
+    rateLimits: (rlRes.results || []) as unknown as RateLimitRow[],
     auditLogs: (audRes.results || []) as unknown as AuditLogRow[],
   };
+}
+
+export async function upsertProductInD1(
+  input: AdminProductInput,
+  mode: 'create' | 'update'
+): Promise<ProductReview> {
+  const db = await getD1Database();
+  if (!db) {
+    throw new Error('Cloudflare D1 binding unavailable');
+  }
+
+  const now = new Date();
+  const updatedAt = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(now);
+  const updatedIso = now.toISOString().slice(0, 10);
+
+  let websiteDomain = input.websiteUrl;
+  try {
+    websiteDomain = new URL(input.websiteUrl).hostname.replace(/^www\./, '');
+  } catch {
+    // fallback to raw
+  }
+
+  const defaultAuthor = {
+    name: 'Elena Vance',
+    role: 'Senior Editorial Analyst',
+    avatarUrl:
+      'https://lh3.googleusercontent.com/aida/ALJJyrDPHFfItXCj8X7nBcw4G21TaALPkX-62n_woG5zarckFEfgMB7BSPOBQRKwjGEI5YNtjHk-J7Nc2Y4_4aVrjd89ji7nk3p26y9wPtXhppQNm2zX3TK46OXljGfw3DLFSU-PGASXNW4FAXnlektHJinMn13I8ic1KA0DlFd0e7RZXA6QtMy5C02Vvt3H7AHvHfPwjv5d1Kc9nhXbpIn0NMmuqV4qtPZQRmMmgM0nA3aoY_YRrUcSmfQn1v-3-1v5',
+    testDuration: '30-day lab verification',
+  };
+
+  if (mode === 'create') {
+    const existing = await db
+      .prepare('SELECT slug FROM products WHERE slug = ? LIMIT 1')
+      .bind(input.slug)
+      .first<{ slug: string }>();
+    if (existing) {
+      throw new Error(`Product slug "${input.slug}" already exists.`);
+    }
+
+    await db
+      .prepare(
+        `INSERT INTO products (
+          slug, name, sub_category, category, category_label, tagline, summary, editorial_verdict,
+          editorial_score, user_rating, user_review_count, starting_price, starting_price_numeric,
+          has_free_tier, is_open_source, platforms, best_for, website_url, website_domain,
+          updated_at, updated_iso, badge, featured, read_time, author_json,
+          hero_image_url, hero_image_alt, pros_json, cons_json, benchmarks_json,
+          pricing_tiers_json, long_form_sections_json, faqs_json, primary_competitor_slug, schema_category
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        input.slug,
+        input.name,
+        input.subCategory,
+        input.category,
+        input.categoryLabel,
+        input.tagline,
+        input.summary,
+        input.editorialVerdict,
+        input.editorialScore,
+        5.0,
+        0,
+        input.startingPrice,
+        input.startingPriceNumeric,
+        input.hasFreeTier ? 1 : 0,
+        input.isOpenSource ? 1 : 0,
+        input.platforms,
+        input.bestFor,
+        input.websiteUrl,
+        websiteDomain,
+        updatedAt,
+        updatedIso,
+        input.badge || null,
+        input.featured ? 1 : 0,
+        input.readTime,
+        JSON.stringify(defaultAuthor),
+        input.heroImageUrl,
+        input.heroImageAlt,
+        JSON.stringify(input.pros),
+        JSON.stringify(input.cons),
+        JSON.stringify(input.benchmarks),
+        JSON.stringify(input.pricingTiers),
+        JSON.stringify(input.longFormSections),
+        JSON.stringify(input.faqs),
+        input.primaryCompetitorSlug,
+        input.schemaCategory
+      )
+      .run();
+  } else {
+    await db
+      .prepare(
+        `UPDATE products SET
+          name = ?, sub_category = ?, category = ?, category_label = ?, tagline = ?, summary = ?,
+          editorial_verdict = ?, editorial_score = ?, starting_price = ?, starting_price_numeric = ?,
+          has_free_tier = ?, is_open_source = ?, platforms = ?, best_for = ?, website_url = ?,
+          website_domain = ?, updated_at = ?, updated_iso = ?, badge = ?, featured = ?, read_time = ?,
+          hero_image_url = ?, hero_image_alt = ?, pros_json = ?, cons_json = ?, benchmarks_json = ?,
+          pricing_tiers_json = ?, long_form_sections_json = ?, faqs_json = ?,
+          primary_competitor_slug = ?, schema_category = ?
+        WHERE slug = ?`
+      )
+      .bind(
+        input.name,
+        input.subCategory,
+        input.category,
+        input.categoryLabel,
+        input.tagline,
+        input.summary,
+        input.editorialVerdict,
+        input.editorialScore,
+        input.startingPrice,
+        input.startingPriceNumeric,
+        input.hasFreeTier ? 1 : 0,
+        input.isOpenSource ? 1 : 0,
+        input.platforms,
+        input.bestFor,
+        input.websiteUrl,
+        websiteDomain,
+        updatedAt,
+        updatedIso,
+        input.badge || null,
+        input.featured ? 1 : 0,
+        input.readTime,
+        input.heroImageUrl,
+        input.heroImageAlt,
+        JSON.stringify(input.pros),
+        JSON.stringify(input.cons),
+        JSON.stringify(input.benchmarks),
+        JSON.stringify(input.pricingTiers),
+        JSON.stringify(input.longFormSections),
+        JSON.stringify(input.faqs),
+        input.primaryCompetitorSlug,
+        input.schemaCategory,
+        input.slug
+      )
+      .run();
+  }
+
+  const saved = await getReviewBySlugFromD1(input.slug);
+  if (!saved) {
+    throw new Error('Failed to load saved product');
+  }
+  return saved;
+}
+
+export async function deleteProductInD1(slug: string): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db.batch([
+    db.prepare('DELETE FROM user_reviews WHERE product_slug = ?').bind(slug),
+    db.prepare('DELETE FROM products WHERE slug = ?').bind(slug),
+  ]);
+}
+
+export async function toggleProductFeaturedInD1(slug: string, featured: boolean): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db
+    .prepare('UPDATE products SET featured = ? WHERE slug = ?')
+    .bind(featured ? 1 : 0, slug)
+    .run();
+}
+
+export async function deleteUserReviewAndRecalcInD1(reviewId: string): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const row = await db
+    .prepare('SELECT id, product_slug, rating FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(reviewId)
+    .first<{ id: string; product_slug: string; rating: number }>();
+
+  if (!row) return;
+
+  const product = await db
+    .prepare('SELECT user_rating, user_review_count FROM products WHERE slug = ? LIMIT 1')
+    .bind(row.product_slug)
+    .first<{ user_rating: number; user_review_count: number }>();
+
+  const oldCount = Number(product?.user_review_count ?? 1);
+  const oldAvg = Number(product?.user_rating ?? row.rating);
+  const newCount = Math.max(0, oldCount - 1);
+  const newAvg =
+    newCount === 0
+      ? 5.0
+      : Number(Math.max(1, Math.min(5, (oldAvg * oldCount - row.rating) / newCount)).toFixed(2));
+
+  await db.batch([
+    db.prepare('DELETE FROM review_votes WHERE review_id = ?').bind(reviewId),
+    db.prepare('DELETE FROM user_reviews WHERE id = ?').bind(reviewId),
+    db
+      .prepare('UPDATE products SET user_review_count = ?, user_rating = ? WHERE slug = ?')
+      .bind(newCount, newAvg, row.product_slug),
+  ]);
 }

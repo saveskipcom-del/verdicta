@@ -1,16 +1,31 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import type { AuditLogRow, PlatformStats, SubmissionRow } from '@/lib/d1';
-import type { UserReview } from '@/data/reviews';
+import type {
+  AuditLogRow,
+  PlatformStats,
+  RateLimitRow,
+  SubmissionRow,
+  SubscriberRow,
+} from '@/lib/d1';
+import { CATEGORIES, type CategorySlug, type ProductReview, type UserReview } from '@/data/reviews';
+import {
+  AdminProductModal,
+  type ProductModalInitialValues,
+} from '@/components/AdminProductModal';
 
 interface AdminData {
   stats: PlatformStats;
+  products: ProductReview[];
   recentReviews: (UserReview & { productSlug: string })[];
   submissions: SubmissionRow[];
+  subscribers: SubscriberRow[];
+  rateLimits: RateLimitRow[];
   auditLogs: AuditLogRow[];
 }
+
+type AdminTab = 'overview' | 'products' | 'reviews' | 'submissions' | 'subscribers' | 'security';
 
 export function AdminConsoleClient() {
   const [loading, setLoading] = useState(true);
@@ -19,7 +34,25 @@ export function AdminConsoleClient() {
   const [secretInput, setSecretInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
-  const [activeSection, setActiveSection] = useState<'reviews' | 'submissions' | 'audit'>('reviews');
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Filters
+  const [productQuery, setProductQuery] = useState('');
+  const [productCatFilter, setProductCatFilter] = useState<string>('all');
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'published' | 'hidden'>('all');
+  const [reviewQuery, setReviewQuery] = useState('');
+  const [subFilter, setSubFilter] = useState<string>('all');
+  const [subscriberQuery, setSubscriberQuery] = useState('');
+  const [auditQuery, setAuditQuery] = useState('');
+
+  // Product modal
+  const [productModal, setProductModal] = useState<ProductModalInitialValues | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const loadAdminData = useCallback(async () => {
     const res = await fetch('/api/admin/data');
@@ -72,16 +105,120 @@ export function AdminConsoleClient() {
     setData(null);
   }
 
-  async function moderate(type: 'review' | 'submission', id: string, status: string) {
+  async function moderate(
+    type: 'review' | 'submission' | 'review_verify',
+    id: string,
+    payload: { status?: string; verified?: boolean }
+  ) {
     const res = await fetch('/api/admin/data', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, id, status }),
+      body: JSON.stringify({ type, id, ...payload }),
     });
     if (res.ok) {
+      showToast('Updated in Cloudflare D1.');
       await loadAdminData();
     }
   }
+
+  async function deleteRecord(type: 'review' | 'submission' | 'subscriber' | 'rate_limits', id?: string) {
+    const qs = id ? `?type=${type}&id=${encodeURIComponent(id)}` : `?type=${type}`;
+    const res = await fetch(`/api/admin/data${qs}`, { method: 'DELETE' });
+    if (res.ok) {
+      showToast(type === 'rate_limits' ? 'Rate limits cleared.' : 'Deleted from Cloudflare D1.');
+      await loadAdminData();
+    }
+  }
+
+  async function toggleFeatured(slug: string, currentFeatured: boolean) {
+    const res = await fetch(`/api/admin/products/${slug}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ featured: !currentFeatured }),
+    });
+    if (res.ok) {
+      showToast(`${slug} featured status updated.`);
+      await loadAdminData();
+    }
+  }
+
+  async function deleteProduct(slug: string, name: string) {
+    if (!window.confirm(`Delete "${name}" (${slug}) and all its community reviews from D1?`)) {
+      return;
+    }
+    const res = await fetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
+    if (res.ok) {
+      showToast(`Deleted ${name} from Cloudflare D1.`);
+      await loadAdminData();
+    }
+  }
+
+  function exportSubscribersCsv() {
+    if (!data?.subscribers.length) return;
+    const header = 'id,email,focus_category,created_at\n';
+    const rows = data.subscribers
+      .map((s) => `"${s.id}","${s.email.replace(/"/g, '""')}","${s.focus_category}","${s.created_at}"`)
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `verdicta-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const filteredProducts = useMemo(() => {
+    if (!data) return [];
+    const q = productQuery.trim().toLowerCase();
+    return data.products.filter((p) => {
+      if (productCatFilter !== 'all' && p.category !== productCatFilter) return false;
+      if (q && !`${p.name} ${p.slug} ${p.subCategory}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [data, productQuery, productCatFilter]);
+
+  const filteredReviews = useMemo(() => {
+    if (!data) return [];
+    const q = reviewQuery.trim().toLowerCase();
+    return data.recentReviews.filter((r) => {
+      const st = r.status || 'published';
+      if (reviewFilter !== 'all' && st !== reviewFilter) return false;
+      if (q && !`${r.productSlug} ${r.author} ${r.comment}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [data, reviewFilter, reviewQuery]);
+
+  const filteredSubmissions = useMemo(() => {
+    if (!data) return [];
+    return data.submissions.filter((s) => subFilter === 'all' || s.status === subFilter);
+  }, [data, subFilter]);
+
+  const filteredSubscribers = useMemo(() => {
+    if (!data) return [];
+    const q = subscriberQuery.trim().toLowerCase();
+    return data.subscribers.filter((s) => !q || s.email.toLowerCase().includes(q));
+  }, [data, subscriberQuery]);
+
+  const filteredAudits = useMemo(() => {
+    if (!data) return [];
+    const q = auditQuery.trim().toLowerCase();
+    return data.auditLogs.filter(
+      (a) => !q || `${a.action} ${a.actor} ${a.target_id || ''}`.toLowerCase().includes(q)
+    );
+  }, [data, auditQuery]);
+
+  const categoryBreakdown = useMemo(() => {
+    if (!data) return [];
+    return CATEGORIES.map((cat) => {
+      const items = data.products.filter((p) => p.category === cat.slug);
+      const avg =
+        items.length > 0
+          ? items.reduce((sum, i) => sum + i.editorialScore, 0) / items.length
+          : 0;
+      return { ...cat, count: items.length, avgEditorial: avg };
+    });
+  }, [data]);
 
   if (loading) {
     return (
@@ -98,7 +235,7 @@ export function AdminConsoleClient() {
           Admin secret not configured yet
         </h2>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          To enable the Editorial Moderation Console securely on Cloudflare Workers, set an <code className="font-mono text-mono-sm">ADMIN_SECRET</code> (at least 12 characters) as a Cloudflare Worker secret:
+          Set <code className="font-mono text-mono-sm">ADMIN_SECRET</code> in Cloudflare Worker Variables &amp; Secrets or via CLI:
         </p>
         <pre className="p-gutter-md rounded bg-light-surface-container-low font-mono text-mono-sm overflow-x-auto">
           npx wrangler secret put ADMIN_SECRET
@@ -142,75 +279,303 @@ export function AdminConsoleClient() {
           type="submit"
           className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"
         >
-          Unlock Moderation Console
+          Unlock Control Dashboard
         </button>
       </form>
     );
   }
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            verified_user
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Top Status & Quick Actions Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              verified_user
+            </span>
+            Authenticated · D1 Live (`verdictadb`)
           </span>
-          Authenticated Editorial Session
-        </span>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="px-3.5 py-1.5 rounded border border-light-outline-variant font-label text-label-md hover:border-light-primary"
-        >
-          Sign out
-        </button>
+          {toast && (
+            <span className="px-3 py-1 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">
+              {toast}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => setProductModal({ mode: 'create' })}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              add
+            </span>
+            Add Product
+          </button>
+          <button
+            type="button"
+            onClick={() => loadAdminData()}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md hover:border-light-primary"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              refresh
+            </span>
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-3.5 py-1.5 rounded border border-light-outline-variant font-label text-label-md hover:border-light-tertiary hover:text-light-tertiary"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
 
       {data && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-gutter-md">
+          {/* KPI Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
             {[
-              { label: 'Products', value: data.stats.productsCount },
-              { label: 'User Reviews', value: data.stats.userReviewsCount },
-              { label: 'Submissions', value: data.stats.submissionsCount },
-              { label: 'Subscribers', value: data.stats.subscribersCount },
-              { label: 'Helpful Votes', value: data.stats.helpfulVotesCount },
+              { label: 'Products', value: data.stats.productsCount, tab: 'products' as AdminTab },
+              { label: 'User Reviews', value: data.stats.userReviewsCount, tab: 'reviews' as AdminTab },
+              { label: 'Submissions', value: data.stats.submissionsCount, tab: 'submissions' as AdminTab },
+              { label: 'Subscribers', value: data.stats.subscribersCount, tab: 'subscribers' as AdminTab },
+              { label: 'Helpful Votes', value: data.stats.helpfulVotesCount, tab: 'reviews' as AdminTab },
+              { label: 'Rate Limit Keys', value: data.stats.rateLimitsCount, tab: 'security' as AdminTab },
             ].map((stat) => (
-              <div
+              <button
                 key={stat.label}
-                className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-1"
+                type="button"
+                onClick={() => setActiveTab(stat.tab)}
+                className="text-left p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary transition-colors flex flex-col gap-1"
               >
-                <span className="font-label text-label-sm text-light-on-surface-variant">{stat.label}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {stat.label}
+                </span>
                 <span className="font-mono text-mono-lg text-light-primary dark:text-dark-primary tabular-nums">
                   {stat.value}
                 </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex gap-gutter-md border-b border-light-outline-variant">
-            {(['reviews', 'submissions', 'audit'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveSection(tab)}
-                className={`pb-2.5 border-b-2 font-label text-label-lg capitalize ${
-                  activeSection === tab
-                    ? 'border-light-primary text-light-primary'
-                    : 'border-transparent text-light-on-surface-variant'
-                }`}
-              >
-                {tab === 'audit' ? 'Security Audit Log' : tab}
               </button>
             ))}
           </div>
 
-          {activeSection === 'reviews' && (
+          {/* Navigation Tabs */}
+          <div className="flex flex-wrap gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto">
+            {(
+              [
+                { id: 'overview', label: 'Overview' },
+                { id: 'products', label: `Products (${data.products.length})` },
+                { id: 'reviews', label: `Reviews (${data.recentReviews.length})` },
+                { id: 'submissions', label: `Submissions (${data.submissions.length})` },
+                { id: 'subscribers', label: `Subscribers (${data.subscribers.length})` },
+                { id: 'security', label: 'Security & Audit' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`pb-2.5 border-b-2 font-label text-label-lg whitespace-nowrap transition-colors ${
+                  activeTab === tab.id
+                    ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
+                    : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 1: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+              <div className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+                <h2 className="font-headline text-headline-sm">Catalog &amp; Score Breakdown by Category</h2>
+                <div className="flex flex-col gap-gutter-md">
+                  {categoryBreakdown.map((c) => (
+                    <div key={c.slug} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-label text-label-md">{c.name}</span>
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                          {c.count} live reviews · Avg {c.avgEditorial.toFixed(1)} / 10
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
+                          style={{ width: `${Math.min(100, Math.round((c.avgEditorial / 10) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+                <h2 className="font-headline text-headline-sm">SEO &amp; System Endpoints</h2>
+                <div className="flex flex-col gap-2">
+                  {[
+                    { label: 'D1 Health Check', href: '/api/health' },
+                    { label: 'Public Products JSON API', href: '/api/products' },
+                    { label: 'XML Sitemap', href: '/sitemap.xml' },
+                    { label: 'RSS 2.0 Feed', href: '/rss.xml' },
+                    { label: 'AI Search Index (llms.txt)', href: '/llms.txt' },
+                  ].map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between px-3 py-2 rounded border border-light-outline-variant hover:border-light-primary transition-colors"
+                    >
+                      <span className="font-label text-label-md">{item.label}</span>
+                      <span className="font-mono text-mono-sm text-light-primary">{item.href}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: PRODUCTS MANAGEMENT */}
+          {activeTab === 'products' && (
             <div className="flex flex-col gap-gutter-md">
-              {data.recentReviews.map((r) => (
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <input
+                    type="search"
+                    value={productQuery}
+                    onChange={(e) => setProductQuery(e.target.value)}
+                    placeholder="Search products..."
+                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                  />
+                  <select
+                    value={productCatFilter}
+                    onChange={(e) => setProductCatFilter(e.target.value)}
+                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                  >
+                    <option value="all">All categories</option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProductModal({ mode: 'create' })}
+                  className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+                >
+                  + New Product Review
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                <table className="w-full min-w-[720px] text-left border-collapse">
+                  <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant">
+                    <tr>
+                      <th className="px-4 py-3 font-label text-label-sm">Product</th>
+                      <th className="px-4 py-3 font-label text-label-sm">Category</th>
+                      <th className="px-4 py-3 font-label text-label-sm">Editorial</th>
+                      <th className="px-4 py-3 font-label text-label-sm">User Rating</th>
+                      <th className="px-4 py-3 font-label text-label-sm">Featured</th>
+                      <th className="px-4 py-3 font-label text-label-sm text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    {filteredProducts.map((p) => (
+                      <tr key={p.slug} className="hover:bg-light-surface-container-low/40">
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col">
+                            <Link href={`/reviews/${p.slug}`} target="_blank" className="font-label text-label-lg text-light-primary hover:underline">
+                              {p.name}
+                            </Link>
+                            <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                              /{p.slug} · {p.startingPrice}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-body text-body-sm">{p.categoryLabel}</td>
+                        <td className="px-4 py-3 font-mono text-mono-md text-light-primary tabular-nums">
+                          {p.editorialScore.toFixed(1)}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-mono-sm text-light-secondary tabular-nums">
+                          {p.userRating.toFixed(1)} ★ ({p.userReviewCount})
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleFeatured(p.slug, Boolean(p.featured))}
+                            className={`px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
+                              p.featured
+                                ? 'bg-light-secondary-container text-light-on-secondary-container border-light-secondary'
+                                : 'border-light-outline-variant text-light-on-surface-variant'
+                            }`}
+                          >
+                            {p.featured ? 'Featured' : 'Standard'}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setProductModal({ mode: 'edit', product: p })}
+                              className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:border-light-primary"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteProduct(p.slug, p.name)}
+                              className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm hover:bg-light-error-container"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: USER REVIEWS MODERATION */}
+          {activeTab === 'reviews' && (
+            <div className="flex flex-col gap-gutter-md">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <input
+                  type="search"
+                  value={reviewQuery}
+                  onChange={(e) => setReviewQuery(e.target.value)}
+                  placeholder="Search reviews or author..."
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                />
+                {(['all', 'published', 'hidden'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setReviewFilter(st)}
+                    className={`px-3 py-1 rounded-full border font-label text-label-sm capitalize ${
+                      reviewFilter === st
+                        ? 'bg-light-primary text-light-on-primary border-light-primary'
+                        : 'border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              {filteredReviews.map((r) => (
                 <div
                   key={r.id}
-                  className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
+                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
                 >
                   <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -221,25 +586,43 @@ export function AdminConsoleClient() {
                       <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-surface-container-low">
                         {r.status || 'published'}
                       </span>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                        Helpful: {r.helpfulCount ?? 0}
+                      </span>
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface">
+                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       <strong>{r.author}</strong> ({r.role}): {r.comment}
                     </p>
+                    <span className="font-mono text-mono-sm text-light-outline">{r.date}</span>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => moderate('review', r.id, 'published')}
-                      className="px-3 py-1 rounded border border-light-secondary text-light-secondary font-label text-label-sm"
+                      onClick={() => moderate('review_verify', r.id, { verified: !r.verified })}
+                      className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                    >
+                      {r.verified ? 'Unverify' : 'Verify'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moderate('review', r.id, { status: 'published' })}
+                      className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary font-label text-label-sm"
                     >
                       Publish
                     </button>
                     <button
                       type="button"
-                      onClick={() => moderate('review', r.id, 'hidden')}
-                      className="px-3 py-1 rounded border border-light-tertiary text-light-tertiary font-label text-label-sm"
+                      onClick={() => moderate('review', r.id, { status: 'hidden' })}
+                      className="px-2.5 py-1 rounded border border-light-tertiary text-light-tertiary font-label text-label-sm"
                     >
                       Hide
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteRecord('review', r.id)}
+                      className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm"
+                    >
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -247,15 +630,35 @@ export function AdminConsoleClient() {
             </div>
           )}
 
-          {activeSection === 'submissions' && (
+          {/* TAB 4: SUBMISSIONS QUEUE */}
+          {activeTab === 'submissions' && (
             <div className="flex flex-col gap-gutter-md">
-              {data.submissions.length === 0 ? (
-                <p className="font-body text-body-sm text-light-on-surface-variant">No product nominations queued yet.</p>
+              <div className="flex flex-wrap gap-2">
+                {['all', 'queued', 'in_review', 'published', 'rejected'].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSubFilter(st)}
+                    className={`px-3 py-1 rounded-full border font-label text-label-sm ${
+                      subFilter === st
+                        ? 'bg-light-primary text-light-on-primary border-light-primary'
+                        : 'border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              {filteredSubmissions.length === 0 ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  No submissions in this status.
+                </p>
               ) : (
-                data.submissions.map((s) => (
+                filteredSubmissions.map((s) => (
                   <div
                     key={s.id}
-                    className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
+                    className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
                   >
                     <div className="flex flex-col gap-1">
                       <span className="font-headline text-headline-sm">{s.product_name}</span>
@@ -265,16 +668,42 @@ export function AdminConsoleClient() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProductModal({
+                            mode: 'create',
+                            prefillSubmission: {
+                              name: s.product_name,
+                              websiteUrl: s.website_url,
+                              category: (CATEGORIES.some((c) => c.slug === s.category)
+                                ? s.category
+                                : 'saas') as CategorySlug,
+                              notes: s.notes || '',
+                            },
+                          })
+                        }
+                        className="px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+                      >
+                        Promote to Product
+                      </button>
                       {(['queued', 'in_review', 'published', 'rejected'] as const).map((st) => (
                         <button
                           key={st}
                           type="button"
-                          onClick={() => moderate('submission', s.id, st)}
+                          onClick={() => moderate('submission', s.id, { status: st })}
                           className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:border-light-primary"
                         >
                           {st}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        onClick={() => deleteRecord('submission', s.id)}
+                        className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 ))
@@ -282,31 +711,141 @@ export function AdminConsoleClient() {
             </div>
           )}
 
-          {activeSection === 'audit' && (
-            <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
-                  <tr>
-                    <th className="px-3 py-2 font-label text-label-sm">Time</th>
-                    <th className="px-3 py-2 font-label text-label-sm">Action</th>
-                    <th className="px-3 py-2 font-label text-label-sm">Actor</th>
-                    <th className="px-3 py-2 font-label text-label-sm">Target</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-light-outline-variant">
-                  {data.auditLogs.map((log) => (
-                    <tr key={log.id}>
-                      <td className="px-3 py-2 font-mono text-mono-sm text-light-on-surface-variant">{log.created_at}</td>
-                      <td className="px-3 py-2 font-mono text-mono-sm text-light-primary">{log.action}</td>
-                      <td className="px-3 py-2 font-body text-body-sm">{log.actor}</td>
-                      <td className="px-3 py-2 font-mono text-mono-sm">{log.target_id || '—'}</td>
+          {/* TAB 5: NEWSLETTER SUBSCRIBERS */}
+          {activeTab === 'subscribers' && (
+            <div className="flex flex-col gap-gutter-md">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <input
+                  type="search"
+                  value={subscriberQuery}
+                  onChange={(e) => setSubscriberQuery(e.target.value)}
+                  placeholder="Search subscriber email..."
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                />
+                <button
+                  type="button"
+                  disabled={!data.subscribers.length}
+                  onClick={exportSubscribersCsv}
+                  className="px-3.5 py-1.5 rounded border border-light-primary text-light-primary font-label text-label-md disabled:opacity-50"
+                >
+                  Export CSV ({data.subscribers.length})
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <tr>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Email</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Focus</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Subscribed At</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant">
+                    {filteredSubscribers.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
+                          No subscribers found.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredSubscribers.map((sub) => (
+                        <tr key={sub.id}>
+                          <td className="px-4 py-2.5 font-mono text-mono-sm">{sub.email}</td>
+                          <td className="px-4 py-2.5 font-body text-body-sm">{sub.focus_category}</td>
+                          <td className="px-4 py-2.5 font-mono text-mono-sm text-light-on-surface-variant">
+                            {sub.created_at}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => deleteRecord('subscriber', sub.id)}
+                              className="px-2.5 py-1 rounded border border-light-error text-light-error font-label text-label-sm"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: SECURITY, RATE LIMITS & AUDIT LOG */}
+          {activeTab === 'security' && (
+            <div className="flex flex-col gap-gutter-lg">
+              <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-wrap items-center justify-between gap-gutter-md">
+                <div>
+                  <h2 className="font-headline text-headline-sm">D1 Rate Limit Buckets ({data.rateLimits.length})</h2>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    IPs are anonymized via SHA-256 before persistence. Clear buckets if testing limits.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteRecord('rate_limits')}
+                  className="px-3.5 py-1.5 rounded border border-light-tertiary text-light-tertiary font-label text-label-md"
+                >
+                  Clear All Rate Limits
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <h2 className="font-headline text-headline-sm">Security &amp; Editorial Audit Log</h2>
+                  <input
+                    type="search"
+                    value={auditQuery}
+                    onChange={(e) => setAuditQuery(e.target.value)}
+                    placeholder="Filter audit actions..."
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                  />
+                </div>
+
+                <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+                      <tr>
+                        <th className="px-3 py-2 font-label text-label-sm">Time</th>
+                        <th className="px-3 py-2 font-label text-label-sm">Action</th>
+                        <th className="px-3 py-2 font-label text-label-sm">Actor</th>
+                        <th className="px-3 py-2 font-label text-label-sm">Target</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-light-outline-variant">
+                      {filteredAudits.map((log) => (
+                        <tr key={log.id}>
+                          <td className="px-3 py-2 font-mono text-mono-sm text-light-on-surface-variant">
+                            {log.created_at}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-mono-sm text-light-primary">{log.action}</td>
+                          <td className="px-3 py-2 font-body text-body-sm">{log.actor}</td>
+                          <td className="px-3 py-2 font-mono text-mono-sm">{log.target_id || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
         </>
+      )}
+
+      {productModal && data && (
+        <AdminProductModal
+          initial={productModal}
+          allSlugs={data.products.map((p) => p.slug)}
+          onClose={() => setProductModal(null)}
+          onSaved={async () => {
+            showToast('Product review saved to Cloudflare D1.');
+            await loadAdminData();
+          }}
+        />
       )}
     </div>
   );

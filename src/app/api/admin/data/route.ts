@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getAdminDashboardDataFromD1, getD1Database } from '@/lib/d1';
+import {
+  deleteUserReviewAndRecalcInD1,
+  getAdminDashboardDataFromD1,
+  getD1Database,
+} from '@/lib/d1';
 import {
   ADMIN_COOKIE_NAME,
   getAdminSecret,
@@ -58,6 +62,21 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ok: true, id, status });
     }
 
+    if (type === 'review_verify' && id) {
+      const verified = Boolean(body.verified);
+      await db
+        .prepare('UPDATE user_reviews SET verified = ? WHERE id = ?')
+        .bind(verified ? 1 : 0, id)
+        .run();
+      await recordAuditLog(db, {
+        action: verified ? 'admin.review_verified' : 'admin.review_unverified',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, id, verified });
+    }
+
     if (
       type === 'submission' &&
       id &&
@@ -85,5 +104,75 @@ export async function PATCH(request: Request) {
       })
     );
     return NextResponse.json({ error: 'Moderation update failed.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
+  const db = await getD1Database();
+  if (!db) {
+    return NextResponse.json({ error: 'Database unavailable.' }, { status: 503 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const type = sanitizeText(searchParams.get('type'), 30);
+    const id = sanitizeText(searchParams.get('id'), 80);
+    const ipHash = await sha256Hex(getClientIp(request));
+
+    if (type === 'review' && id) {
+      await deleteUserReviewAndRecalcInD1(id);
+      await recordAuditLog(db, {
+        action: 'admin.review_delete',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, deleted: id });
+    }
+
+    if (type === 'submission' && id) {
+      await db.prepare('DELETE FROM product_submissions WHERE id = ?').bind(id).run();
+      await recordAuditLog(db, {
+        action: 'admin.submission_delete',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, deleted: id });
+    }
+
+    if (type === 'subscriber' && id) {
+      await db.prepare('DELETE FROM subscribers WHERE id = ?').bind(id).run();
+      await recordAuditLog(db, {
+        action: 'admin.subscriber_delete',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, deleted: id });
+    }
+
+    if (type === 'rate_limits') {
+      await db.prepare('DELETE FROM rate_limits').run();
+      await recordAuditLog(db, {
+        action: 'admin.rate_limits_cleared',
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, cleared: true });
+    }
+
+    return NextResponse.json({ error: 'Invalid delete target.' }, { status: 400 });
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'DELETE /api/admin/data failed',
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return NextResponse.json({ error: 'Delete operation failed.' }, { status: 500 });
   }
 }
