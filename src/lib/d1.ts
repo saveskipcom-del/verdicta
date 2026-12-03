@@ -341,6 +341,9 @@ export async function searchReviewsFromD1(query: string): Promise<ProductReview[
   return all.filter(
     (r) =>
       r.name.toLowerCase().includes(q) ||
+      r.slug.toLowerCase().includes(q) ||
+      r.websiteDomain.toLowerCase().includes(q) ||
+      r.tagline.toLowerCase().includes(q) ||
       r.subCategory.toLowerCase().includes(q) ||
       r.categoryLabel.toLowerCase().includes(q) ||
       r.summary.toLowerCase().includes(q) ||

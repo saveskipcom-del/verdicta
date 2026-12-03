@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { getAllReviewsFromD1 } from '@/lib/d1';
 import { buildEditorialPageJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SubmitFormClient } from '@/components/SubmitFormClient';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Write a Review or Submit a Product',
@@ -16,7 +19,7 @@ export default async function SubmitPage({
 }: {
   searchParams: Promise<{ mode?: string }>;
 }) {
-  const { mode } = await searchParams;
+  const [{ mode }, products] = await Promise.all([searchParams, getAllReviewsFromD1()]);
   const initialMode = mode === 'review' ? 'review' : 'product';
 
   const jsonLd = buildEditorialPageJsonLd({
@@ -49,7 +52,7 @@ export default async function SubmitPage({
           </p>
         </div>
 
-        <SubmitFormClient initialMode={initialMode} />
+        <SubmitFormClient initialMode={initialMode} products={products} />
       </main>
     </>
   );

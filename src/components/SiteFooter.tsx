@@ -8,9 +8,9 @@ export function SiteFooter() {
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
           <div className="flex flex-col gap-gutter-xs max-w-md">
             <div className="flex items-center gap-gutter-sm">
-              <Link href="/" className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <a href="https://verdicta.org/" className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-primary">
                 Verdicta
-              </Link>
+              </a>
               <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm">
                 Rubric v4.2
               </span>

@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getReviewPublicUrl, type ProductReview } from '@/data/reviews';
+import { getProductVisitUrl, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 
 interface CompareClientProps {
   allReviews: ProductReview[];
@@ -26,8 +26,12 @@ export function CompareClient({ allReviews, initialSlugs }: CompareClientProps) 
     [allReviews, selectedSlugs]
   );
 
-  const highestEditorial = Math.max(...selectedProducts.map((p) => p.editorialScore));
-  const highestUser = Math.max(...selectedProducts.map((p) => p.userRating));
+  const highestEditorial = selectedProducts.length
+    ? Math.max(...selectedProducts.map((p) => p.editorialScore))
+    : 0;
+  const highestUser = selectedProducts.length
+    ? Math.max(...selectedProducts.map((p) => p.userRating))
+    : 0;
 
   function updateSlot(index: number, newSlug: string) {
     const updated = [...selectedSlugs];
@@ -280,20 +284,37 @@ export function CompareClient({ allReviews, initialSlugs }: CompareClientProps) 
               ))}
             </tr>
             <tr>
-              <th scope="row" className="px-4 py-3.5 font-label text-label-md text-light-on-surface">
-                Full Review
+              <th scope="row" className="px-4 py-3.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                Full Review &amp; Visit
               </th>
               {selectedProducts.map((p) => (
                 <td key={p.slug} className="px-4 py-3.5">
-                  <Link
-                    href={getReviewPublicUrl(p)}
-                    className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline"
-                  >
-                    Read {p.name} review
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      arrow_forward
-                    </span>
-                  </Link>
+                  <div className="flex flex-col gap-1.5">
+                    <Link
+                      href={getReviewPublicUrl(p)}
+                      className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      Read {p.name} review
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        arrow_forward
+                      </span>
+                    </Link>
+                    <a
+                      href={getProductVisitUrl(p)}
+                      target="_blank"
+                      rel={
+                        p.affiliateUrl
+                          ? 'noopener noreferrer nofollow sponsored'
+                          : 'noopener noreferrer nofollow'
+                      }
+                      className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                    >
+                      Visit {p.websiteDomain}
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        open_in_new
+                      </span>
+                    </a>
+                  </div>
                 </td>
               ))}
             </tr>

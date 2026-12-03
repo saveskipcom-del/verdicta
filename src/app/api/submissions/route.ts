@@ -91,6 +91,8 @@ export async function POST(request: Request) {
 
     const productName = sanitizeText(body.productName, 100);
     const rawUrl = sanitizeText(body.websiteUrl, 512);
+    const normalizedSubmissionUrl =
+      rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
     const category = sanitizeText(body.category, 40).toLowerCase();
     const notes = sanitizeText(body.notes, 1500);
 
@@ -98,7 +100,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Product name must be at least 2 characters.' }, { status: 400 });
     }
 
-    const urlCheck = validateSafeHttpUrl(rawUrl);
+    const urlCheck = validateSafeHttpUrl(normalizedSubmissionUrl);
     if (!urlCheck.ok) {
       return NextResponse.json({ error: urlCheck.error }, { status: 400 });
     }
@@ -134,10 +136,14 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unable to save submission.';
+    if (msg.includes('not found')) {
+      return NextResponse.json({ error: msg }, { status: 404 });
+    }
     console.error(
       JSON.stringify({
         message: 'POST /api/submissions error',
-        error: err instanceof Error ? err.message : String(err),
+        error: msg,
       })
     );
     return NextResponse.json({ error: 'Unable to save submission.' }, { status: 500 });

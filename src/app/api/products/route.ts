@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     if (freeTier && !r.hasFreeTier) return false;
     if (openSource && !r.isOpenSource) return false;
     if (q) {
-      const hay = `${r.name} ${r.subCategory} ${r.categoryLabel} ${r.summary} ${r.bestFor}`.toLowerCase();
+      const hay = `${r.name} ${r.slug} ${r.websiteDomain} ${r.subCategory} ${r.categoryLabel} ${r.summary} ${r.bestFor}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

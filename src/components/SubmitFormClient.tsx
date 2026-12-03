@@ -2,20 +2,22 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl } from '@/data/reviews';
+import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product';
+  products?: ProductReview[];
 }
 
-export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
+export function SubmitFormClient({ initialMode, products }: SubmitFormClientProps) {
+  const catalog = products && products.length > 0 ? products : PRODUCT_REVIEWS;
   const [mode, setMode] = useState<'review' | 'product'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Review state
-  const [productSlug, setProductSlug] = useState(PRODUCT_REVIEWS[0]?.slug || 'linear');
+  const [productSlug, setProductSlug] = useState(catalog[0]?.slug || 'linear');
   const [authorName, setAuthorName] = useState('');
   const [authorRole, setAuthorRole] = useState('');
   const [rating, setRating] = useState('5');
@@ -115,7 +117,7 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
           <span className="font-body text-body-md">{resultMessage}</span>
           {mode === 'review' && (
             <Link
-              href={getReviewPublicUrl(PRODUCT_REVIEWS.find((r) => r.slug === productSlug) || { slug: productSlug })}
+              href={getReviewPublicUrl(catalog.find((r) => r.slug === productSlug) || { slug: productSlug })}
               className="font-label text-label-md text-light-primary hover:underline shrink-0"
             >
               View {productSlug} review
@@ -156,7 +158,7 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
                   onChange={(e) => setProductSlug(e.target.value)}
                   className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
                 >
-                  {PRODUCT_REVIEWS.map((r) => (
+                  {catalog.map((r) => (
                     <option key={r.slug} value={r.slug}>
                       {r.name} ({r.subCategory})
                     </option>

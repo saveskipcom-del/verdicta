@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { SITE_URL } from '@/data/reviews';
 
 interface CompareItem {
   slug: string;
@@ -26,8 +27,13 @@ const STORAGE_KEY = 'verdicta_compare_items_v1';
 
 export function CompareTrayProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CompareItem[]>([]);
+  const [isSubdomain, setIsSubdomain] = useState(false);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      setIsSubdomain(host.endsWith('.verdicta.org') && host !== 'verdicta.org');
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -97,15 +103,27 @@ export function CompareTrayProvider({ children }: { children: React.ReactNode })
             >
               Clear
             </button>
-            <Link
-              href={`/compare?tools=${items.map((i) => i.slug).join(',')}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                compare_arrows
-              </span>
-              Compare now
-            </Link>
+            {isSubdomain ? (
+              <a
+                href={`${SITE_URL}/compare?tools=${items.map((i) => i.slug).join(',')}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  compare_arrows
+                </span>
+                Compare now
+              </a>
+            ) : (
+              <Link
+                href={`/compare?tools=${items.map((i) => i.slug).join(',')}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  compare_arrows
+                </span>
+                Compare now
+              </Link>
+            )}
           </div>
         </div>
       )}
