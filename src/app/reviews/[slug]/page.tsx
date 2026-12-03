@@ -2,11 +2,12 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PRODUCT_REVIEWS } from '@/data/reviews';
-import { getReviewBySlugFromD1 } from '@/lib/d1';
+import { getAllReviewsFromD1, getReviewBySlugFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildReviewJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { EditorialImage } from '@/components/EditorialImage';
 import { ReviewDetailClient } from '@/components/ReviewDetailClient';
+import { AddToCompareButton } from '@/components/AddToCompareButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,10 +53,17 @@ export default async function ReviewDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const review = await getReviewBySlugFromD1(slug);
+  const [review, allReviews] = await Promise.all([
+    getReviewBySlugFromD1(slug),
+    getAllReviewsFromD1(),
+  ]);
   if (!review) notFound();
 
-  const competitor = await getReviewBySlugFromD1(review.primaryCompetitorSlug);
+  const competitor =
+    allReviews.find((r) => r.slug === review.primaryCompetitorSlug) || undefined;
+  const alternatives = allReviews
+    .filter((r) => r.category === review.category && r.slug !== review.slug)
+    .slice(0, 3);
 
   return (
     <>
@@ -330,10 +338,60 @@ export default async function ReviewDetailPage({
                     </span>
                   </Link>
                 )}
+                <AddToCompareButton slug={review.slug} name={review.name} />
               </div>
             </div>
           </aside>
         </div>
+
+        {alternatives.length > 0 && (
+          <section
+            aria-labelledby="alternatives-heading"
+            className="pt-gutter-xl border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="alternatives-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Top {review.categoryLabel} Alternatives
+              </h2>
+              <Link href={`/categories/${review.category}`} className="font-label text-label-md text-light-primary hover:underline">
+                View all {review.categoryLabel}
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              {alternatives.map((alt) => (
+                <div
+                  key={alt.slug}
+                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-gutter-sm"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <Link href={`/reviews/${alt.slug}`} className="font-headline text-headline-sm text-light-primary hover:underline">
+                        {alt.name}
+                      </Link>
+                      <span className="font-mono text-mono-md text-light-secondary tabular-nums">
+                        {alt.editorialScore.toFixed(1)} / 10
+                      </span>
+                    </div>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {alt.summary}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                      {alt.startingPrice}
+                    </span>
+                    <Link
+                      href={`/compare?tools=${review.slug},${alt.slug}`}
+                      className="font-label text-label-sm text-light-primary hover:underline"
+                    >
+                      Compare vs {review.name}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </>
   );

@@ -3,6 +3,7 @@ import { Space_Grotesk, Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { CompareTrayProvider } from '@/components/CompareTray';
 import { SITE_URL } from '@/data/reviews';
 
 const spaceGrotesk = Space_Grotesk({
@@ -38,6 +39,11 @@ export const metadata: Metadata = {
   authors: [{ name: 'Verdicta Editorial Lab' }],
   creator: 'Verdicta',
   publisher: 'Verdicta',
+  alternates: {
+    types: {
+      'application/rss+xml': `${SITE_URL}/rss.xml`,
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
@@ -62,6 +68,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${inter.variable} ${ibmPlexMono.variable}`}
     >
       <head>
@@ -70,10 +77,12 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+      <body className="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+        <CompareTrayProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </CompareTrayProvider>
       </body>
     </html>
   );

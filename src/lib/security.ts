@@ -1,0 +1,241 @@
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+export const ADMIN_COOKIE_NAME = 'verdicta_admin_session';
+
+export function getClientIp(request: Request): string {
+  const cfIp = request.headers.get('cf-connecting-ip');
+  if (cfIp) return cfIp.trim();
+  const xff = request.headers.get('x-forwarded-for');
+  if (xff) return xff.split(',')[0].trim();
+  return '127.0.0.1';
+}
+
+export async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function constantTimeEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const bytesA = new Uint8Array(hashA);
+  const bytesB = new Uint8Array(hashB);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
+export function sanitizeText(value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLength);
+}
+
+export function validateSafeHttpUrl(raw: string): { ok: true; url: string } | { ok: false; error: string } {
+  const cleaned = sanitizeText(raw, 512);
+  let parsed: URL;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    return { ok: false, error: 'Please enter a valid URL including https://.' };
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { ok: false, error: 'Only HTTP/HTTPS URLs are permitted.' };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '[::1]' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+  ) {
+    return { ok: false, error: 'Private or loopback network URLs are not allowed.' };
+  }
+
+  return { ok: true, url: parsed.toString() };
+}
+
+export function isValidEmail(raw: string): boolean {
+  if (!raw || raw.length > 160) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw);
+}
+
+export async function checkD1RateLimit(
+  db: D1Database | null,
+  bucket: string,
+  ipHash: string,
+  limit: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
+  if (!db) {
+    return { allowed: true, remaining: limit, retryAfterSeconds: 0 };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const key = `${bucket}:${ipHash}`;
+
+  try {
+    const existing = await db
+      .prepare('SELECT count, reset_at FROM rate_limits WHERE key = ? LIMIT 1')
+      .bind(key)
+      .first<{ count: number; reset_at: number }>();
+
+    if (!existing || existing.reset_at <= now) {
+      const nextReset = now + windowSeconds;
+      await db
+        .prepare(
+          'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = ?'
+        )
+        .bind(key, nextReset, nextReset)
+        .run();
+      return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
+    }
+
+    if (existing.count >= limit) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(1, existing.reset_at - now),
+      };
+    }
+
+    await db
+      .prepare('UPDATE rate_limits SET count = count + 1 WHERE key = ?')
+      .bind(key)
+      .run();
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - (existing.count + 1)),
+      retryAfterSeconds: 0,
+    };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'Rate limit D1 error',
+        bucket,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return { allowed: true, remaining: 1, retryAfterSeconds: 0 };
+  }
+}
+
+export async function recordAuditLog(
+  db: D1Database | null,
+  params: {
+    action: string;
+    targetId?: string;
+    actor?: string;
+    ipHash?: string;
+    details?: Record<string, unknown>;
+  }
+): Promise<void> {
+  if (!db) return;
+  try {
+    await db
+      .prepare(
+        'INSERT INTO audit_logs (id, action, target_id, actor, ip_hash, details_json) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+      .bind(
+        `aud-${crypto.randomUUID()}`,
+        params.action,
+        params.targetId ?? null,
+        params.actor ?? 'public',
+        params.ipHash ?? null,
+        params.details ? JSON.stringify(params.details) : null
+      )
+      .run();
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'Audit log insert failed',
+        action: params.action,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  }
+}
+
+export async function getAdminSecret(): Promise<string | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const cfEnv = env as unknown as Record<string, unknown>;
+    if (typeof cfEnv?.ADMIN_SECRET === 'string' && cfEnv.ADMIN_SECRET.length >= 12) {
+      return cfEnv.ADMIN_SECRET;
+    }
+  } catch {
+    // Fallback to process.env outside Cloudflare runtime
+  }
+  const envSecret = process.env.ADMIN_SECRET;
+  if (typeof envSecret === 'string' && envSecret.length >= 12) {
+    return envSecret;
+  }
+  return null;
+}
+
+async function importHmacKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify']
+  );
+}
+
+export async function signAdminSession(secret: string): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8; // 8 hours
+  const payload = `admin.${exp}`;
+  const key = await importHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const sigHex = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${payload}.${sigHex}`;
+}
+
+export async function verifyAdminSession(token: string | undefined, secret: string | null): Promise<boolean> {
+  if (!token || !secret) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'admin') return false;
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return false;
+
+  const payload = `${parts[0]}.${parts[1]}`;
+  const key = await importHmacKey(secret);
+  const expectedSig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const expectedHex = Array.from(new Uint8Array(expectedSig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  return constantTimeEqual(parts[2], expectedHex);
+}
+
+export function getCookieFromRequest(request: Request, name: string): string | undefined {
+  const cookieHeader = request.headers.get('cookie');
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(rest.join('='));
+  }
+  return undefined;
+}

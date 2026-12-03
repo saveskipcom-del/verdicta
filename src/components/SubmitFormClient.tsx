@@ -26,6 +26,7 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]?.slug || 'saas');
   const [notes, setNotes] = useState('');
+  const [honeypot, setHoneypot] = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,8 +37,8 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
     try {
       const payload =
         mode === 'review'
-          ? { mode, productSlug, authorName, authorRole, rating: Number(rating), comment }
-          : { mode, productName, websiteUrl, category, notes };
+          ? { mode, productSlug, authorName, authorRole, rating: Number(rating), comment, website_confirm: honeypot }
+          : { mode, productName, websiteUrl, category, notes, website_confirm: honeypot };
 
       const res = await fetch('/api/submissions', {
         method: 'POST',
@@ -133,6 +134,15 @@ export function SubmitFormClient({ initialMode }: SubmitFormClientProps) {
         onSubmit={handleSubmit}
         className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
       >
+        <input
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          className="hidden"
+        />
         {mode === 'review' ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">

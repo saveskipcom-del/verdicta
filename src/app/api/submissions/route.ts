@@ -1,31 +1,78 @@
 import { NextResponse } from 'next/server';
-import { insertProductSubmissionInD1, insertUserReviewInD1 } from '@/lib/d1';
+import {
+  getD1Database,
+  insertProductSubmissionInD1,
+  insertUserReviewInD1,
+} from '@/lib/d1';
+import {
+  checkD1RateLimit,
+  getClientIp,
+  recordAuditLog,
+  sanitizeText,
+  sha256Hex,
+  validateSafeHttpUrl,
+} from '@/lib/security';
+import { CATEGORIES } from '@/data/reviews';
 
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
+
+    // Honeypot anti-bot field: bots automatically fill hidden `website_confirm`
+    if (typeof body?.website_confirm === 'string' && body.website_confirm.trim().length > 0) {
+      return NextResponse.json({ ok: true, message: 'Submission received.' }, { status: 201 });
+    }
+
+    const db = await getD1Database();
+    const ipHash = await sha256Hex(getClientIp(request));
+    const rate = await checkD1RateLimit(db, 'submissions', ipHash, 8, 900);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many submissions. Please wait a few minutes and try again.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const mode = body?.mode === 'product' ? 'product' : 'review';
 
     if (mode === 'review') {
-      const productSlug = String(body.productSlug || '').trim();
-      const authorName = String(body.authorName || '').trim();
-      const authorRole = String(body.authorRole || '').trim();
-      const comment = String(body.comment || '').trim();
+      const productSlug = sanitizeText(body.productSlug, 80).toLowerCase();
+      const authorName = sanitizeText(body.authorName, 80);
+      const authorRole = sanitizeText(body.authorRole, 80);
+      const comment = sanitizeText(body.comment, 2000);
       const rating = Number(body.rating ?? 5);
 
-      if (!productSlug || !authorName || !comment) {
+      if (!productSlug || authorName.length < 2 || comment.length < 10) {
         return NextResponse.json(
-          { error: 'Product, author name, and review comment are required.' },
+          {
+            error:
+              'Please provide your name (at least 2 characters) and a review comment (at least 10 characters).',
+          },
           { status: 400 }
         );
+      }
+
+      if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+        return NextResponse.json({ error: 'Rating must be between 1 and 5.' }, { status: 400 });
       }
 
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
         author: authorName,
         role: authorRole || 'Verified User',
-        rating: Number.isFinite(rating) ? rating : 5,
+        rating,
         comment,
+      });
+
+      await recordAuditLog(db, {
+        action: 'user_review.create',
+        targetId: review.id,
+        actor: authorName,
+        ipHash,
+        details: { productSlug, rating: review.rating, persisted },
       });
 
       return NextResponse.json(
@@ -35,30 +82,44 @@ export async function POST(request: Request) {
           review,
           persisted,
           message: persisted
-            ? 'Your review has been saved to Cloudflare D1.'
+            ? 'Your verified review has been saved to Cloudflare D1.'
             : 'Your community review has been recorded.',
         },
         { status: 201 }
       );
     }
 
-    const productName = String(body.productName || '').trim();
-    const websiteUrl = String(body.websiteUrl || '').trim();
-    const category = String(body.category || '').trim();
-    const notes = String(body.notes || '').trim();
+    const productName = sanitizeText(body.productName, 100);
+    const rawUrl = sanitizeText(body.websiteUrl, 512);
+    const category = sanitizeText(body.category, 40).toLowerCase();
+    const notes = sanitizeText(body.notes, 1500);
 
-    if (!productName || !websiteUrl || !category) {
-      return NextResponse.json(
-        { error: 'Product name, website URL, and category are required.' },
-        { status: 400 }
-      );
+    if (productName.length < 2) {
+      return NextResponse.json({ error: 'Product name must be at least 2 characters.' }, { status: 400 });
+    }
+
+    const urlCheck = validateSafeHttpUrl(rawUrl);
+    if (!urlCheck.ok) {
+      return NextResponse.json({ error: urlCheck.error }, { status: 400 });
+    }
+
+    if (!CATEGORIES.some((c) => c.slug === category)) {
+      return NextResponse.json({ error: 'Invalid product category.' }, { status: 400 });
     }
 
     const { id, persisted } = await insertProductSubmissionInD1({
       productName,
-      websiteUrl,
+      websiteUrl: urlCheck.url,
       category,
       notes,
+    });
+
+    await recordAuditLog(db, {
+      action: 'product_submission.create',
+      targetId: id,
+      actor: 'public',
+      ipHash,
+      details: { productName, websiteUrl: urlCheck.url, category, persisted },
     });
 
     return NextResponse.json(

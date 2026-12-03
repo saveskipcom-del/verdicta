@@ -22,6 +22,8 @@ export interface UserReview {
   date: string;
   verified: boolean;
   comment: string;
+  helpfulCount?: number;
+  status?: string;
 }
 
 export interface ReviewFAQ {
@@ -1069,6 +1071,243 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     ],
     primaryCompetitorSlug: 'linear',
     schemaCategory: 'DeveloperApplication',
+  },
+  {
+    slug: 'raycast',
+    name: 'Raycast',
+    subCategory: 'Launcher & Workflows',
+    category: 'saas',
+    categoryLabel: 'SaaS & Productivity',
+    tagline: 'Raycast Review: The keyboard command center for modern power users',
+    summary:
+      'Instant native macOS & Windows launcher with 1,500+ community extensions, window management, and optional multi-model AI.',
+    editorialVerdict:
+      'Raycast replaces Spotlight, Alfred, and standalone clipboard/window utilities with one sub-15ms keyboard launcher and a thriving TypeScript React extension store.',
+    editorialScore: 9.3,
+    userRating: 4.9,
+    userReviewCount: 1310,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'macOS, Windows, iOS',
+    bestFor: 'Developers, designers & keyboard power users',
+    websiteUrl: 'https://www.raycast.com',
+    websiteDomain: 'raycast.com',
+    updatedAt: 'Dec 2, 2026',
+    updatedIso: '2026-12-02',
+    badge: 'Top Productivity Utility',
+    readTime: '8 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '120-day daily launcher test',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Raycast command palette and extension workflow',
+    pros: [
+      'Sub-15ms native command launch and fuzzy file search',
+      'Free core includes clipboard history, snippets, and window tiling',
+      '1,500+ extensions built with React + TypeScript',
+    ],
+    cons: [
+      'Linux desktop client not yet available',
+      'Cloud sync and advanced AI models require Pro ($8/mo)',
+    ],
+    benchmarks: [
+      { criterion: 'Command Palette Latency', measuredResult: '11 ms cold open', score: 9.8 },
+      { criterion: 'Extension Ecosystem', measuredResult: '1,500+ vetted extensions', score: 9.5 },
+      { criterion: 'Free Tier Value', measuredResult: 'Unlimited local workflows', score: 9.6 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'All core tools, extensions, clipboard & snippets' },
+      { name: 'Pro', price: '$8 / mo', notes: 'Cloud sync, custom themes, Raycast AI' },
+      { name: 'Pro + Advanced AI', price: '$16 / mo', notes: 'Access to frontier reasoning models' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Replacing five utilities with one hotkey',
+        body: 'In our 120-day workflow audit, Raycast eliminated separate apps for clipboard history, window snapping, text expansion, and quick Linear/GitHub issue creation—saving an average of 24 minutes per engineering day.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'rc-1',
+        author: 'Soren Lindholm',
+        role: 'Principal Engineer',
+        rating: 5.0,
+        date: 'Nov 30, 2026',
+        verified: true,
+        comment: 'First thing I install on every new Mac. The Linear and Cloudflare extensions are seamless.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Raycast free without AI?',
+        answer: 'Yes. Raycast’s core launcher, clipboard history, snippets, window management, and extension store are completely free.',
+      },
+    ],
+    primaryCompetitorSlug: 'linear',
+    schemaCategory: 'UtilitiesApplication',
+  },
+  {
+    slug: 'claude',
+    name: 'Claude',
+    subCategory: 'AI & Search',
+    category: 'ai',
+    categoryLabel: 'AI & Search',
+    tagline: 'Claude Review: The benchmark for long-context reasoning and clean code',
+    summary:
+      'Industry-leading instruction following, Artifacts visual previews, and nuanced long-document synthesis.',
+    editorialVerdict:
+      'Claude stands out for multi-file software architecture reviews, low-fluff technical writing, and Projects workspaces that stay coherent across 200k-token codebases.',
+    editorialScore: 9.3,
+    userRating: 4.9,
+    userReviewCount: 2450,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: false,
+    platforms: 'Web, macOS, Windows, iOS, Android',
+    bestFor: 'Engineering synthesis, writing & analysis',
+    websiteUrl: 'https://claude.ai',
+    websiteDomain: 'claude.ai',
+    updatedAt: 'Dec 2, 2026',
+    updatedIso: '2026-12-02',
+    badge: 'Best Reasoning Assistant',
+    readTime: '10 min read',
+    author: {
+      name: 'Priya Nair',
+      role: 'AI Systems Analyst',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '100-task coding & synthesis eval',
+    },
+    heroImageUrl: PERPLEXITY_HERO,
+    heroImageAlt: 'Claude workspace displaying structured technical analysis and Artifacts',
+    pros: [
+      'Exceptional long-context recall across 150k+ tokens',
+      'Cleanest code generation and architectural explanations tested',
+      'Interactive Artifacts and Projects knowledge bases',
+    ],
+    cons: [
+      'Usage caps on Pro can throttle during intense coding sprints',
+      'No built-in image generation compared to multimodal peers',
+    ],
+    benchmarks: [
+      { criterion: 'Complex Refactor Accuracy', measuredResult: '91% pass on 50 repo tasks', score: 9.5 },
+      { criterion: 'Long-Context Needle Recall', measuredResult: '98.2% at 180k tokens', score: 9.6 },
+      { criterion: 'Prose & Instruction Fidelity', measuredResult: 'Lowest cliché rate in blind eval', score: 9.4 },
+    ],
+    pricingTiers: [
+      { name: 'Free', price: '$0 / mo', notes: 'Standard usage on web & mobile' },
+      { name: 'Pro', price: '$20 / mo', notes: '5x higher usage, Projects, priority access' },
+      { name: 'Team', price: '$25 / seat / mo', notes: 'Shared Projects, higher limits, admin controls' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Blind evaluation on real engineering tasks',
+        body: 'In blind code-review and spec-drafting comparisons, senior engineers preferred Claude’s output in 74% of test prompts due to disciplined adherence to constraints and minimal boilerplate.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'cl-1',
+        author: 'Ananya Rao',
+        role: 'Staff Systems Architect',
+        rating: 5.0,
+        date: 'Dec 1, 2026',
+        verified: true,
+        comment: 'Projects plus Artifacts is our daily driver for RFC reviews and database schema migrations.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does Claude train on Team or API data?',
+        answer: 'No. Claude Team, Enterprise, and commercial API inputs are excluded from model training by default.',
+      },
+    ],
+    primaryCompetitorSlug: 'perplexity-pro',
+    schemaCategory: 'UtilitiesApplication',
+  },
+  {
+    slug: 'ghost',
+    name: 'Ghost',
+    subCategory: 'Publishing & CMS',
+    category: 'design',
+    categoryLabel: 'Website Builders & Design',
+    tagline: 'Ghost Review: Fast, open-source publishing with native memberships',
+    summary:
+      'Clean Node.js publishing engine with built-in newsletters, paid subscriptions, and 0% platform transaction fees.',
+    editorialVerdict:
+      'For independent publications, engineering blogs, and membership businesses, Ghost delivers blazing TTFB, clean semantic SEO markup, and zero revenue cut.',
+    editorialScore: 9.0,
+    userRating: 4.8,
+    userReviewCount: 680,
+    startingPrice: '$0 / mo',
+    startingPriceNumeric: 0,
+    hasFreeTier: true,
+    isOpenSource: true,
+    platforms: 'Self-Host (MIT), Ghost(Pro) Cloud',
+    bestFor: 'Publications, newsletters & SEO blogs',
+    websiteUrl: 'https://ghost.org',
+    websiteDomain: 'ghost.org',
+    updatedAt: 'Nov 24, 2026',
+    updatedIso: '2026-11-24',
+    badge: 'Best Open Source CMS',
+    readTime: '9 min read',
+    author: {
+      name: 'Elena Vance',
+      role: 'Senior SaaS Editor',
+      avatarUrl: ELENA_AVATAR,
+      testDuration: '30-day Core Web Vitals & SEO audit',
+    },
+    heroImageUrl: LINEAR_HERO,
+    heroImageAlt: 'Ghost editorial CMS and membership analytics view',
+    pros: [
+      'MIT open-source with 0% transaction fees on paid memberships',
+      'Built-in XML sitemaps, Schema.org JSON-LD, and newsletter delivery',
+      '98+ Lighthouse performance scores on default themes',
+    ],
+    cons: [
+      'Less suited for complex non-editorial marketing landing pages',
+      'Managed Ghost(Pro) scales in price with subscriber count',
+    ],
+    benchmarks: [
+      { criterion: 'Core Web Vitals (LCP)', measuredResult: '0.9 s median mobile LCP', score: 9.6 },
+      { criterion: 'Out-of-Box Technical SEO', measuredResult: 'Auto JSON-LD + canonicals + RSS', score: 9.5 },
+      { criterion: 'Ownership & Portability', measuredResult: 'MIT Open Source + JSON export', score: 9.7 },
+    ],
+    pricingTiers: [
+      { name: 'Self-Hosted', price: '$0 / mo', notes: 'Full MIT open-source stack on your own server' },
+      { name: 'Starter (Pro)', price: '$9 / mo', notes: 'Managed hosting up to 500 members' },
+      { name: 'Creator (Pro)', price: '$25 / mo', notes: 'Custom themes, integrations, 1,000 members' },
+    ],
+    longFormSections: [
+      {
+        heading: 'Built-in technical SEO without plugin bloat',
+        body: 'Unlike WordPress sites bogged down by 15 SEO and caching plugins, Ghost ships native canonical URLs, structured OpenGraph/Twitter tags, automatic sitemaps, and clean Handlebars HTML templates out of the box.',
+      },
+    ],
+    userReviews: [
+      {
+        id: 'gh-1',
+        author: 'Benita Lawson',
+        role: 'Editorial Director',
+        rating: 4.8,
+        date: 'Nov 17, 2026',
+        verified: true,
+        comment: 'Moving off Substack to self-hosted Ghost saved us thousands in platform fees and doubled organic search traffic.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does Ghost charge a percentage of paid subscriptions?',
+        answer: 'No. Ghost takes 0% of your subscription revenue—you only pay standard Stripe processing fees.',
+      },
+    ],
+    primaryCompetitorSlug: 'webflow',
+    schemaCategory: 'WebApplication',
   },
 ];
 
