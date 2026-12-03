@@ -1,0 +1,396 @@
+import { CATEGORIES, type CategorySlug } from '@/data/reviews';
+import type { AdminProductInput } from '@/lib/d1';
+import { parseProductPayload } from '@/lib/admin-validation';
+import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
+
+export interface FetchedSiteSnapshot {
+  normalizedUrl: string;
+  websiteDomain: string;
+  title: string;
+  metaDescription: string;
+  ogSiteName: string;
+  ogImageUrl: string | null;
+  headings: string[];
+  bodyExcerpt: string;
+  pricingExcerpt: string;
+  fetchSucceeded: boolean;
+  fetchNote?: string;
+}
+
+const GEMINI_FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'] as const;
+
+export function normalizeInputWebsiteUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    throw new Error('Please enter a website URL (e.g. https://figma.com or stripe.com).');
+  }
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const check = validateSafeHttpUrl(withScheme);
+  if (!check.ok) {
+    throw new Error(check.error);
+  }
+  return check.url;
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractMetaContent(html: string, attrName: 'name' | 'property', key: string): string {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patternA = new RegExp(
+    `<meta[^>]*\\b${attrName}\\s*=\\s*["']${escaped}["'][^>]*\\bcontent\\s*=\\s*["']([^"']*)["'][^>]*>`,
+    'i'
+  );
+  const patternB = new RegExp(
+    `<meta[^>]*\\bcontent\\s*=\\s*["']([^"']*)["'][^>]*\\b${attrName}\\s*=\\s*["']${escaped}["'][^>]*>`,
+    'i'
+  );
+  const match = html.match(patternA) || html.match(patternB);
+  return match?.[1] ? decodeHtmlEntities(match[1]) : '';
+}
+
+function extractTagTexts(html: string, tag: string, maxItems: number): string[] {
+  const regex = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+  const out: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(html)) !== null && out.length < maxItems) {
+    const clean = decodeHtmlEntities(m[1].replace(/<[^>]+>/g, ' '));
+    if (clean && clean.length >= 3) {
+      out.push(clean.slice(0, 140));
+    }
+  }
+  return out;
+}
+
+function htmlToPlainText(html: string, maxChars: number): string {
+  const stripped = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  return decodeHtmlEntities(stripped).slice(0, maxChars);
+}
+
+function resolveSafeHttpsImage(raw: string, baseUrl: string): string | null {
+  if (!raw) return null;
+  try {
+    const resolved = new URL(raw, baseUrl);
+    if (resolved.protocol !== 'https:') return null;
+    const check = validateSafeHttpUrl(resolved.toString());
+    return check.ok ? check.url.slice(0, 500) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchHtmlWithTimeout(url: string, timeoutMs = 6000): Promise<{
+  ok: boolean;
+  finalUrl: string;
+  html: string;
+  status: number;
+}> {
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        'User-Agent': 'VerdictaBot/1.0 (+https://verdicta.org)',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    });
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
+      return { ok: false, finalUrl: res.url || url, html: '', status: res.status };
+    }
+    const text = await res.text();
+    return { ok: res.ok, finalUrl: res.url || url, html: text.slice(0, 250_000), status: res.status };
+  } catch {
+    return { ok: false, finalUrl: url, html: '', status: 0 };
+  }
+}
+
+/**
+ * Crawls a target URL and optional /pricing page to give Gemini grounded facts.
+ */
+export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteSnapshot> {
+  const normalizedInput = normalizeInputWebsiteUrl(rawUrl);
+  const parsedInput = new URL(normalizedInput);
+  const originPricingUrl = `${parsedInput.origin}/pricing`;
+
+  const [homeRes, pricingRes] = await Promise.all([
+    fetchHtmlWithTimeout(normalizedInput, 4000),
+    parsedInput.pathname === '/pricing'
+      ? Promise.resolve({ ok: false, finalUrl: originPricingUrl, html: '', status: 0 })
+      : fetchHtmlWithTimeout(originPricingUrl, 3000),
+  ]);
+
+  let finalUrl = normalizedInput;
+  if (homeRes.finalUrl) {
+    const finalCheck = validateSafeHttpUrl(homeRes.finalUrl);
+    if (finalCheck.ok) {
+      finalUrl = finalCheck.url;
+    }
+  }
+  const websiteDomain = new URL(finalUrl).hostname.replace(/^www\./, '').toLowerCase();
+
+  const html = homeRes.html;
+  if (!html) {
+    return {
+      normalizedUrl: finalUrl,
+      websiteDomain,
+      title: websiteDomain,
+      metaDescription: '',
+      ogSiteName: '',
+      ogImageUrl: null,
+      headings: [],
+      bodyExcerpt: '',
+      pricingExcerpt: pricingRes.html ? htmlToPlainText(pricingRes.html, 2000) : '',
+      fetchSucceeded: false,
+      fetchNote: homeRes.status
+        ? `Target returned HTTP ${homeRes.status}; synthesized from domain & URL.`
+        : 'Target blocked direct crawler fetch; synthesized from domain & URL.',
+    };
+  }
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const rawTitle = titleMatch?.[1] ? decodeHtmlEntities(titleMatch[1]) : '';
+  const ogTitle = extractMetaContent(html, 'property', 'og:title');
+  const metaDesc =
+    extractMetaContent(html, 'name', 'description') ||
+    extractMetaContent(html, 'property', 'og:description');
+  const ogSiteName = extractMetaContent(html, 'property', 'og:site_name');
+  const rawOgImage =
+    extractMetaContent(html, 'property', 'og:image') ||
+    extractMetaContent(html, 'name', 'twitter:image');
+
+  const h1 = extractTagTexts(html, 'h1', 3);
+  const h2 = extractTagTexts(html, 'h2', 6);
+
+  return {
+    normalizedUrl: finalUrl,
+    websiteDomain,
+    title: sanitizeText(ogTitle || rawTitle || websiteDomain, 200),
+    metaDescription: sanitizeText(metaDesc, 500),
+    ogSiteName: sanitizeText(ogSiteName, 120),
+    ogImageUrl: resolveSafeHttpsImage(rawOgImage, finalUrl),
+    headings: Array.from(new Set([...h1, ...h2])).slice(0, 8),
+    bodyExcerpt: htmlToPlainText(html, 3500),
+    pricingExcerpt: pricingRes.html ? htmlToPlainText(pricingRes.html, 2000) : '',
+    fetchSucceeded: homeRes.ok,
+    fetchNote: homeRes.ok ? undefined : `HTTP ${homeRes.status} partial HTML read.`,
+  };
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('```')) {
+    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  }
+  return trimmed;
+}
+
+function buildGeminiPrompt(
+  snapshot: FetchedSiteSnapshot,
+  existingSlugs: string[]
+): string {
+  const categoryList = CATEGORIES.map((c) => `${c.slug} (${c.name})`).join(', ');
+
+  return `You are Verdicta's Senior Technical Analyst creating an independent, authoritative product/website review for Verdicta (verdicta.org).
+
+Analyze the website snapshot below and return ONLY valid JSON matching the exact schema. No markdown fences, no commentary outside JSON.
+
+TARGET WEBSITE SNAPSHOT:
+- Website URL: ${snapshot.normalizedUrl}
+- Domain: ${snapshot.websiteDomain}
+- Page Title: ${snapshot.title || '(unknown)'}
+- Site Name (og:site_name): ${snapshot.ogSiteName || '(unknown)'}
+- Meta Description: ${snapshot.metaDescription || '(none)'}
+- Key Headings: ${snapshot.headings.join(' | ') || '(none)'}
+- Homepage Text Excerpt: ${snapshot.bodyExcerpt || '(unavailable)'}
+- Pricing Page Text Excerpt: ${snapshot.pricingExcerpt || '(unavailable)'}
+
+REQUIRED JSON SCHEMA:
+{
+  "name": "Short canonical brand/product name (2-40 chars, e.g. 'Figma', 'Stripe', 'Raycast')",
+  "slug": "lowercase hyphenated url slug derived from product name (e.g. 'figma', 'stripe', 'vercel-v0')",
+  "category": "MUST be exactly one of: saas | ai | hosting | design",
+  "subCategory": "2-4 word sub-category (e.g. 'Collaborative UI Design', 'Developer Payments API', 'Edge Deployment')",
+  "tagline": "Compelling 1-sentence editorial headline (max 140 chars)",
+  "summary": "Balanced 2-sentence overview of what the product does and who it serves (max 340 chars)",
+  "editorialVerdict": "Concise analyst verdict paragraph (max 650 chars)",
+  "editorialScore": 8.8,
+  "startingPrice": "Concise starting price string, e.g. '$0 / mo', '$12 / seat / mo', '$20 / mo', or 'Usage-based'",
+  "startingPriceNumeric": 0,
+  "hasFreeTier": true,
+  "isOpenSource": false,
+  "platforms": "Comma-separated platforms, e.g. 'Web, macOS, Windows, API'",
+  "bestFor": "Short ideal-customer description, e.g. 'Product teams & SaaS builders'",
+  "badge": "Optional short editorial badge like 'Editor Pick' or 'Top Rated' or empty string ''",
+  "readTime": "e.g. '8 min read'",
+  "heroImageAlt": "Descriptive alt text for the product review hero",
+  "pros": ["4-5 specific concrete strengths"],
+  "cons": ["3-4 realistic trade-offs or limitations"],
+  "benchmarks": [
+    { "criterion": "Metric name (e.g. 'Time to First Value')", "measuredResult": "Concrete result (e.g. '< 5 min onboarding')", "score": 9.0 },
+    { "criterion": "API & Integration Ecosystem", "measuredResult": "...", "score": 8.8 },
+    { "criterion": "Pricing Transparency", "measuredResult": "...", "score": 8.6 },
+    { "criterion": "Documentation & UX Polish", "measuredResult": "...", "score": 9.1 }
+  ],
+  "pricingTiers": [
+    { "name": "Free / Starter", "price": "$0 / mo", "notes": "Key limits and included features" },
+    { "name": "Pro", "price": "$20 / mo", "notes": "Main paid tier highlights" },
+    { "name": "Enterprise", "price": "Custom", "notes": "SSO, SLA, compliance & dedicated support" }
+  ],
+  "longFormSections": [
+    { "heading": "Core Capabilities & Architecture", "body": "2 concise paragraphs (~60-90 words total)" },
+    { "heading": "Strengths, Trade-offs & Real-World Fit", "body": "2 concise paragraphs (~60-90 words total)" },
+    { "heading": "Pricing Breakdown & Verdict", "body": "2 concise paragraphs (~60-80 words total)" }
+  ],
+  "faqs": [
+    { "question": "Is there a free plan?", "answer": "Direct factual answer." },
+    { "question": "Who is it best suited for?", "answer": "Direct factual answer." },
+    { "question": "How does pricing scale for teams?", "answer": "Direct factual answer." }
+  ],
+  "primaryCompetitorSlug": "Pick the single closest slug from: ${existingSlugs.join(', ') || 'linear'}",
+  "schemaCategory": "One of: WebApplication | SoftwareApplication | DeveloperApplication | DesignApplication"
+}
+
+RULES:
+1. Choose "category" strictly from: ${categoryList}.
+2. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
+3. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Usage-based" with startingPriceNumeric: 0.
+4. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, and free of marketing hype.`;
+}
+
+async function callGeminiJson(
+  apiKey: string,
+  prompt: string
+): Promise<{ parsed: Record<string, unknown>; modelUsed: string }> {
+  let lastError = 'Gemini API request failed.';
+
+  for (const model of GEMINI_FREE_MODELS) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.35,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        lastError = `Gemini (${model}) returned HTTP ${res.status}: ${errText.slice(0, 220)}`;
+        if (res.status === 429 || res.status >= 500 || res.status === 404) {
+          continue;
+        }
+        throw new Error(lastError);
+      }
+
+      const data = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      const rawText = data.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim();
+
+      if (!rawText) {
+        lastError = `Gemini (${model}) returned empty content.`;
+        continue;
+      }
+
+      const cleaned = stripJsonCodeFences(rawText);
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      return { parsed, modelUsed: model };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  throw new Error(lastError);
+}
+
+/**
+ * Fetches website metadata and generates a validated Verdicta product review payload via Gemini Free API.
+ */
+export async function generateProductReviewWithGemini(params: {
+  rawUrl: string;
+  geminiApiKey: string;
+  existingSlugs: string[];
+}): Promise<{
+  input: AdminProductInput;
+  snapshot: FetchedSiteSnapshot;
+  modelUsed: string;
+}> {
+  const snapshot = await fetchWebsiteSnapshot(params.rawUrl);
+  const prompt = buildGeminiPrompt(snapshot, params.existingSlugs);
+  const { parsed, modelUsed } = await callGeminiJson(params.geminiApiKey, prompt);
+
+  // Pick a non-colliding slug
+  const existingSet = new Set(params.existingSlugs.map((s) => s.toLowerCase()));
+  const rawBaseSlug = String(parsed.slug || snapshot.websiteDomain.split('.')[0] || 'site')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 68);
+  let candidateSlug = rawBaseSlug || 'site-review';
+  if (existingSet.has(candidateSlug)) {
+    const domainSlug = snapshot.websiteDomain.replace(/\./g, '-').slice(0, 72);
+    candidateSlug = !existingSet.has(domainSlug)
+      ? domainSlug
+      : `${rawBaseSlug.slice(0, 60)}-${Date.now().toString(36).slice(-4)}`;
+  }
+
+  const allowedCats = new Set<CategorySlug>(CATEGORIES.map((c) => c.slug));
+  const rawCat = String(parsed.category || 'saas').toLowerCase() as CategorySlug;
+  const safeCategory: CategorySlug = allowedCats.has(rawCat) ? rawCat : 'saas';
+
+  const safeCompetitor =
+    typeof parsed.primaryCompetitorSlug === 'string' &&
+    existingSet.has(parsed.primaryCompetitorSlug.toLowerCase())
+      ? parsed.primaryCompetitorSlug.toLowerCase()
+      : params.existingSlugs[0] || 'linear';
+
+  const normalizedPayload = parseProductPayload(
+    {
+      ...parsed,
+      slug: candidateSlug,
+      category: safeCategory,
+      websiteUrl: snapshot.normalizedUrl,
+      heroImageUrl: snapshot.ogImageUrl || undefined,
+      primaryCompetitorSlug: safeCompetitor,
+      featured: false,
+    },
+    candidateSlug
+  );
+
+  return {
+    input: normalizedPayload,
+    snapshot,
+    modelUsed,
+  };
+}

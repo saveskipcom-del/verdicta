@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { CATEGORIES, type CategorySlug, type ProductReview } from '@/data/reviews';
+import type { AdminProductInput } from '@/lib/d1';
 
 export interface ProductModalInitialValues {
   mode: 'create' | 'edit';
   product?: ProductReview;
+  prefillAiDraft?: AdminProductInput;
   prefillSubmission?: {
     name: string;
     websiteUrl: string;
@@ -30,10 +32,12 @@ export function AdminProductModal({
   const isEdit = initial.mode === 'edit' && Boolean(initial.product);
   const p = initial.product;
   const sub = initial.prefillSubmission;
+  const ai = initial.prefillAiDraft;
 
-  const [name, setName] = useState(p?.name || sub?.name || '');
+  const [name, setName] = useState(p?.name || ai?.name || sub?.name || '');
   const [slug, setSlug] = useState(
     p?.slug ||
+      ai?.slug ||
       (sub?.name
         ? sub.name
             .toLowerCase()
@@ -41,43 +45,50 @@ export function AdminProductModal({
             .replace(/^-|-$/g, '')
         : '')
   );
-  const [category, setCategory] = useState<CategorySlug>(p?.category || sub?.category || 'saas');
-  const [subCategory, setSubCategory] = useState(p?.subCategory || 'SaaS Tool');
-  const [editorialScore, setEditorialScore] = useState(String(p?.editorialScore ?? 8.8));
-  const [startingPrice, setStartingPrice] = useState(p?.startingPrice || '$0 / mo');
+  const [category, setCategory] = useState<CategorySlug>(p?.category || ai?.category || sub?.category || 'saas');
+  const [subCategory, setSubCategory] = useState(p?.subCategory || ai?.subCategory || 'SaaS Tool');
+  const [editorialScore, setEditorialScore] = useState(String(p?.editorialScore ?? ai?.editorialScore ?? 8.8));
+  const [startingPrice, setStartingPrice] = useState(p?.startingPrice || ai?.startingPrice || '$0 / mo');
   const [startingPriceNumeric, setStartingPriceNumeric] = useState(
-    String(p?.startingPriceNumeric ?? 0)
+    String(p?.startingPriceNumeric ?? ai?.startingPriceNumeric ?? 0)
   );
-  const [hasFreeTier, setHasFreeTier] = useState(p?.hasFreeTier ?? true);
-  const [isOpenSource, setIsOpenSource] = useState(p?.isOpenSource ?? false);
-  const [featured, setFeatured] = useState(p?.featured ?? false);
-  const [badge, setBadge] = useState(p?.badge || '');
-  const [websiteUrl, setWebsiteUrl] = useState(p?.websiteUrl || sub?.websiteUrl || 'https://');
-  const [platforms, setPlatforms] = useState(p?.platforms || 'Web, macOS, Windows');
-  const [bestFor, setBestFor] = useState(p?.bestFor || 'Product & engineering teams');
-  const [tagline, setTagline] = useState(p?.tagline || '');
-  const [summary, setSummary] = useState(p?.summary || sub?.notes || '');
-  const [editorialVerdict, setEditorialVerdict] = useState(p?.editorialVerdict || '');
-  const [prosText, setProsText] = useState((p?.pros || []).join('\n'));
-  const [consText, setConsText] = useState((p?.cons || []).join('\n'));
+  const [hasFreeTier, setHasFreeTier] = useState(p?.hasFreeTier ?? ai?.hasFreeTier ?? true);
+  const [isOpenSource, setIsOpenSource] = useState(p?.isOpenSource ?? ai?.isOpenSource ?? false);
+  const [featured, setFeatured] = useState(p?.featured ?? ai?.featured ?? false);
+  const [badge, setBadge] = useState(p?.badge || ai?.badge || '');
+  const [websiteUrl, setWebsiteUrl] = useState(p?.websiteUrl || ai?.websiteUrl || sub?.websiteUrl || 'https://');
+  const [platforms, setPlatforms] = useState(p?.platforms || ai?.platforms || 'Web, macOS, Windows');
+  const [bestFor, setBestFor] = useState(p?.bestFor || ai?.bestFor || 'Product & engineering teams');
+  const [tagline, setTagline] = useState(p?.tagline || ai?.tagline || '');
+  const [summary, setSummary] = useState(p?.summary || ai?.summary || sub?.notes || '');
+  const [editorialVerdict, setEditorialVerdict] = useState(p?.editorialVerdict || ai?.editorialVerdict || '');
+  const [prosText, setProsText] = useState((p?.pros || ai?.pros || []).join('\n'));
+  const [consText, setConsText] = useState((p?.cons || ai?.cons || []).join('\n'));
   const [benchmarksText, setBenchmarksText] = useState(
-    (p?.benchmarks || [{ criterion: 'UI Latency', measuredResult: '45 ms avg', score: 9.0 }])
+    (p?.benchmarks || ai?.benchmarks || [{ criterion: 'UI Latency', measuredResult: '45 ms avg', score: 9.0 }])
       .map((b) => `${b.criterion} | ${b.measuredResult} | ${b.score}`)
       .join('\n')
   );
   const [pricingTiersText, setPricingTiersText] = useState(
-    (p?.pricingTiers || [{ name: 'Free', price: '$0 / mo', notes: 'Core features' }])
+    (p?.pricingTiers || ai?.pricingTiers || [{ name: 'Free', price: '$0 / mo', notes: 'Core features' }])
       .map((t) => `${t.name} | ${t.price} | ${t.notes}`)
       .join('\n')
   );
   const [faqsText, setFaqsText] = useState(
-    (p?.faqs || []).map((f) => `${f.question} | ${f.answer}`).join('\n')
+    (p?.faqs || ai?.faqs || []).map((f) => `${f.question} | ${f.answer}`).join('\n')
   );
+  const [longFormSections, setLongFormSections] = useState(
+    p?.longFormSections || ai?.longFormSections || []
+  );
+  const [readTime, setReadTime] = useState(p?.readTime || ai?.readTime || '8 min read');
+  const [heroImageAlt, setHeroImageAlt] = useState(p?.heroImageAlt || ai?.heroImageAlt || '');
+  const [schemaCategory, setSchemaCategory] = useState(p?.schemaCategory || ai?.schemaCategory || 'WebApplication');
   const [primaryCompetitorSlug, setPrimaryCompetitorSlug] = useState(
-    p?.primaryCompetitorSlug || allSlugs[0] || 'linear'
+    p?.primaryCompetitorSlug || ai?.primaryCompetitorSlug || allSlugs[0] || 'linear'
   );
-  const [heroImageUrl, setHeroImageUrl] = useState(p?.heroImageUrl || '');
+  const [heroImageUrl, setHeroImageUrl] = useState(p?.heroImageUrl || ai?.heroImageUrl || '');
   const [saving, setSaving] = useState(false);
+  const [aiFilling, setAiFilling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleNameChange(val: string) {
@@ -151,7 +162,11 @@ export function AdminProductModal({
       cons,
       benchmarks,
       pricingTiers,
+      longFormSections,
       faqs,
+      readTime,
+      heroImageAlt: heroImageAlt || `${name} product overview`,
+      schemaCategory,
       primaryCompetitorSlug,
       heroImageUrl,
     };
@@ -175,6 +190,66 @@ export function AdminProductModal({
       setError('Network error while saving product.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleModalAiFill() {
+    if (!websiteUrl || websiteUrl === 'https://') {
+      setError('Enter a valid Website URL first before running AI Auto-Fill.');
+      return;
+    }
+    setAiFilling(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/ai-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: websiteUrl, autoSave: false }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        draft?: AdminProductInput;
+      };
+      if (!res.ok || !json.draft) {
+        setError(json.error || 'Gemini AI could not analyze this URL.');
+        return;
+      }
+      const d = json.draft;
+      setName(d.name);
+      if (!isEdit) setSlug(d.slug);
+      setCategory(d.category);
+      setSubCategory(d.subCategory);
+      setEditorialScore(String(d.editorialScore));
+      setStartingPrice(d.startingPrice);
+      setStartingPriceNumeric(String(d.startingPriceNumeric));
+      setHasFreeTier(d.hasFreeTier);
+      setIsOpenSource(d.isOpenSource);
+      setBadge(d.badge || '');
+      setWebsiteUrl(d.websiteUrl);
+      setPlatforms(d.platforms);
+      setBestFor(d.bestFor);
+      setTagline(d.tagline);
+      setSummary(d.summary);
+      setEditorialVerdict(d.editorialVerdict);
+      setProsText(d.pros.join('\n'));
+      setConsText(d.cons.join('\n'));
+      setBenchmarksText(
+        d.benchmarks.map((b) => `${b.criterion} | ${b.measuredResult} | ${b.score}`).join('\n')
+      );
+      setPricingTiersText(
+        d.pricingTiers.map((t) => `${t.name} | ${t.price} | ${t.notes}`).join('\n')
+      );
+      setFaqsText(d.faqs.map((f) => `${f.question} | ${f.answer}`).join('\n'));
+      setLongFormSections(d.longFormSections || []);
+      setReadTime(d.readTime || '8 min read');
+      setHeroImageAlt(d.heroImageAlt || '');
+      setSchemaCategory(d.schemaCategory || 'WebApplication');
+      setPrimaryCompetitorSlug(d.primaryCompetitorSlug || allSlugs[0] || 'linear');
+      setHeroImageUrl(d.heroImageUrl || '');
+    } catch {
+      setError('Network error while contacting Gemini AI endpoint.');
+    } finally {
+      setAiFilling(false);
     }
   }
 
@@ -271,7 +346,19 @@ export function AdminProductModal({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="font-label text-label-sm">Website URL *</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-label text-label-sm">Website URL *</label>
+                {!isEdit && (
+                  <button
+                    type="button"
+                    disabled={aiFilling}
+                    onClick={handleModalAiFill}
+                    className="font-label text-label-sm text-light-primary hover:underline disabled:opacity-50"
+                  >
+                    {aiFilling ? 'Fetching with Gemini...' : '✨ AI Auto-Fill'}
+                  </button>
+                )}
+              </div>
               <input
                 type="url"
                 required

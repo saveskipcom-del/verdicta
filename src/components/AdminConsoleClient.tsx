@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import type {
+  AdminProductInput,
   AuditLogRow,
   PlatformStats,
   RateLimitRow,
@@ -48,6 +49,21 @@ export function AdminConsoleClient() {
 
   // Product modal
   const [productModal, setProductModal] = useState<ProductModalInitialValues | null>(null);
+
+  // One-Click Gemini AI Site Generator
+  const [aiUrl, setAiUrl] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiDuplicate, setAiDuplicate] = useState<{
+    message: string;
+    existingReviewUrl: string;
+  } | null>(null);
+  const [aiSuccess, setAiSuccess] = useState<{
+    name: string;
+    reviewUrl: string;
+    modelUsed: string;
+    editorialScore: number;
+  } | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -150,6 +166,83 @@ export function AdminConsoleClient() {
     if (res.ok) {
       showToast(`Deleted ${name} from Cloudflare D1.`);
       await loadAdminData();
+    }
+  }
+
+  async function runOneClickAiGenerate(options?: {
+    autoSave?: boolean;
+    overwrite?: boolean;
+  }) {
+    const autoSave = options?.autoSave !== false;
+    const overwrite = options?.overwrite === true;
+    if (!aiUrl.trim()) {
+      setAiError('Paste a website URL first (e.g. https://figma.com or stripe.com).');
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError(null);
+    setAiDuplicate(null);
+    setAiSuccess(null);
+
+    try {
+      const res = await fetch('/api/admin/ai-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: aiUrl.trim(),
+          autoSave,
+          overwrite,
+        }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        duplicate?: boolean;
+        existingReviewUrl?: string;
+        saved?: boolean;
+        product?: ProductReview;
+        draft?: AdminProductInput;
+        reviewUrl?: string;
+        modelUsed?: string;
+      };
+
+      if (res.status === 409 && json.duplicate && json.existingReviewUrl) {
+        setAiDuplicate({
+          message: json.error || 'A review for this website already exists.',
+          existingReviewUrl: json.existingReviewUrl,
+        });
+        return;
+      }
+
+      if (!res.ok) {
+        setAiError(json.error || 'Gemini AI site generation failed.');
+        return;
+      }
+
+      if (!autoSave && json.draft) {
+        setProductModal({
+          mode: 'create',
+          prefillAiDraft: json.draft,
+        });
+        showToast(`Draft generated via ${json.modelUsed || 'Gemini AI'} — review and publish.`);
+        return;
+      }
+
+      if (json.product && json.reviewUrl) {
+        setAiSuccess({
+          name: json.product.name,
+          reviewUrl: json.reviewUrl,
+          modelUsed: json.modelUsed || 'gemini-3.5-flash-lite',
+          editorialScore: json.product.editorialScore,
+        });
+        setAiUrl('');
+        showToast(`Published ${json.product.name} review to D1!`);
+        await loadAdminData();
+      }
+    } catch {
+      setAiError('Network error while fetching site or calling Gemini API.');
+    } finally {
+      setAiLoading(false);
     }
   }
 
@@ -333,6 +426,109 @@ export function AdminConsoleClient() {
           </button>
         </div>
       </div>
+
+      {/* One-Click AI Site Review Generator (Gemini Free API) */}
+      <section className="p-gutter-md lg:p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">
+              auto_awesome
+            </span>
+            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              One-Click AI Site Review Generator
+            </h2>
+          </div>
+          <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            Gemini Free API · Auto-Crawls Metadata &amp; Publishes to D1
+          </span>
+        </div>
+
+        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Enter any product or website URL. Verdicta fetches live page metadata + pricing, generates editorial ratings, benchmarks, pros/cons, and FAQs with Gemini AI, and publishes it to its wildcard review subdomain immediately.
+        </p>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            runOneClickAiGenerate({ autoSave: true });
+          }}
+          className="flex flex-col sm:flex-row gap-gutter-sm"
+        >
+          <input
+            type="text"
+            value={aiUrl}
+            onChange={(e) => setAiUrl(e.target.value)}
+            placeholder="https://figma.com or stripe.com"
+            disabled={aiLoading}
+            className="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3.5 py-2 text-body-md font-mono text-light-on-surface dark:text-dark-on-surface disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={aiLoading}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {aiLoading ? 'hourglass_top' : 'bolt'}
+            </span>
+            {aiLoading ? 'Analyzing & Publishing...' : 'Add Site Review with AI'}
+          </button>
+          <button
+            type="button"
+            disabled={aiLoading}
+            onClick={() => runOneClickAiGenerate({ autoSave: false })}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded border border-light-outline-variant font-label text-label-md hover:border-light-primary disabled:opacity-60 shrink-0"
+          >
+            Preview &amp; Edit Draft
+          </button>
+        </form>
+
+        {aiError && (
+          <div className="p-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+            {aiError}
+          </div>
+        )}
+
+        {aiDuplicate && (
+          <div className="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span className="font-body text-body-sm text-light-on-surface">
+              {aiDuplicate.message}{' '}
+              <a
+                href={aiDuplicate.existingReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-light-primary font-label underline"
+              >
+                Open existing review ↗
+              </a>
+            </span>
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => runOneClickAiGenerate({ autoSave: true, overwrite: true })}
+              className="px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+            >
+              Re-generate &amp; Update Existing
+            </button>
+          </div>
+        )}
+
+        {aiSuccess && (
+          <div className="p-gutter-sm rounded border border-light-secondary bg-light-secondary-container/40 text-light-on-secondary-container flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span className="font-body text-body-sm">
+              <strong>{aiSuccess.name}</strong> ({aiSuccess.editorialScore.toFixed(1)}/10) generated via{' '}
+              <code>{aiSuccess.modelUsed}</code> and saved to Cloudflare D1.
+            </span>
+            <a
+              href={aiSuccess.reviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-label text-label-md text-light-primary hover:underline"
+            >
+              View Live Review ({aiSuccess.reviewUrl.replace(/^https:\/\//, '')}) ↗
+            </a>
+          </div>
+        )}
+      </section>
 
       {data && (
         <>

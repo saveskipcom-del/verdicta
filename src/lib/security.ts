@@ -192,6 +192,23 @@ export async function getAdminSecret(): Promise<string | null> {
   return null;
 }
 
+export async function getGeminiApiKey(): Promise<string | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const cfEnv = env as unknown as Record<string, unknown>;
+    if (typeof cfEnv?.GEMINI_API_KEY === 'string' && cfEnv.GEMINI_API_KEY.trim().length > 10) {
+      return cfEnv.GEMINI_API_KEY.trim();
+    }
+  } catch {
+    // Fallback to process.env outside Cloudflare runtime
+  }
+  const envKey = process.env.GEMINI_API_KEY;
+  if (typeof envKey === 'string' && envKey.trim().length > 10) {
+    return envKey.trim();
+  }
+  return null;
+}
+
 async function importHmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
