@@ -53,7 +53,7 @@ export function SubmitFormClient({
   );
   const [pros, setPros] = useState('');
   const [cons, setCons] = useState('');
-  const [recommended, setRecommended] = useState(true);
+  const [recommended, setRecommended] = useState<boolean | null>(null);
   const [comment, setComment] = useState('');
 
   useEffect(() => {
@@ -72,8 +72,13 @@ export function SubmitFormClient({
           setAuthUser(data?.user || null);
           setAuthChecked(true);
           if (data?.user) {
+            const safeRole =
+              data.user.role !== 'admin' &&
+              /^(verified\s+reviewer|verified\s+user)$/i.test(data.user.roleTitle || '')
+                ? ''
+                : data.user.roleTitle || '';
             setAuthorName((prev) => prev || data.user?.name || '');
-            setAuthorRole((prev) => prev || data.user?.roleTitle || '');
+            setAuthorRole((prev) => prev || safeRole);
           } else if (data?.profile?.displayName) {
             setAuthorName((prev) => prev || data.profile?.displayName || '');
             setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
@@ -141,7 +146,7 @@ export function SubmitFormClient({
               productSlug,
               title: reviewTitle.trim() || undefined,
               authorName,
-              authorRole,
+              authorRole: authorRole.trim() || 'Community Member',
               rating,
               experienceDate,
               pros: pros.trim() || undefined,
@@ -171,7 +176,7 @@ export function SubmitFormClient({
           setReviewTitle('');
           setPros('');
           setCons('');
-          setRecommended(true);
+          setRecommended(null);
           setComment('');
           setRating(5);
           setRecaptchaToken(null);
@@ -604,14 +609,15 @@ export function SubmitFormClient({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-label text-label-md text-light-on-surface">
-                Would you recommend this to others?
+                Would you recommend this to others? <span className="text-light-outline text-label-sm">(optional)</span>
               </span>
               <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setRecommended(true)}
+                  aria-pressed={recommended === true}
+                  onClick={() => setRecommended((prev) => (prev === true ? null : true))}
                   className={`px-3 py-1.5 font-label text-label-sm ${
-                    recommended
+                    recommended === true
                       ? 'bg-[#00B67A] text-white'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}
@@ -620,9 +626,10 @@ export function SubmitFormClient({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRecommended(false)}
+                  aria-pressed={recommended === false}
+                  onClick={() => setRecommended((prev) => (prev === false ? null : false))}
                   className={`px-3 py-1.5 font-label text-label-sm ${
-                    !recommended
+                    recommended === false
                       ? 'bg-light-error text-light-on-error'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}

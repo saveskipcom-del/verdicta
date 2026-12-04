@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Sign In or Create Account',
   description:
-    'Sign in or create a role-based Verdicta account as a Verified Reviewer or Business Profile Owner.',
+    'Sign in or create a role-based Verdicta account as a Community Reviewer or Business Profile Owner.',
   path: '/auth',
 });
 

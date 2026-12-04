@@ -54,12 +54,17 @@ export async function POST(request: Request) {
       const productSlug = sanitizeText(body.profileSlug ?? body.productSlug, 80).toLowerCase();
       const title = sanitizeText(body.title, 120);
       const authorName = sanitizeText(body.authorName, 80) || authUser.name;
+      const rawRole = sanitizeText(body.authorRole, 80) || authUser.roleTitle || 'Community Member';
       const authorRole =
-        sanitizeText(body.authorRole, 80) || authUser.roleTitle || 'Verified Reviewer';
+        authUser.role !== 'admin' && /^(verified\s+reviewer|verified\s+user)$/i.test(rawRole)
+          ? 'Community Member'
+          : rawRole;
       const experienceDate = sanitizeText(body.experienceDate, 32);
       const pros = sanitizeText(body.pros, 300);
       const cons = sanitizeText(body.cons, 300);
-      const recommended = body.recommended === false ? false : true;
+      const recommended: boolean | null =
+        body.recommended === true ? true : body.recommended === false ? false : null;
+      const isVerifiedReview = authUser.role === 'admin';
       const comment = sanitizeText(body.comment, 2000);
       const rating = Number(body.rating ?? 5);
 
@@ -100,6 +105,7 @@ export async function POST(request: Request) {
         pros: pros || undefined,
         cons: cons || undefined,
         recommended,
+        verified: isVerifiedReview,
         reviewerHash: session.reviewerHash || undefined,
         userId: authUser.id,
         comment,
@@ -127,7 +133,7 @@ export async function POST(request: Request) {
           review,
           persisted,
           message: persisted
-            ? 'Thank you! Your verified review has been published.'
+            ? 'Thank you! Your review has been published.'
             : 'Thank you! Your review has been recorded.',
         },
         { status: 201 }

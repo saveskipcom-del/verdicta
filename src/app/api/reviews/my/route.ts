@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
 
     const body = (await request.json()) as { displayName?: string; roleTitle?: string };
     const displayName = sanitizeText(body?.displayName, 80);
-    const roleTitle = sanitizeText(body?.roleTitle, 80) || 'Verified User';
+    const roleTitle = sanitizeText(body?.roleTitle, 80) || 'Community Member';
 
     if (displayName.length < 2) {
       return NextResponse.json(

@@ -615,7 +615,8 @@ export async function insertUserReviewInD1(input: {
   experienceDate?: string;
   pros?: string;
   cons?: string;
-  recommended?: boolean;
+  recommended?: boolean | null;
+  verified?: boolean;
   reviewerHash?: string;
   userId?: string;
   comment: string;
@@ -628,21 +629,23 @@ export async function insertUserReviewInD1(input: {
   }).format(new Date());
 
   const clampedRating = Math.round(Math.min(5, Math.max(1, Number(input.rating))) * 2) / 2;
-  const recommendedFlag = input.recommended === false ? false : true;
+  const recommendedFlag: boolean | undefined =
+    input.recommended === true ? true : input.recommended === false ? false : undefined;
+  const verifiedFlag = Boolean(input.verified);
 
   const review: UserReview = {
     id,
     title: input.title?.trim() || undefined,
     author: input.author,
-    role: input.role || 'Verified User',
+    role: input.role || 'Community Member',
     rating: clampedRating,
     date: formattedDate,
     experienceDate: input.experienceDate?.trim() || undefined,
-    verified: true,
+    verified: verifiedFlag,
     comment: input.comment,
     pros: input.pros?.trim() || undefined,
     cons: input.cons?.trim() || undefined,
-    recommended: recommendedFlag,
+    ...(recommendedFlag !== undefined ? { recommended: recommendedFlag } : {}),
     helpfulCount: 0,
     status: 'published',
     flagsCount: 0,
@@ -670,7 +673,7 @@ export async function insertUserReviewInD1(input: {
   const statements = [
     db
       .prepare(
-        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, pros, cons, recommended, reviewer_hash, user_id, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, 0, 'published', 0)"
+        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, pros, cons, recommended, reviewer_hash, user_id, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'published', 0)"
       )
       .bind(
         review.id,
@@ -681,10 +684,11 @@ export async function insertUserReviewInD1(input: {
         review.rating,
         review.date,
         review.experienceDate || null,
+        verifiedFlag ? 1 : 0,
         review.comment,
         review.pros || null,
         review.cons || null,
-        recommendedFlag ? 1 : 0,
+        recommendedFlag === undefined ? null : recommendedFlag ? 1 : 0,
         input.reviewerHash || null,
         input.userId || null
       ),
@@ -1457,7 +1461,7 @@ export async function updateOwnReviewInD1(params: {
   experienceDate?: string;
   pros?: string;
   cons?: string;
-  recommended: boolean;
+  recommended: boolean | null;
   comment: string;
 }): Promise<{ review: UserReview; productSlug: string; productRating: number; productReviewCount: number }> {
   const db = await getD1Database();
@@ -1510,7 +1514,7 @@ export async function updateOwnReviewInD1(params: {
         params.experienceDate || null,
         params.pros || null,
         params.cons || null,
-        params.recommended ? 1 : 0,
+        params.recommended === null ? null : params.recommended ? 1 : 0,
         params.comment,
         updatedDate,
         params.reviewId

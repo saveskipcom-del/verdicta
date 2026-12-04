@@ -49,7 +49,8 @@ export async function PATCH(
     const experienceDate = sanitizeText(body.experienceDate, 32);
     const pros = sanitizeText(body.pros, 300);
     const cons = sanitizeText(body.cons, 300);
-    const recommended = body.recommended === false ? false : true;
+    const recommended: boolean | null =
+      body.recommended === true ? true : body.recommended === false ? false : null;
     const comment = sanitizeText(body.comment, 2000);
     const rating = Number(body.rating ?? 5);
 

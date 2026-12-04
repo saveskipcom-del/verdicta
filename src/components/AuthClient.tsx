@@ -141,7 +141,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
         ? 'Editorial Admin'
         : currentUser.role === 'owner'
         ? 'Business / Profile Owner'
-        : 'Verified Reviewer';
+        : 'Community Member';
 
     return (
       <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">

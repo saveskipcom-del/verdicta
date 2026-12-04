@@ -251,7 +251,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   );
   const [pros, setPros] = useState('');
   const [cons, setCons] = useState('');
-  const [recommended, setRecommended] = useState(true);
+  const [recommended, setRecommended] = useState<boolean | null>(null);
   const [comment, setComment] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -267,7 +267,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [editExpDate, setEditExpDate] = useState('');
   const [editPros, setEditPros] = useState('');
   const [editCons, setEditCons] = useState('');
-  const [editRecommended, setEditRecommended] = useState(true);
+  const [editRecommended, setEditRecommended] = useState<boolean | null>(null);
   const [editComment, setEditComment] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -322,8 +322,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             setFlaggedIds(map);
           }
           if (data.user) {
+            const safeRole =
+              data.user.role !== 'admin' &&
+              /^(verified\s+reviewer|verified\s+user)$/i.test(data.user.roleTitle || '')
+                ? ''
+                : data.user.roleTitle || '';
             setAuthorName((prev) => prev || data.user?.name || '');
-            setAuthorRole((prev) => prev || data.user?.roleTitle || '');
+            setAuthorRole((prev) => prev || safeRole);
           } else if (data.profile?.displayName) {
             setAuthorName((prev) => prev || data.profile?.displayName || '');
             setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
@@ -397,9 +402,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   }
 
   const recommendSummary = useMemo(() => {
-    if (communityReviews.length === 0) return null;
-    const recCount = communityReviews.filter((r) => r.recommended !== false).length;
-    return Math.round((recCount / communityReviews.length) * 100);
+    const answered = communityReviews.filter((r) => typeof r.recommended === 'boolean');
+    if (answered.length === 0) return null;
+    const recCount = answered.filter((r) => r.recommended === true).length;
+    return Math.round((recCount / answered.length) * 100);
   }, [communityReviews]);
 
   const myReviewsCount = useMemo(
@@ -485,7 +491,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           productSlug: review.slug,
           title: reviewTitle.trim() || undefined,
           authorName: authorName.trim(),
-          authorRole: authorRole.trim() || 'Verified User',
+          authorRole: authorRole.trim() || 'Community Member',
           rating,
           experienceDate,
           pros: pros.trim() || undefined,
@@ -512,14 +518,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         id: data.id || `user-${Date.now()}`,
         title: reviewTitle.trim() || undefined,
         author: authorName.trim(),
-        role: authorRole.trim() || 'Verified User',
+        role: authorRole.trim() || 'Community Member',
         rating,
         date: 'Just now',
         experienceDate,
         pros: pros.trim() || undefined,
         cons: cons.trim() || undefined,
-        recommended,
-        verified: true,
+        ...(recommended !== null ? { recommended } : {}),
+        verified: authUser?.role === 'admin',
         comment: comment.trim(),
         helpfulCount: 0,
       };
@@ -533,7 +539,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       setRating(5);
       setPros('');
       setCons('');
-      setRecommended(true);
+      setRecommended(null);
       setComment('');
       setRecaptchaToken(null);
       setRecaptchaReset((n) => n + 1);
@@ -557,7 +563,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     setEditExpDate(ur.experienceDate || new Date().toISOString().slice(0, 7));
     setEditPros(ur.pros || '');
     setEditCons(ur.cons || '');
-    setEditRecommended(ur.recommended !== false);
+    setEditRecommended(typeof ur.recommended === 'boolean' ? ur.recommended : null);
     setEditComment(ur.comment);
     setSubmitError(null);
   }
@@ -903,14 +909,15 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
 
             <div className="flex flex-col gap-1">
               <span className="font-label text-label-sm text-light-on-surface">
-                Would you recommend {review.name}?
+                Would you recommend {review.name}? <span className="text-light-outline">(optional)</span>
               </span>
               <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setRecommended(true)}
+                  aria-pressed={recommended === true}
+                  onClick={() => setRecommended((prev) => (prev === true ? null : true))}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
-                    recommended
+                    recommended === true
                       ? 'bg-[#00B67A] text-white'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}
@@ -922,9 +929,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRecommended(false)}
+                  aria-pressed={recommended === false}
+                  onClick={() => setRecommended((prev) => (prev === false ? null : false))}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
-                    !recommended
+                    recommended === false
                       ? 'bg-light-error text-light-on-error'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}
@@ -1271,7 +1279,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       {ur.author}
                     </span>
                     <span className="font-body text-body-sm text-light-on-surface-variant">
-                      · {ur.role}
+                      ·{' '}
+                      {!ur.verified && /^(verified\s+reviewer|verified\s+user)$/i.test(ur.role || '')
+                        ? 'Community Member'
+                        : ur.role}
                     </span>
                     {ur.verified && (
                       <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
@@ -1321,18 +1332,18 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
                         <button
                           type="button"
-                          onClick={() => setEditRecommended(true)}
+                          onClick={() => setEditRecommended((prev) => (prev === true ? null : true))}
                           className={`px-2.5 py-1 font-label text-label-sm ${
-                            editRecommended ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
+                            editRecommended === true ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
                           }`}
                         >
                           Recommends
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditRecommended(false)}
+                          onClick={() => setEditRecommended((prev) => (prev === false ? null : false))}
                           className={`px-2.5 py-1 font-label text-label-sm ${
-                            !editRecommended ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
+                            editRecommended === false ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
                           }`}
                         >
                           Doesn&apos;t recommend

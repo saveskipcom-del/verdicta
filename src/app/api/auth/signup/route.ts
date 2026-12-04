@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const user = await createUserInD1({
       email,
       name,
-      roleTitle: roleTitle || (requestedRole === 'owner' ? 'Company Representative' : 'Verified Reviewer'),
+      roleTitle: roleTitle || (requestedRole === 'owner' ? 'Company Representative' : 'Community Member'),
       role: requestedRole,
       passwordHash,
     });

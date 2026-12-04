@@ -37,7 +37,7 @@ export function MyReviewsClient() {
   const [editExpDate, setEditExpDate] = useState('');
   const [editPros, setEditPros] = useState('');
   const [editCons, setEditCons] = useState('');
-  const [editRecommended, setEditRecommended] = useState(true);
+  const [editRecommended, setEditRecommended] = useState<boolean | null>(null);
   const [editComment, setEditComment] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -131,7 +131,7 @@ export function MyReviewsClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           displayName: displayName.trim(),
-          roleTitle: roleTitle.trim() || 'Verified User',
+          roleTitle: roleTitle.trim() || 'Community Member',
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -155,7 +155,7 @@ export function MyReviewsClient() {
     setEditExpDate(r.experienceDate || new Date().toISOString().slice(0, 7));
     setEditPros(r.pros || '');
     setEditCons(r.cons || '');
-    setEditRecommended(r.recommended !== false);
+    setEditRecommended(typeof r.recommended === 'boolean' ? r.recommended : null);
     setEditComment(r.comment);
     setError(null);
     setNotice(null);
@@ -526,12 +526,7 @@ export function MyReviewsClient() {
               });
               const isEditing = editingId === r.id;
 
-              const reviewsPagination = useMemo(
-    () => paginateItems(reviews, reviewsPage, 6),
-    [reviews, reviewsPage]
-  );
-
-  return (
+              return (
                 <article
                   key={r.id}
                   className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm"
@@ -568,18 +563,18 @@ export function MyReviewsClient() {
                         <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
                           <button
                             type="button"
-                            onClick={() => setEditRecommended(true)}
+                            onClick={() => setEditRecommended((prev) => (prev === true ? null : true))}
                             className={`px-2.5 py-1 font-label text-label-sm ${
-                              editRecommended ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
+                              editRecommended === true ? 'bg-[#00B67A] text-white' : 'bg-light-surface-container-lowest'
                             }`}
                           >
                             Recommends
                           </button>
                           <button
                             type="button"
-                            onClick={() => setEditRecommended(false)}
+                            onClick={() => setEditRecommended((prev) => (prev === false ? null : false))}
                             className={`px-2.5 py-1 font-label text-label-sm ${
-                              !editRecommended ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
+                              editRecommended === false ? 'bg-light-error text-light-on-error' : 'bg-light-surface-container-lowest'
                             }`}
                           >
                             Doesn&apos;t recommend
