@@ -297,7 +297,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
 
           {/* Sticky Right Sidebar: Hybrid Verdict Scorecard */}
           <aside className="hidden lg:flex lg:col-span-4 lg:sticky lg:top-24 flex-col gap-gutter-lg">
-            <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+            <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-hero flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
                 <div className="flex flex-col">
                   <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -373,7 +373,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             </div>
 
             {/* Profile Transparency Card (Trustpilot-inspired) */}
-            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
                 <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
                   Profile Transparency
@@ -429,7 +429,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               {alternatives.map((alt) => (
                 <div
                   key={alt.slug}
-                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-gutter-sm"
+                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card hover:border-light-primary transition-colors flex flex-col justify-between gap-gutter-sm"
                 >
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between">

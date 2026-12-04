@@ -8,11 +8,16 @@ export function SiteFooter() {
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
           <div className="flex flex-col gap-gutter-xs max-w-md">
             <div className="flex items-center gap-gutter-sm">
-              <a href="https://verdicta.org/" className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-primary">
+              <a href="https://verdicta.org/" className="inline-flex items-center gap-2 font-headline text-headline-sm font-bold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-light-primary text-white">
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    verified_user
+                  </span>
+                </span>
                 Verdicta
               </a>
-              <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm">
-                Rubric v4.2
+              <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-[11px] font-semibold">
+                Real-Time Trust Index
               </span>
             </div>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

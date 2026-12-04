@@ -32,7 +32,7 @@ export function DirectoryBrowser({
   const [minScore, setMinScore] = useState<number>(0);
   const [keyword, setKeyword] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('editorial');
-  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const toggleCategory = (slug: CategorySlug) => {
@@ -459,7 +459,7 @@ export function DirectoryBrowser({
                   {filteredAndSorted.map((item) => (
                       <div
                         key={item.slug}
-                        className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors"
+                        className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col justify-between gap-gutter-sm hover:border-light-primary hover:shadow-hero transition-all"
                       >
                         <div className="flex flex-col gap-gutter-xs">
                           <div className="flex items-start justify-between gap-2">

@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import { Space_Grotesk, Inter, IBM_Plex_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SITE_URL } from '@/data/reviews';
 
-const spaceGrotesk = Space_Grotesk({
+const spaceGrotesk = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['600', '700', '800'],
   variable: '--font-space-grotesk',
   display: 'swap',
 });

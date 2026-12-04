@@ -322,6 +322,52 @@ export const getAllProductSummariesFromD1 = cache(async (): Promise<ProductRevie
   }
 });
 
+export const getRecentVerifiedUserReviewsFromD1 = cache(
+  async (limit = 3): Promise<MyReviewItem[]> => {
+    const db = await getD1Database();
+    if (!db) {
+      return PRODUCT_REVIEWS.flatMap((p) =>
+        p.userReviews.slice(0, 1).map((ur) => ({
+          ...ur,
+          productSlug: p.slug,
+          productName: p.name,
+          websiteDomain: p.websiteDomain,
+        }))
+      ).slice(0, limit);
+    }
+
+    try {
+      const res = await db
+        .prepare(
+          `SELECT ur.*, p.name AS product_name, p.website_domain AS website_domain
+           FROM user_reviews ur
+           JOIN products p ON p.slug = ur.product_slug
+           WHERE ur.status = 'published'
+           ORDER BY ur.created_at DESC, ur.helpful_count DESC
+           LIMIT ?`
+        )
+        .bind(limit)
+        .all<UserReviewRow & { product_name: string; website_domain: string }>();
+
+      return (res.results || []).map((row) => ({
+        ...mapUserReviewRow(row),
+        productSlug: row.product_slug,
+        productName: row.product_name || row.product_slug,
+        websiteDomain: row.website_domain || '',
+      }));
+    } catch {
+      return PRODUCT_REVIEWS.flatMap((p) =>
+        p.userReviews.slice(0, 1).map((ur) => ({
+          ...ur,
+          productSlug: p.slug,
+          productName: p.name,
+          websiteDomain: p.websiteDomain,
+        }))
+      ).slice(0, limit);
+    }
+  }
+);
+
 export const getCategoryProductsFromD1 = cache(
   async (category: CategorySlug): Promise<ProductReview[]> => {
     const db = await getD1Database();

@@ -133,8 +133,8 @@ export function SearchBar({
       <form
         onSubmit={handleSubmit}
         role="search"
-        className={`flex items-center w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-colors duration-state-change ${
-          compact ? 'h-9' : ''
+        className={`flex items-center w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all duration-state-change ${
+          compact ? 'h-9' : 'shadow-card p-1'
         }`}
       >
         <span
@@ -169,8 +169,8 @@ export function SearchBar({
         <button
           type="submit"
           aria-label="Submit search"
-          className={`shrink-0 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container transition-colors duration-state-change ${
-            compact ? 'mr-1 px-2.5 py-1 text-label-sm font-label' : 'mr-1.5 px-3 py-1.5'
+          className={`shrink-0 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container transition-colors duration-state-change ${
+            compact ? 'mr-1 px-2.5 py-1 text-label-sm font-label' : 'px-5 py-2'
           }`}
         >
           <span className={compact ? 'font-label text-label-sm' : 'font-label text-label-md'}>
@@ -226,19 +226,22 @@ export function SearchBar({
       )}
 
       {showTrending && (
-        <div className="flex flex-wrap items-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <span className="font-label text-label-sm">Trending:</span>
-          <Link href="https://perplexity-ai.verdicta.org" className="text-light-primary dark:text-dark-primary hover:underline">
-            <span className="font-label text-label-sm">Perplexity Pro</span>
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="https://pages-cloudflare-com.verdicta.org" className="text-light-primary dark:text-dark-primary hover:underline">
-            <span className="font-label text-label-sm">Cloudflare Pages</span>
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="https://linear-app.verdicta.org" className="text-light-primary dark:text-dark-primary hover:underline">
-            <span className="font-label text-label-sm">Linear</span>
-          </Link>
+        <div className="flex flex-wrap items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant pt-0.5">
+          <span className="font-label text-label-sm mr-1">Trending:</span>
+          {[
+            { label: 'Linear', href: 'https://linear-app.verdicta.org' },
+            { label: 'Perplexity Pro', href: 'https://perplexity-ai.verdicta.org' },
+            { label: 'Cloudflare Pages', href: 'https://pages-cloudflare-com.verdicta.org' },
+            { label: 'Notion', href: 'https://notion-so.verdicta.org' },
+          ].map((chip) => (
+            <Link
+              key={chip.label}
+              href={chip.href}
+              className="px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+            >
+              {chip.label}
+            </Link>
+          ))}
         </div>
       )}
     </div>

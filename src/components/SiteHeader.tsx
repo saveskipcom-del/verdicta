@@ -98,19 +98,19 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <header className="sticky top-0 z-30 border-b border-light-outline-variant/80 dark:border-dark-outline-variant bg-white/95 dark:bg-dark-surface-container-lowest/95 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin h-14 md:h-16 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-md lg:gap-gutter-lg min-w-0">
           {renderNavLink(
             '/',
             'flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface shrink-0',
             <>
-              <span className="inline-flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
-                <span className="material-symbols-outlined text-[18px] md:text-[20px]" aria-hidden="true">
-                  fact_check
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-light-primary dark:bg-dark-primary text-white shadow-sm">
+                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                  verified_user
                 </span>
               </span>
-              <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-headline text-headline-sm tracking-tight font-bold text-light-on-surface dark:text-dark-on-surface">
                 Verdicta
               </span>
             </>,
@@ -228,7 +228,7 @@ export function SiteHeader() {
 
           {renderNavLink(
             '/submit?mode=review',
-            'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap',
+            'inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap',
             <span className="text-label-md">Write a review</span>
           )}
         </div>
