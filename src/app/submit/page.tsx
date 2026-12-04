@@ -8,7 +8,7 @@ import { SubmitFormClient } from '@/components/SubmitFormClient';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Write a Review or Submit a Product',
+  title: 'Write a Review or Submit a Profile',
   description:
     'Share a verified practitioner review or nominate a website, SaaS platform, or AI tool for independent testing by Verdicta Lab.',
   path: '/submit',
@@ -17,9 +17,9 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function SubmitPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; product?: string }>;
+  searchParams: Promise<{ mode?: string; product?: string; slug?: string }>;
 }) {
-  const [{ mode, product }, products] = await Promise.all([
+  const [{ mode, product, slug }, products] = await Promise.all([
     searchParams,
     getAllProductSummariesFromD1(),
   ]);
@@ -58,7 +58,7 @@ export default async function SubmitPage({
 
         <SubmitFormClient
           initialMode={initialMode}
-          initialProductSlug={product}
+          initialProductSlug={product || slug}
           products={products}
         />
       </main>

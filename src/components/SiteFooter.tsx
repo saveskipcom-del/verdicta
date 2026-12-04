@@ -58,7 +58,7 @@ export function SiteFooter() {
               <span className="font-label text-label-md">My Reviews</span>
             </Link>
             <Link href="/submit" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
-              <span className="font-label text-label-md">Submit a Product</span>
+              <span className="font-label text-label-md">Submit a Profile</span>
             </Link>
             <Link href="/admin" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
               <span className="font-label text-label-md">Editorial Admin</span>

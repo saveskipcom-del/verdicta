@@ -290,7 +290,7 @@ export function buildDirectoryJsonLd({
         mainEntity: {
           '@type': 'ItemList',
           numberOfItems: reviews.length,
-          itemListElement: reviews.map((r, index) => ({
+          itemListElement: reviews.slice(0, 24).map((r, index) => ({
             '@type': 'ListItem',
             position: index + 1,
             name: r.name,

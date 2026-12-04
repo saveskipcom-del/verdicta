@@ -66,10 +66,10 @@ export default async function SearchPage({
           {results.length === 0 ? (
             <div className="p-gutter-xl rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col items-start gap-gutter-md">
               <h2 className="font-headline text-headline-sm text-light-on-surface">
-                No reviewed product matched &ldquo;{query}&rdquo;
+                No reviewed profile matched &ldquo;{query}&rdquo;
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                Try searching by category (SaaS, AI, Hosting, Design) or request a lab review for this product.
+                Try searching by category (SaaS, AI, Hosting, Design, Fintech, E-Commerce, Security, DevTools) or request a lab review for this profile.
               </p>
               <div className="flex flex-wrap gap-gutter-sm">
                 <Link
@@ -82,7 +82,7 @@ export default async function SearchPage({
                   href="/submit"
                   className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
                 >
-                  Submit product for review
+                  Submit profile for review
                 </Link>
               </div>
             </div>

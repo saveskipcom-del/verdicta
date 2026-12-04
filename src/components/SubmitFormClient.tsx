@@ -225,7 +225,7 @@ export function SubmitFormClient({
               : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
           }`}
         >
-          Submit a product for lab testing
+          Submit a profile for lab testing
         </button>
         <button
           type="button"

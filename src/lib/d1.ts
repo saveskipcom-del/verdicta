@@ -217,6 +217,13 @@ function safeJsonParse<T>(raw: string, fallback: T): T {
   }
 }
 
+const DEFAULT_AUTHOR = {
+  name: 'Verdicta Editorial Lab',
+  role: 'Staff Analyst',
+  avatarUrl: '',
+  testDuration: '30-day benchmark',
+};
+
 function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
   return {
     slug: row.slug,
@@ -245,26 +252,19 @@ function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
     featured: Boolean(row.featured),
     claimed: Boolean(row.claimed),
     readTime: row.read_time,
-    author: safeJsonParse(row.author_json, {
-      name: 'Verdicta Editorial Lab',
-      role: 'Staff Analyst',
-      avatarUrl: '',
-      testDuration: '30-day benchmark',
-    }),
+    author: row.author_json ? safeJsonParse(row.author_json, DEFAULT_AUTHOR) : DEFAULT_AUTHOR,
     heroImageUrl: row.hero_image_url,
     heroImageAlt: row.hero_image_alt,
-    pros: safeJsonParse<string[]>(row.pros_json, []),
-    cons: safeJsonParse<string[]>(row.cons_json, []),
-    benchmarks: safeJsonParse<BenchmarkMetric[]>(row.benchmarks_json, []),
-    pricingTiers: safeJsonParse<{ name: string; price: string; notes: string }[]>(
-      row.pricing_tiers_json,
-      []
-    ),
-    longFormSections: safeJsonParse<{ heading: string; body: string }[]>(
-      row.long_form_sections_json,
-      []
-    ),
-    faqs: safeJsonParse<ReviewFAQ[]>(row.faqs_json, []),
+    pros: row.pros_json ? safeJsonParse<string[]>(row.pros_json, []) : [],
+    cons: row.cons_json ? safeJsonParse<string[]>(row.cons_json, []) : [],
+    benchmarks: row.benchmarks_json ? safeJsonParse<BenchmarkMetric[]>(row.benchmarks_json, []) : [],
+    pricingTiers: row.pricing_tiers_json
+      ? safeJsonParse<{ name: string; price: string; notes: string }[]>(row.pricing_tiers_json, [])
+      : [],
+    longFormSections: row.long_form_sections_json
+      ? safeJsonParse<{ heading: string; body: string }[]>(row.long_form_sections_json, [])
+      : [],
+    faqs: row.faqs_json ? safeJsonParse<ReviewFAQ[]>(row.faqs_json, []) : [],
     userReviews: reviews,
     primaryCompetitorSlug: row.primary_competitor_slug,
     schemaCategory: row.schema_category,
@@ -298,13 +298,46 @@ function mapUserReviewRow(row: UserReviewRow): UserReview {
   };
 }
 
+const SUMMARY_SELECT_COLUMNS = [
+  'slug',
+  'name',
+  'sub_category',
+  'category',
+  'category_label',
+  'tagline',
+  'summary',
+  'editorial_verdict',
+  'editorial_score',
+  'user_rating',
+  'user_review_count',
+  'starting_price',
+  'starting_price_numeric',
+  'has_free_tier',
+  'is_open_source',
+  'platforms',
+  'best_for',
+  'website_url',
+  'affiliate_url',
+  'website_domain',
+  'updated_at',
+  'updated_iso',
+  'badge',
+  'featured',
+  'claimed',
+  'read_time',
+  'hero_image_url',
+  'hero_image_alt',
+  'primary_competitor_slug',
+  'schema_category',
+].join(', ');
+
 export const getAllProductSummariesFromD1 = cache(async (): Promise<ProductReview[]> => {
   const db = await getD1Database();
   if (!db) return PRODUCT_REVIEWS;
 
   try {
     const productsRes = await db
-      .prepare('SELECT * FROM products ORDER BY featured DESC, editorial_score DESC')
+      .prepare(`SELECT ${SUMMARY_SELECT_COLUMNS} FROM products ORDER BY featured DESC, editorial_score DESC`)
       .all<ProductRow>();
 
     const productRows = productsRes.results || [];
