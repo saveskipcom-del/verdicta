@@ -37,7 +37,7 @@ export default async function AboutPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               About Us
             </span>
           </nav>
@@ -46,43 +46,43 @@ export default async function AboutPage() {
             Zero Sponsored Placements · 100% Independent
           </span>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Built to measure software trust without pay-to-play bias
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
+          <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl">
             Verdicta is an open trust index pairing hands-on engineering benchmarks with verified buyer and practitioner reviews across every modern SaaS, AI, hosting, commerce, security, and fintech platform.
           </p>
         </header>
 
         {/* Live Platform Metrics */}
         <section aria-label="Platform Statistics" className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card">
             <span className="font-mono text-mono-sm text-light-on-surface-variant uppercase block">
               Indexed Profiles
             </span>
-            <span className="font-display text-[32px] font-bold text-light-primary dark:text-dark-primary tabular-nums">
+            <span className="font-display text-[32px] font-bold text-light-primary tabular-nums">
               {products.length.toLocaleString()}
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
               Each profile hosts a canonical subdomain directory &amp; live scorecard.
             </p>
           </div>
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card">
             <span className="font-mono text-mono-sm text-light-on-surface-variant uppercase block">
               Aggregated User Ratings
             </span>
-            <span className="font-display text-[32px] font-bold text-light-secondary dark:text-dark-secondary tabular-nums">
+            <span className="font-display text-[32px] font-bold text-light-secondary tabular-nums">
               {totalUserRatings.toLocaleString()}+
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
               Account-verified community scores protected by reCAPTCHA v2 anti-bot checks.
             </p>
           </div>
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card">
             <span className="font-mono text-mono-sm text-light-on-surface-variant uppercase block">
               Covered Sectors
             </span>
-            <span className="font-display text-[32px] font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-display text-[32px] font-bold text-light-on-surface tabular-nums">
               {CATEGORIES.length}
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
@@ -93,8 +93,8 @@ export default async function AboutPage() {
 
         {/* Core Trust Pillars */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-          <article className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-2">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <article className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               1. Dual-Layer Verification (Lab + Community)
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -106,8 +106,8 @@ export default async function AboutPage() {
             </p>
           </article>
 
-          <article className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-2">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <article className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               2. Strict Zero Pay-to-Remove Guarantee
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -119,8 +119,8 @@ export default async function AboutPage() {
             </p>
           </article>
 
-          <article className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-2">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <article className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               3. Account &amp; Anti-Abuse Accountability
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -132,8 +132,8 @@ export default async function AboutPage() {
             </p>
           </article>
 
-          <article className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-2">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <article className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               4. Open Edge Architecture
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -147,7 +147,7 @@ export default async function AboutPage() {
           </article>
         </section>
 
-        <section className="p-gutter-lg rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <section className="p-gutter-lg rounded-md bg-light-primary text-light-on-primary flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md">Ready to contribute or verify your company?</h2>
             <p className="font-body text-body-sm opacity-90">

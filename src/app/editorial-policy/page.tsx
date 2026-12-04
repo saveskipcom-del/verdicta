@@ -32,17 +32,17 @@ export default function EditorialPolicyPage() {
             <span aria-hidden="true">/</span>
             <span className="font-label text-label-md text-light-on-surface">Editorial Policy</span>
           </nav>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Editorial Policy &amp; Independence
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-lg text-light-on-surface-variant">
             Verdicta never accepts payment for review placement, score adjustments, or expedited coverage.
           </p>
         </div>
 
-        <div className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               1. Self-funded software subscriptions
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -51,7 +51,7 @@ export default function EditorialPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               2. Zero affiliate score influence
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -60,7 +60,7 @@ export default function EditorialPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               3. Quarterly re-testing &amp; corrections
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">

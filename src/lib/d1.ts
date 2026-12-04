@@ -1,7 +1,9 @@
 import { cache } from 'react';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import {
+  CATEGORIES,
   PRODUCT_REVIEWS,
+  normalizeCategorySlug,
   type BenchmarkMetric,
   type CategorySlug,
   type ProductReview,
@@ -225,12 +227,15 @@ const DEFAULT_AUTHOR = {
 };
 
 function mapProductRow(row: ProductRow, reviews: UserReview[]): ProductReview {
+  const canonicalCategory = normalizeCategorySlug(row.category);
+  const canonicalLabel =
+    CATEGORIES.find((c) => c.slug === canonicalCategory)?.name || row.category_label;
   return {
     slug: row.slug,
     name: row.name,
     subCategory: row.sub_category,
-    category: row.category as CategorySlug,
-    categoryLabel: row.category_label,
+    category: canonicalCategory,
+    categoryLabel: canonicalLabel,
     tagline: row.tagline,
     summary: row.summary,
     editorialVerdict: row.editorial_verdict,

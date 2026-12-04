@@ -52,11 +52,16 @@ export default async function HomePage() {
     };
   });
 
+  // Prioritize categories that have live profiles first, filling up to 8 featured sectors on the homepage
+  const featuredCategories = [...categoryStats]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
   return (
     <>
       <JsonLd data={buildWebsiteJsonLd(reviews)} />
 
-      <div className="hero-ambient border-b border-light-outline-variant/60 dark:border-dark-outline-variant">
+      <div className="hero-ambient border-b border-light-outline-variant/60">
         {/* Split Discovery Hero */}
         <section
           aria-labelledby="hero-heading"
@@ -64,7 +69,7 @@ export default async function HomePage() {
         >
           {/* Left Hero Column */}
           <div className="lg:col-span-7 flex flex-col gap-5">
-            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container border border-emerald-200 dark:border-emerald-800 text-light-on-secondary-container dark:text-dark-on-secondary-container">
+            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-light-secondary-container border border-emerald-200 text-light-on-secondary-container">
               <span className="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true" />
               <span className="font-label text-label-sm">
                 {totalUserReviewsCount.toLocaleString()}+ verified reviews &amp; lab benchmarks
@@ -73,12 +78,12 @@ export default async function HomePage() {
 
             <h1
               id="hero-heading"
-              className="font-display text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.07] tracking-tight font-extrabold text-light-on-surface dark:text-dark-on-surface text-balance"
+              className="font-display text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.07] tracking-tight font-extrabold text-light-on-surface text-balance"
             >
               Find brands you can actually trust.
             </h1>
 
-            <p className="font-body text-body-md lg:text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl text-pretty">
+            <p className="font-body text-body-md lg:text-body-lg text-light-on-surface-variant max-w-xl text-pretty">
               Real-time TrustScores, editorial lab benchmarks, and verified practitioner reviews across {reviews.length} software tools, AI apps, and web platforms.
             </p>
 
@@ -95,13 +100,13 @@ export default async function HomePage() {
             <div className="lg:col-span-5">
               <Link
                 href={getReviewPublicUrl(heroFeatured)}
-                className="block rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-hero p-6 hover:border-light-primary transition-all duration-state-change"
+                className="block rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-hero p-6 hover:border-light-primary transition-all duration-state-change"
               >
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-light-outline-variant/70 dark:border-dark-outline-variant">
-                  <span className="px-2.5 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-light-outline-variant/70">
+                  <span className="px-2.5 py-1 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">
                     Top Rated · {heroFeatured.categoryLabel}
                   </span>
-                  <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline">
+                  <span className="font-mono text-mono-sm text-light-outline">
                     {heroFeatured.websiteDomain}
                   </span>
                 </div>
@@ -112,26 +117,26 @@ export default async function HomePage() {
                       {heroFeatured.name.slice(0, 1).toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-headline text-headline-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                      <div className="font-headline text-headline-sm font-bold text-light-on-surface truncate">
                         {heroFeatured.name}
                       </div>
-                      <div className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <div className="font-body text-body-sm text-light-on-surface-variant">
                         {heroFeatured.userReviewCount.toLocaleString()} verified reviews
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="font-display text-[36px] leading-none font-bold text-light-secondary dark:text-dark-secondary tabular-nums">
+                    <div className="font-display text-[36px] leading-none font-bold text-light-secondary tabular-nums">
                       {heroFeatured.userRating.toFixed(1)}
                     </div>
-                    <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                    <div className="font-label text-label-sm text-light-on-surface-variant mt-1">
                       Trust Score
                     </div>
                   </div>
                 </div>
 
                 {/* Distribution Snapshot */}
-                <div className="flex flex-col gap-1.5 py-3 border-y border-light-outline-variant/70 dark:border-dark-outline-variant">
+                <div className="flex flex-col gap-1.5 py-3 border-y border-light-outline-variant/70">
                   {[
                     { label: '5★', pct: 84 },
                     { label: '4★', pct: 11 },
@@ -141,7 +146,7 @@ export default async function HomePage() {
                   ].map((row) => (
                     <div key={row.label} className="flex items-center gap-2.5 text-[11px] font-mono">
                       <span className="w-6 text-light-on-surface-variant">{row.label}</span>
-                      <div className="flex-1 h-2 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
+                      <div className="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
                         <div
                           className="h-full rounded-full bg-light-secondary"
                           style={{ width: `${row.pct}%` }}
@@ -155,29 +160,29 @@ export default async function HomePage() {
                 </div>
 
                 {/* Editorial & AI Sentiment Digest */}
-                <div className="mt-4 p-3.5 rounded-md bg-light-surface-variant/80 dark:bg-dark-surface-container border border-light-primary/15 flex flex-col gap-1">
-                  <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                <div className="mt-4 p-3.5 rounded-md bg-light-surface-variant/80 border border-light-primary/15 flex flex-col gap-1">
+                  <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary">
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       auto_awesome
                     </span>
                     Editorial &amp; Sentiment Digest
                   </span>
-                  <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface line-clamp-2">
+                  <p className="font-body text-body-sm text-light-on-surface line-clamp-2">
                     {heroFeatured.editorialVerdict}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mt-3">
-                  <div className="p-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container">
-                    <div className="font-mono text-label-lg font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                  <div className="p-3 rounded-md border border-light-outline-variant bg-light-surface-container-low/60">
+                    <div className="font-mono text-label-lg font-bold text-light-on-surface tabular-nums">
                       {heroFeatured.editorialScore.toFixed(1)} / 10
                     </div>
                     <div className="font-label text-label-sm text-light-on-surface-variant">
                       Lab Benchmark
                     </div>
                   </div>
-                  <div className="p-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container">
-                    <div className="font-mono text-label-lg font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                  <div className="p-3 rounded-md border border-light-outline-variant bg-light-surface-container-low/60">
+                    <div className="font-mono text-label-lg font-bold text-light-on-surface truncate">
                       {heroFeatured.startingPrice}
                     </div>
                     <div className="font-label text-label-sm text-light-on-surface-variant">
@@ -198,25 +203,28 @@ export default async function HomePage() {
             <div>
               <h2
                 id="sectors-heading"
-                className="font-headline text-headline-md lg:text-[26px] tracking-tight text-light-on-surface dark:text-dark-on-surface"
+                className="font-headline text-headline-md lg:text-[26px] tracking-tight text-light-on-surface"
               >
-                Explore sectors
+                Explore categories
               </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-                Select a sector to browse verified benchmarks and community TrustScores.
+              <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                {CATEGORIES.length} Trust categories &amp; 180+ specialties—browse verified profiles by sector.
               </p>
             </div>
-            <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {reviews.length} indexed profiles
-            </span>
+            <Link
+              href="/categories"
+              className="font-label text-label-md text-light-primary hover:underline shrink-0"
+            >
+              View all {CATEGORIES.length} categories →
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-            {categoryStats.map((cat) => (
+            {featuredCategories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/categories/${cat.slug}`}
-                className="group p-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card hover:border-light-primary hover:shadow-hero transition-all duration-state-change flex flex-col gap-4"
+                className="group p-5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card hover:border-light-primary hover:shadow-hero transition-all duration-state-change flex flex-col gap-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span
@@ -226,17 +234,19 @@ export default async function HomePage() {
                       {cat.style.icon}
                     </span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-[11px] font-semibold tabular-nums">
-                    Avg {cat.avgRating.toFixed(1)} ★
+                  <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold tabular-nums">
+                    {cat.count > 0 ? `Avg ${cat.avgRating.toFixed(1)} ★` : `${cat.subcategories.length} topics`}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-headline text-headline-sm font-semibold text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary transition-colors">
+                  <h3 className="font-headline text-headline-sm font-semibold text-light-on-surface group-hover:text-light-primary transition-colors">
                     {cat.name}
                   </h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-                    {cat.count} verified profiles
+                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                    {cat.count > 0
+                      ? `${cat.count} verified profiles`
+                      : cat.subcategories.slice(0, 2).join(' · ')}
                   </p>
                 </div>
               </Link>
@@ -254,7 +264,7 @@ export default async function HomePage() {
               <span className="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true" />
               <h2
                 id="recent-reviews-heading"
-                className="font-headline text-headline-md lg:text-[26px] tracking-tight text-light-on-surface dark:text-dark-on-surface"
+                className="font-headline text-headline-md lg:text-[26px] tracking-tight text-light-on-surface"
               >
                 Recent verified reviews
               </h2>
@@ -273,16 +283,16 @@ export default async function HomePage() {
               return (
                 <article
                   key={ur.id}
-                  className="p-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col justify-between gap-4"
+                  className="p-5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col justify-between gap-4"
                 >
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container font-label font-semibold text-light-primary shrink-0">
+                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low font-label font-semibold text-light-primary shrink-0">
                           {ur.author.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                          <div className="font-label text-label-md text-light-on-surface truncate">
                             {ur.author}
                           </div>
                           <a
@@ -293,23 +303,23 @@ export default async function HomePage() {
                           </a>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
                         {ur.rating.toFixed(1)} ★
                       </span>
                     </div>
 
                     {ur.title && (
-                      <h3 className="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface line-clamp-1">
+                      <h3 className="font-headline text-label-lg text-light-on-surface line-clamp-1">
                         {ur.title}
                       </h3>
                     )}
 
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-3 text-pretty">
+                    <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-3 text-pretty">
                       {ur.comment}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-light-outline-variant/80 dark:border-dark-outline-variant text-[12px] text-light-on-surface-variant">
+                  <div className="flex items-center justify-between pt-3 border-t border-light-outline-variant/80 text-[12px] text-light-on-surface-variant">
                     <span className="inline-flex items-center gap-1.5">
                       <TrustStars rating={ur.rating} size="xs" />
                       <span>{ur.verified ? 'Verified' : 'Community'}</span>
@@ -329,44 +339,44 @@ export default async function HomePage() {
 
         {/* 3 Trust Pillars */}
         <section aria-label="Verification Standards" className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-          <div className="p-6 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2.5">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900 text-light-secondary">
+          <div className="p-6 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2.5">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-100 text-light-secondary">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 verified_user
               </span>
             </span>
-            <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h3 className="font-headline text-headline-sm text-light-on-surface">
               Benchmark &amp; CAPTCHA-backed
             </h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               Every review submission is protected by Google reCAPTCHA v2, D1 rate limits, and real practitioner experience dates.
             </p>
           </div>
 
-          <div className="p-6 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2.5">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-900 text-light-primary">
+          <div className="p-6 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2.5">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 text-light-primary">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 shield
               </span>
             </span>
-            <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h3 className="font-headline text-headline-sm text-light-on-surface">
               Zero pay-to-remove
             </h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               Companies cannot pay to hide critical feedback. Claimed owners can verify via DNS TXT and post public responses transparently.
             </p>
           </div>
 
-          <div className="p-6 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2.5">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900 text-amber-600">
+          <div className="p-6 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2.5">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-amber-50 border border-amber-100 text-amber-600">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 schedule
               </span>
             </span>
-            <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h3 className="font-headline text-headline-sm text-light-on-surface">
               Direct wildcard TrustBadges
             </h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               Every indexed site has a dedicated wildcard subdomain profile and an embeddable live SVG TrustScore widget.
             </p>
           </div>

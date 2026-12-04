@@ -30,22 +30,22 @@ export default function ReviewerGuidelinesPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Reviewer Guidelines
             </span>
           </nav>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Reviewer &amp; Community Guidelines
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-lg text-light-on-surface-variant">
             Keeping Verdicta useful requires constructive, first-hand feedback from real practitioners—protected equally from vendor censorship and astroturfing.
           </p>
         </header>
 
-        <div className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               1. Share real, first-hand software experience
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -54,7 +54,7 @@ export default function ReviewerGuidelinesPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               2. No conflicts of interest or paid incentives
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -63,7 +63,7 @@ export default function ReviewerGuidelinesPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               3. Respect privacy &amp; keep criticism constructive
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -72,7 +72,7 @@ export default function ReviewerGuidelinesPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               4. Community flagging &amp; transparent disputes
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">

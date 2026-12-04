@@ -206,7 +206,9 @@ function buildGeminiPrompt(
   existingSlugs: string[]
 ): string {
   const categorySlugs = CATEGORIES.map((c) => c.slug).join(' | ');
-  const categoryList = CATEGORIES.map((c) => `${c.slug} (${c.name})`).join(', ');
+  const categoryList = CATEGORIES.map(
+    (c) => `${c.slug} (${c.name}: ${c.subcategories.slice(0, 6).join(', ')})`
+  ).join('; ');
 
   return `You are Verdicta's Senior Technical Analyst creating an independent, authoritative product/website review for Verdicta (verdicta.org).
 
@@ -391,8 +393,8 @@ export async function generateProductReviewWithGemini(params: {
   }
 
   const allowedCats = new Set<CategorySlug>(CATEGORIES.map((c) => c.slug));
-  const rawCat = String(parsed.category || 'saas').toLowerCase() as CategorySlug;
-  const safeCategory: CategorySlug = allowedCats.has(rawCat) ? rawCat : 'saas';
+  const rawCat = String(parsed.category || 'electronics-technology').toLowerCase() as CategorySlug;
+  const safeCategory: CategorySlug = allowedCats.has(rawCat) ? rawCat : 'electronics-technology';
 
   const safeCompetitor =
     typeof parsed.primaryCompetitorSlug === 'string' &&

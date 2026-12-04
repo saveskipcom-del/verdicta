@@ -133,12 +133,12 @@ export function SearchBar({
       <form
         onSubmit={handleSubmit}
         role="search"
-        className={`flex items-center w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all duration-state-change ${
+        className={`flex items-center w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all duration-state-change ${
           compact ? 'h-9' : 'shadow-card p-1'
         }`}
       >
         <span
-          className={`material-symbols-outlined text-light-outline dark:text-dark-outline shrink-0 ${
+          className={`material-symbols-outlined text-light-outline shrink-0 ${
             compact ? 'text-[18px] pl-2.5' : 'text-[20px] pl-3'
           }`}
           aria-hidden="true"
@@ -162,14 +162,14 @@ export function SearchBar({
             if (e.key === 'Escape') setOpen(false);
           }}
           placeholder={placeholder}
-          className={`w-full min-w-0 border-0 bg-transparent text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none focus:ring-0 ${
+          className={`w-full min-w-0 border-0 bg-transparent text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-0 ${
             compact ? 'px-2 py-1 text-body-sm' : 'px-3 py-2.5 text-body-md'
           }`}
         />
         <button
           type="submit"
           aria-label="Submit search"
-          className={`shrink-0 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container transition-colors duration-state-change ${
+          className={`shrink-0 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ${
             compact ? 'mr-1 px-2.5 py-1 text-label-sm font-label' : 'px-5 py-2'
           }`}
         >
@@ -183,7 +183,7 @@ export function SearchBar({
         <div
           role="listbox"
           aria-label="Suggested reviews"
-          className={`absolute left-0 right-0 z-40 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-md ${
+          className={`absolute left-0 right-0 z-40 rounded-md border border-light-outline-variant bg-light-surface-container-lowest divide-y divide-light-outline-variant shadow-md ${
             compact ? 'top-11 min-w-[280px]' : 'top-12'
           }`}
         >
@@ -195,17 +195,17 @@ export function SearchBar({
                 setOpen(false);
                 onNavigate?.();
               }}
-              className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors"
+              className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-light-surface-container-low transition-colors"
             >
               <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">
+                <span className="font-label text-label-lg text-light-on-surface truncate">
                   {item.name}
                 </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                <span className="font-body text-body-sm text-light-on-surface-variant truncate">
                   {item.subCategory} · {item.startingPrice}
                 </span>
               </div>
-              <span className="font-mono text-mono-md text-light-secondary dark:text-dark-secondary tabular-nums shrink-0">
+              <span className="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">
                 {item.editorialScore.toFixed(1)} / 10
               </span>
             </a>
@@ -213,7 +213,7 @@ export function SearchBar({
           <button
             type="button"
             onClick={() => navigateToPortalPath(`/search?q=${encodeURIComponent(query.trim())}`)}
-            className="w-full flex items-center justify-between px-3.5 py-2 bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary hover:underline text-left"
+            className="w-full flex items-center justify-between px-3.5 py-2 bg-light-surface-container-low text-light-primary hover:underline text-left"
           >
             <span className="font-label text-label-md truncate">
               Search all results for &ldquo;{query.trim()}&rdquo;
@@ -226,7 +226,7 @@ export function SearchBar({
       )}
 
       {showTrending && (
-        <div className="flex flex-wrap items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant pt-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-light-on-surface-variant pt-0.5">
           <span className="font-label text-label-sm mr-1">Trending:</span>
           {[
             { label: 'Linear', href: 'https://linear-app.verdicta.org' },
@@ -237,7 +237,7 @@ export function SearchBar({
             <Link
               key={chip.label}
               href={chip.href}
-              className="px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+              className="px-2.5 py-1 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
             >
               {chip.label}
             </Link>

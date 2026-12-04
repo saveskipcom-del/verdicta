@@ -19,7 +19,7 @@ export function parseProductPayload(
     );
   }
 
-  const category = sanitizeText(body.category, 30) as CategorySlug;
+  const category = sanitizeText(body.category, 48) as CategorySlug;
   const catMeta = CATEGORIES.find((c) => c.slug === category);
   if (!catMeta) {
     throw new Error('Invalid category.');

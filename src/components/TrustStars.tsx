@@ -58,7 +58,7 @@ export function TrustStars({
         })}
       </div>
       {(showLabel || showScore) && (
-        <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+        <span className="font-label text-label-sm text-light-on-surface whitespace-nowrap">
           {showLabel ? meta.label : ''}
           {showLabel && showScore ? ' · ' : ''}
           {showScore ? `${safeRating.toFixed(1)}` : ''}
@@ -113,7 +113,7 @@ export function InteractiveStarPicker({ value, onChange }: InteractiveStarPicker
           );
         })}
       </div>
-      <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+      <span className="font-label text-label-md text-light-on-surface">
         {STAR_LABELS[Math.round(displayVal)] || `${displayVal.toFixed(1)} ★`}
       </span>
     </div>

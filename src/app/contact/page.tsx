@@ -31,15 +31,15 @@ export default function ContactPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Contact Us
             </span>
           </nav>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Contact Verdicta
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose">
             Reach our independent editorial lab, trust moderation desk, or business verification support team. Typical response window is within 1–2 business days.
           </p>
         </div>
@@ -50,14 +50,14 @@ export default function ContactPage() {
           </div>
 
           <aside className="lg:col-span-4 flex flex-col gap-gutter-md">
-            <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
-              <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
                 Direct Channels
               </h2>
 
               <div className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-light-primary">Editorial &amp; Corrections</span>
-                <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono text-mono-sm text-light-on-surface">
                   editorial@verdicta.org
                 </span>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -65,9 +65,9 @@ export default function ContactPage() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-1 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-col gap-1 pt-gutter-sm border-t border-light-outline-variant">
                 <span className="font-label text-label-sm text-light-secondary">Business Profiles &amp; Trust</span>
-                <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono text-mono-sm text-light-on-surface">
                   trust@verdicta.org
                 </span>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -75,11 +75,11 @@ export default function ContactPage() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-1 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+              <div className="flex flex-col gap-1 pt-gutter-sm border-t border-light-outline-variant">
+                <span className="font-label text-label-sm text-light-on-surface">
                   Privacy &amp; Legal
                 </span>
-                <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono text-mono-sm text-light-on-surface">
                   legal@verdicta.org
                 </span>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -88,8 +88,8 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
-              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2">
+              <span className="font-label text-label-md text-light-on-surface">
                 Quick Self-Service Links
               </span>
               <Link href="/claim" className="font-label text-label-sm text-light-primary hover:underline">

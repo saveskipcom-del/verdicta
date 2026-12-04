@@ -82,10 +82,9 @@ export function RecaptchaV2({ onVerify, resetTrigger = 0 }: RecaptchaV2Props) {
           if (cancelled || !containerRef.current || widgetIdRef.current !== null || !window.grecaptcha) {
             return;
           }
-          const isDark = document.documentElement.classList.contains('dark');
           widgetIdRef.current = window.grecaptcha.render(containerRef.current, {
             sitekey: RECAPTCHA_SITE_KEY,
-            theme: isDark ? 'dark' : 'light',
+            theme: 'light',
             callback: (token: string) => onVerifyRef.current(token),
             'expired-callback': () => onVerifyRef.current(null),
             'error-callback': () => onVerifyRef.current(null),

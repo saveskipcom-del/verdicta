@@ -30,12 +30,12 @@ export default function TermsOfServicePage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Terms of Service
             </span>
           </nav>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Terms of Service
           </h1>
           <p className="font-mono text-mono-sm text-light-on-surface-variant">
@@ -43,9 +43,9 @@ export default function TermsOfServicePage() {
           </p>
         </header>
 
-        <article className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <article className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               1. Acceptance of Terms
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -58,7 +58,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               2. Accounts &amp; Role-Based Access
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -67,7 +67,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               3. Review Authenticity &amp; Prohibited Conduct
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -80,7 +80,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               4. Claimed Company Profiles &amp; Official Replies
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -93,7 +93,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               5. License to User Content &amp; TrustBadge Widgets
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -106,7 +106,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               6. Disclaimers &amp; Limitation of Liability
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -115,7 +115,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               7. Questions &amp; Notices
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">

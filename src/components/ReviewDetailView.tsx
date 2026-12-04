@@ -44,20 +44,20 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
         {/* SEO Breadcrumb (subdomain-safe) */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          className="flex flex-wrap items-center gap-gutter-sm text-light-on-surface-variant"
         >
-          <a href={portalHref('/')} className="hover:text-light-primary dark:hover:text-dark-primary">
+          <a href={portalHref('/')} className="hover:text-light-primary">
             <span className="font-label text-label-md">Home</span>
           </a>
           <span aria-hidden="true">/</span>
           <a
             href={portalHref(`/categories/${review.category}`)}
-            className="hover:text-light-primary dark:hover:text-dark-primary"
+            className="hover:text-light-primary"
           >
             <span className="font-label text-label-md">{review.categoryLabel}</span>
           </a>
           <span aria-hidden="true">/</span>
-          <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <span className="font-label text-label-md text-light-on-surface">
             {review.name} ({review.websiteDomain}) Review
           </span>
         </nav>
@@ -78,11 +78,11 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     <span className="font-label text-label-sm">{review.badge}</span>
                   </span>
                 )}
-                <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary px-2.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                <span className="font-mono text-mono-sm text-light-primary px-2.5 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant">
                   {getReviewPublicUrl(review).replace(/^https?:\/\//, '')}
                 </span>
                 {review.claimed ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8] border-[#00B67A]/40">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-[#00B67A]/10 text-[#008A5C] border-[#00B67A]/40">
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                       verified
                     </span>
@@ -91,7 +91,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 ) : (
                   <a
                     href={portalHref(`/claim?product=${review.slug}`)}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary hover:text-light-primary transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                       domain
@@ -99,7 +99,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     Unclaimed · Claim profile
                   </a>
                 )}
-                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono text-mono-sm text-light-on-surface-variant">
                   Updated {review.updatedAt}
                 </span>
               </div>
@@ -108,13 +108,13 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 <TrustStars rating={review.userRating} size="md" showLabel showScore />
                 <a
                   href="#user-reviews"
-                  className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary hover:underline"
+                  className="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary hover:underline"
                 >
                   ({review.userReviewCount.toLocaleString()} reviews)
                 </a>
               </div>
 
-              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
                 {seoHeadline}
               </h1>
 
@@ -123,13 +123,13 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   src={review.author.avatarUrl}
                   alt={review.author.name}
                   fallbackLabel={review.author.name[0]}
-                  className="w-10 h-10 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant shrink-0"
+                  className="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0"
                 />
                 <div className="flex flex-col">
-                  <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  <span className="font-label text-label-md text-light-on-surface">
                     {review.author.name} · {review.author.role}
                   </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant">
                     {review.author.testDuration} · {review.readTime}
                   </span>
                 </div>
@@ -137,21 +137,21 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             </header>
 
             {/* Mobile Verdict CTA Card */}
-            <section className="lg:hidden p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+            <section className="lg:hidden p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
                     Editorial Score
                   </span>
-                  <span className="font-headline text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
+                  <span className="font-headline text-headline-lg text-light-primary tabular-nums">
                     {review.editorialScore.toFixed(1)} / 10
                   </span>
                 </div>
                 <a href="#user-reviews" className="text-right hover:underline">
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
                     User Rating
                   </span>
-                  <span className="font-headline text-headline-sm text-light-secondary dark:text-dark-secondary tabular-nums">
+                  <span className="font-headline text-headline-sm text-light-secondary tabular-nums">
                     {review.userRating.toFixed(1)} ★ ({review.userReviewCount.toLocaleString()})
                   </span>
                 </a>
@@ -160,7 +160,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 href={visitUrl}
                 target="_blank"
                 rel={visitRel}
-                className="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+                className="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded bg-light-primary text-light-on-primary"
               >
                 <span className="font-label text-label-lg">Visit {review.websiteDomain}</span>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -174,21 +174,21 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               alt={review.heroImageAlt}
               fallbackLabel={`${review.name} Interface`}
               priority
-              className="w-full h-48 sm:h-56 lg:h-80 object-cover rounded-md border border-light-outline-variant dark:border-dark-outline-variant"
+              className="w-full h-48 sm:h-56 lg:h-80 object-cover rounded-md border border-light-outline-variant"
             />
 
             {/* Editorial Verdict Summary */}
             <section
               aria-labelledby="verdict-summary-heading"
-              className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs"
+              className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs"
             >
               <h2
                 id="verdict-summary-heading"
-                className="font-label text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary"
+                className="font-label text-label-sm uppercase tracking-wider text-light-primary"
               >
                 Bottom Line Verdict
               </h2>
-              <p className="font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
+              <p className="font-body text-body-md lg:text-body-lg text-light-on-surface text-pretty">
                 {review.editorialVerdict}
               </p>
             </section>
@@ -198,14 +198,14 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               <h2 id="pros-cons-heading" className="sr-only">
                 Pros and Cons
               </h2>
-              <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
-                <div className="flex items-center gap-gutter-xs text-light-secondary dark:text-dark-secondary">
+              <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+                <div className="flex items-center gap-gutter-xs text-light-secondary">
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     check_circle
                   </span>
                   <h3 className="font-headline text-headline-sm">What we liked</h3>
                 </div>
-                <ul className="flex flex-col gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <ul className="flex flex-col gap-gutter-xs text-light-on-surface-variant">
                   {review.pros.map((pro) => (
                     <li key={pro} className="font-body text-body-md">
                       • {pro}
@@ -213,14 +213,14 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   ))}
                 </ul>
               </div>
-              <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
-                <div className="flex items-center gap-gutter-xs text-light-tertiary dark:text-dark-tertiary">
+              <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+                <div className="flex items-center gap-gutter-xs text-light-tertiary">
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     error
                   </span>
                   <h3 className="font-headline text-headline-sm">Trade-offs</h3>
                 </div>
-                <ul className="flex flex-col gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <ul className="flex flex-col gap-gutter-xs text-light-on-surface-variant">
                   {review.cons.map((con) => (
                     <li key={con} className="font-body text-body-md">
                       • {con}
@@ -237,13 +237,13 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             <section aria-labelledby="deep-dive-heading" className="flex flex-col gap-gutter-lg">
               <h2
                 id="deep-dive-heading"
-                className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+                className="font-headline text-headline-md text-light-on-surface"
               >
                 {review.name} Lab Testing &amp; In-Depth Review
               </h2>
               {review.longFormSections.map((sec) => (
                 <div key={sec.heading} className="flex flex-col gap-gutter-sm">
-                  <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                  <h3 className="font-headline text-headline-sm text-light-on-surface">
                     {sec.heading}
                   </h3>
                   {sec.body
@@ -252,7 +252,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     .map((para, idx) => (
                       <p
                         key={idx}
-                        className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed"
+                        className="font-body text-body-md text-light-on-surface-variant leading-relaxed"
                       >
                         {para}
                       </p>
@@ -265,11 +265,11 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             {review.faqs.length > 0 && (
               <section
                 aria-labelledby="faq-heading"
-                className="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant"
+                className="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant"
               >
                 <h2
                   id="faq-heading"
-                  className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+                  className="font-headline text-headline-md text-light-on-surface"
                 >
                   {review.name} Frequently Asked Questions
                 </h2>
@@ -277,12 +277,12 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   {review.faqs.map((faq) => (
                     <div
                       key={faq.question}
-                      className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-xs"
+                      className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs"
                     >
-                      <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                      <h3 className="font-headline text-headline-sm text-light-on-surface">
                         {faq.question}
                       </h3>
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <p className="font-body text-body-md text-light-on-surface-variant">
                         {faq.answer}
                       </p>
                     </div>
@@ -297,22 +297,22 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
 
           {/* Sticky Right Sidebar: Hybrid Verdict Scorecard */}
           <aside className="hidden lg:flex lg:col-span-4 lg:sticky lg:top-24 flex-col gap-gutter-lg">
-            <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-hero flex flex-col gap-gutter-md">
-              <div className="flex items-center justify-between pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-hero flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between pb-gutter-md border-b border-light-outline-variant">
                 <div className="flex flex-col">
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
                     Verdicta Score
                   </span>
-                  <span className="font-display text-display-lg text-light-primary dark:text-dark-primary tabular-nums">
+                  <span className="font-display text-display-lg text-light-primary tabular-nums">
                     {review.editorialScore.toFixed(1)}
                   </span>
                 </div>
                 <a href="#user-reviews" className="text-right flex flex-col items-end gap-1 group">
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
                     Verdicta TrustScore
                   </span>
                   <TrustStars rating={review.userRating} size="sm" showLabel showScore />
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums group-hover:text-light-primary">
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums group-hover:text-light-primary">
                     {review.userReviewCount.toLocaleString()} reviews ↓
                   </span>
                 </a>
@@ -320,26 +320,26 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
 
               <dl className="flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <dt className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <dt className="font-body text-body-sm text-light-on-surface-variant">
                     Starting price
                   </dt>
-                  <dd className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                  <dd className="font-mono text-mono-md text-light-on-surface tabular-nums">
                     {review.startingPrice}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <dt className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <dt className="font-body text-body-sm text-light-on-surface-variant">
                     Platforms
                   </dt>
-                  <dd className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface text-right">
+                  <dd className="font-label text-label-md text-light-on-surface text-right">
                     {review.platforms}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <dt className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <dt className="font-body text-body-sm text-light-on-surface-variant">
                     Best for
                   </dt>
-                  <dd className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface text-right">
+                  <dd className="font-label text-label-md text-light-on-surface text-right">
                     {review.bestFor}
                   </dd>
                 </div>
@@ -350,7 +350,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   href={visitUrl}
                   target="_blank"
                   rel={visitRel}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
                 >
                   <span className="font-label text-label-lg">Visit {review.websiteDomain}</span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -359,7 +359,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 </a>
                 <a
                   href={portalHref(`/categories/${review.category}`)}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change"
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     category
@@ -373,16 +373,16 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             </div>
 
             {/* Profile Transparency Card (Trustpilot-inspired) */}
-            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-sm">
+            <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
-                <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-headline text-headline-sm text-light-on-surface">
                   Profile Transparency
                 </span>
                 <span className="material-symbols-outlined text-[18px] text-[#00B67A]" aria-hidden="true">
                   shield
                 </span>
               </div>
-              <ul className="flex flex-col gap-1.5 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <ul className="flex flex-col gap-1.5 font-body text-body-sm text-light-on-surface-variant">
                 <li>
                   • Status: <strong>{review.claimed ? 'Claimed & Active' : 'Unclaimed Profile'}</strong>
                 </li>
@@ -397,7 +397,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               {!review.claimed && (
                 <a
                   href={portalHref(`/claim?product=${review.slug}`)}
-                  className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline pt-1"
+                  className="font-label text-label-sm text-light-primary hover:underline pt-1"
                 >
                   Represent {review.name}? Claim or verify profile →
                 </a>
@@ -409,18 +409,18 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
         {alternatives.length > 0 && (
           <section
             aria-labelledby="alternatives-heading"
-            className="pt-gutter-xl border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md"
+            className="pt-gutter-xl border-t border-light-outline-variant flex flex-col gap-gutter-md"
           >
             <div className="flex items-center justify-between">
               <h2
                 id="alternatives-heading"
-                className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+                className="font-headline text-headline-md text-light-on-surface"
               >
                 Top {review.categoryLabel} Alternatives
               </h2>
               <a
                 href={portalHref(`/categories/${review.category}`)}
-                className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                className="font-label text-label-md text-light-primary hover:underline"
               >
                 View all {review.categoryLabel}
               </a>
@@ -429,31 +429,31 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               {alternatives.map((alt) => (
                 <div
                   key={alt.slug}
-                  className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card hover:border-light-primary transition-colors flex flex-col justify-between gap-gutter-sm"
+                  className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card hover:border-light-primary transition-colors flex flex-col justify-between gap-gutter-sm"
                 >
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between">
                       <a
                         href={getReviewPublicUrl(alt)}
-                        className="font-headline text-headline-sm text-light-primary dark:text-dark-primary hover:underline"
+                        className="font-headline text-headline-sm text-light-primary hover:underline"
                       >
                         {alt.name}
                       </a>
-                      <span className="font-mono text-mono-md text-light-secondary dark:text-dark-secondary tabular-nums">
+                      <span className="font-mono text-mono-md text-light-secondary tabular-nums">
                         {alt.editorialScore.toFixed(1)} / 10
                       </span>
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
                       {alt.summary}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
                       {alt.startingPrice}
                     </span>
                     <a
                       href={getReviewPublicUrl(alt)}
-                      className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+                      className="font-label text-label-sm text-light-primary hover:underline"
                     >
                       Read review →
                     </a>

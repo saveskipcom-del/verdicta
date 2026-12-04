@@ -31,7 +31,7 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
   return (
     <section aria-label="Lab Benchmarks and Pricing" className="flex flex-col gap-gutter-md">
       <div
-        className="flex flex-wrap items-center gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+        className="flex flex-wrap items-center gap-gutter-md border-b border-light-outline-variant"
         role="tablist"
       >
         <button
@@ -41,8 +41,8 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
           onClick={() => setActiveTab('specs')}
           className={`pb-3 border-b-2 transition-colors duration-state-change ${
             activeTab === 'specs'
-              ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
-              : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              ? 'border-light-primary text-light-primary'
+              : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
           }`}
         >
           <span className="font-label text-label-lg">Lab Benchmarks &amp; Specs</span>
@@ -55,8 +55,8 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
           onClick={() => setActiveTab('pricing')}
           className={`pb-3 border-b-2 transition-colors duration-state-change ${
             activeTab === 'pricing'
-              ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
-              : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              ? 'border-light-primary text-light-primary'
+              : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
           }`}
         >
           <span className="font-label text-label-lg">
@@ -66,48 +66,48 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
       </div>
 
       {activeTab === 'specs' && (
-        <div className="w-full overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div className="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
               <tr>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="px-4 py-3 text-light-on-surface-variant"
                 >
                   <span className="font-label text-label-md">Criterion</span>
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="px-4 py-3 text-light-on-surface-variant"
                 >
                   <span className="font-label text-label-md">Measured Result</span>
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant text-right"
+                  className="px-4 py-3 text-light-on-surface-variant text-right"
                 >
                   <span className="font-label text-label-md">Score</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <tbody className="divide-y divide-light-outline-variant">
               {review.benchmarks.map((b) => (
                 <tr key={b.criterion}>
                   <td className="px-4 py-3">
-                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    <span className="font-body text-body-md text-light-on-surface">
                       {b.criterion}
                     </span>
-                    <div className="mt-1.5 h-1.5 w-full max-w-[200px] rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+                    <div className="mt-1.5 h-1.5 w-full max-w-[200px] rounded-full bg-light-surface-container overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
+                        className="h-full rounded-full bg-light-primary"
                         style={{ width: `${Math.min(100, Math.round(b.score * 10))}%` }}
                       />
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <td className="px-4 py-3 text-light-on-surface-variant">
                     <span className="font-mono text-mono-md tabular-nums">{b.measuredResult}</span>
                   </td>
-                  <td className="px-4 py-3 text-right text-light-secondary dark:text-dark-secondary">
+                  <td className="px-4 py-3 text-right text-light-secondary">
                     <span className="font-mono text-mono-md tabular-nums">
                       {b.score.toFixed(1)} / 10
                     </span>
@@ -124,17 +124,17 @@ export function ReviewEvaluationTabs({ review }: ReviewClientProps) {
           {review.pricingTiers.map((tier) => (
             <div
               key={tier.name}
-              className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-xs"
+              className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-headline text-headline-sm text-light-on-surface">
                   {tier.name}
                 </span>
-                <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums shrink-0">
+                <span className="font-mono text-mono-md text-light-primary tabular-nums shrink-0">
                   {tier.price}
                 </span>
               </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
                 {tier.notes}
               </p>
             </div>
@@ -171,7 +171,7 @@ export function TrustBadgeEmbedButton({ review }: ReviewClientProps) {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary transition-colors font-label text-label-md"
+        className="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors font-label text-label-md"
       >
         <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
           code
@@ -180,8 +180,8 @@ export function TrustBadgeEmbedButton({ review }: ReviewClientProps) {
       </button>
 
       {open && (
-        <div className="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
-          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="p-3 rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
             Live TrustScore Badge Preview
           </span>
           <img
@@ -189,19 +189,19 @@ export function TrustBadgeEmbedButton({ review }: ReviewClientProps) {
             alt={`${review.name} TrustBadge preview`}
             width={320}
             height={96}
-            className="w-full h-auto rounded border border-light-outline-variant dark:border-dark-outline-variant"
+            className="w-full h-auto rounded border border-light-outline-variant"
           />
           <textarea
             readOnly
             rows={3}
             value={embedHtml}
             aria-label="Embeddable TrustBadge HTML snippet"
-            className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-2 font-mono text-[11px] text-light-on-surface dark:text-dark-on-surface"
+            className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest p-2 font-mono text-[11px] text-light-on-surface"
           />
           <button
             type="button"
             onClick={copySnippet}
-            className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+            className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
           >
             {copied ? 'Copied HTML Snippet!' : 'Copy HTML Embed Code'}
           </button>
@@ -745,17 +745,17 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     <section
       id="user-reviews"
       aria-labelledby="user-reviews-heading"
-      className="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant scroll-mt-24"
+      className="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant scroll-mt-24"
     >
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div className="flex flex-col gap-1">
           <h2
             id="user-reviews-heading"
-            className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            className="font-headline text-headline-md text-light-on-surface"
           >
             {review.name} User Reviews &amp; Community Feedback
           </h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-light-on-surface-variant">
             Verified practitioner experiences, ratings distribution, pros/cons, and official profile replies.
           </p>
         </div>
@@ -763,7 +763,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center gap-gutter-xs px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container transition-colors font-label text-label-md shrink-0"
+          className="inline-flex items-center gap-gutter-xs px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-md shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             rate_review
@@ -773,14 +773,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       </div>
 
       {/* TrustScore Summary + Interactive Star Filter Bars */}
-      <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+      <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
               Verdicta TrustScore
             </span>
             {recommendSummary !== null && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00B67A]/12 text-[#008A5C] dark:text-[#4AE3A8] font-label text-label-sm">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00B67A]/12 text-[#008A5C] font-label text-label-sm">
                 <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                   recommend
                 </span>
@@ -789,7 +789,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             )}
           </div>
           <TrustStars rating={liveRating} size="lg" showLabel showScore />
-          <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+          <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
             Based on {liveCount.toLocaleString()} {liveCount === 1 ? 'review' : 'reviews'} · Click any star bar to filter
           </span>
         </div>
@@ -805,13 +805,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 className={`flex items-center gap-2 rounded px-1.5 py-0.5 text-left transition-colors ${
                   isSelected
                     ? 'bg-light-primary/10 ring-1 ring-light-primary'
-                    : 'hover:bg-light-surface-container-highest/50 dark:hover:bg-dark-surface-container-highest/50'
+                    : 'hover:bg-light-surface-container-highest/50'
                 }`}
               >
-                <span className="font-mono text-mono-sm w-7 tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono text-mono-sm w-7 tabular-nums text-light-on-surface">
                   {row.star}★
                 </span>
-                <div className="flex-1 h-2.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
+                <div className="flex-1 h-2.5 rounded-full bg-light-surface-container-highest overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
@@ -820,7 +820,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                     }}
                   />
                 </div>
-                <span className="font-mono text-mono-sm w-9 text-right tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono text-mono-sm w-9 text-right tabular-nums text-light-on-surface-variant">
                   {row.pct}%
                 </span>
               </button>
@@ -847,7 +847,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       )}
 
       {flagMessage && (
-        <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
+        <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-body-sm">
           {flagMessage}
         </div>
       )}
@@ -864,12 +864,12 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             Checking your account session...
           </div>
         ) : !authUser ? (
-          <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-1">
-              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <h3 className="font-headline text-headline-sm text-light-on-surface">
                 Sign in required to review {review.name}
               </h3>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
                 We require an authenticated Verdicta account to keep reviews genuine and let you edit or delete your review anytime.
               </p>
             </div>
@@ -891,28 +891,28 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         ) : (
         <form
           onSubmit={handleAddReview}
-          className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-md"
+          className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-md"
         >
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex flex-col gap-1">
-              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <h3 className="font-headline text-headline-sm text-light-on-surface">
                 Rate your recent {review.name} experience
               </h3>
               <InteractiveStarPicker value={rating} onChange={setRating} />
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-label text-label-sm text-light-on-surface">
                 Would you recommend {review.name}?
               </span>
-              <div className="inline-flex rounded border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+              <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setRecommended(true)}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
                     recommended
                       ? 'bg-[#00B67A] text-white'
-                      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -926,7 +926,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                   className={`inline-flex items-center gap-1 px-3 py-1.5 font-label text-label-sm transition-colors ${
                     !recommended
                       ? 'bg-light-error text-light-on-error'
-                      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -952,7 +952,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-title"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-light-on-surface"
               >
                 Title of your review
               </label>
@@ -963,14 +963,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 value={reviewTitle}
                 onChange={(e) => setReviewTitle(e.target.value)}
                 placeholder={`Summarize your experience with ${review.name}`}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
 
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-exp-date"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-light-on-surface"
               >
                 Date of experience
               </label>
@@ -979,7 +979,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 type="month"
                 value={experienceDate}
                 onChange={(e) => setExperienceDate(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
           </div>
@@ -988,7 +988,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-name"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-light-on-surface"
               >
                 Your name *
               </label>
@@ -1001,13 +1001,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder="e.g. Jordan Lee"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-role"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-light-on-surface"
               >
                 Role / Team size
               </label>
@@ -1018,7 +1018,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 value={authorRole}
                 onChange={(e) => setAuthorRole(e.target.value)}
                 placeholder="e.g. Staff Engineer"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
           </div>
@@ -1027,7 +1027,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-pros"
-                className="font-label text-label-sm text-[#008A5C] dark:text-[#4AE3A8]"
+                className="font-label text-label-sm text-[#008A5C]"
               >
                 What did you like? (Pros)
               </label>
@@ -1038,13 +1038,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 value={pros}
                 onChange={(e) => setPros(e.target.value)}
                 placeholder="e.g. Fast UI, transparent pricing, responsive support"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="rev-cons"
-                className="font-label text-label-sm text-light-tertiary dark:text-dark-tertiary"
+                className="font-label text-label-sm text-light-tertiary"
               >
                 What could be improved? (Cons)
               </label>
@@ -1055,7 +1055,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 value={cons}
                 onChange={(e) => setCons(e.target.value)}
                 placeholder="e.g. Learning curve on initial setup, reporting exports"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </div>
           </div>
@@ -1064,7 +1064,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="rev-comment"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-light-on-surface"
               >
                 Tell us about your experience (min 10 chars) *
               </label>
@@ -1081,7 +1081,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={`What worked well or frustrated your team with ${review.name}?`}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
             />
           </div>
 
@@ -1094,14 +1094,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md"
+                className="px-4 py-2 rounded border border-light-outline-variant font-label text-label-md"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || !recaptchaToken}
-                className="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md"
+                className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md"
               >
                 {submitting ? 'Publishing...' : 'Publish review'}
               </button>
@@ -1120,13 +1120,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               onChange={(e) => setKeywordFilter(e.target.value)}
               placeholder={`Search ${review.name} reviews...`}
               aria-label={`Search ${review.name} reviews`}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
             />
 
             <div className="flex items-center gap-1.5">
               <label
                 htmlFor="rev-sort"
-                className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="font-label text-label-sm text-light-on-surface-variant"
               >
                 Sort:
               </label>
@@ -1134,7 +1134,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 id="rev-sort"
                 value={reviewSort}
                 onChange={(e) => setReviewSort(e.target.value as ReviewSort)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
               >
                 <option value="helpful">Most Helpful</option>
                 <option value="recent">Most Recent</option>
@@ -1152,7 +1152,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
                 verifiedOnly
                   ? 'bg-light-primary text-light-on-primary border-light-primary'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  : 'border-light-outline-variant text-light-on-surface-variant'
               }`}
             >
               Verified only
@@ -1164,7 +1164,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
                 onlyRecommended
                   ? 'bg-[#00B67A] text-white border-[#00B67A]'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  : 'border-light-outline-variant text-light-on-surface-variant'
               }`}
             >
               Recommends
@@ -1176,7 +1176,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
                 onlyWithReply
                   ? 'bg-light-primary text-light-on-primary border-light-primary'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  : 'border-light-outline-variant text-light-on-surface-variant'
               }`}
             >
               With company reply
@@ -1189,7 +1189,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
                   onlyMine
                     ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    : 'border-light-outline-variant text-light-on-surface-variant'
                 }`}
               >
                 Your reviews ({myReviewsCount})
@@ -1212,14 +1212,14 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       </div>
 
       {sortedReviews.length === 0 ? (
-        <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
-            <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-headline text-headline-sm text-light-on-surface">
               {hasActiveFilters
                 ? 'No reviews match your current filters'
                 : `No written community reviews yet for ${review.name}`}
             </span>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               {hasActiveFilters
                 ? 'Clear active filters to inspect all practitioner feedback.'
                 : `Used ${review.name} in production? Share the first verified practitioner review.`}
@@ -1238,7 +1238,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
-                className="px-4 py-2 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-md hover:bg-light-surface-container-low shrink-0"
+                className="px-4 py-2 rounded border border-light-primary text-light-primary font-label text-label-md hover:bg-light-surface-container-low shrink-0"
               >
                 Be the first to review
               </button>
@@ -1258,19 +1258,19 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
               <article
                 key={ur.id}
                 id={ur.id}
-                className={`p-gutter-lg rounded-md border bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm scroll-mt-24 transition-shadow ${
+                className={`p-gutter-lg rounded-md border bg-light-surface-container-lowest flex flex-col gap-gutter-sm scroll-mt-24 transition-shadow ${
                   isHighlighted
                     ? 'border-light-primary ring-2 ring-light-primary/40 shadow-md'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant'
+                    : 'border-light-outline-variant'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex flex-wrap items-center gap-gutter-xs">
                     <TrustStars rating={ur.rating} size="sm" />
-                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface ml-1">
+                    <span className="font-label text-label-lg text-light-on-surface ml-1">
                       {ur.author}
                     </span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
                       · {ur.role}
                     </span>
                     {ur.verified && (
@@ -1290,7 +1290,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       <span
                         className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-label text-label-sm ${
                           ur.recommended
-                            ? 'bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8]'
+                            ? 'bg-[#00B67A]/10 text-[#008A5C]'
                             : 'bg-light-error-container/60 text-light-error'
                         }`}
                       >
@@ -1301,7 +1301,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 font-mono text-mono-sm text-light-outline dark:text-dark-outline shrink-0">
+                  <div className="flex items-center gap-2 font-mono text-mono-sm text-light-outline shrink-0">
                     {ur.updatedAt && (
                       <span className="italic text-light-on-surface-variant">
                         Edited {ur.updatedAt} ·
@@ -1314,7 +1314,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 {isEditing ? (
                   <form
                     onSubmit={(e) => handleSaveEdit(e, ur.id)}
-                    className="mt-1 p-gutter-md rounded border border-light-primary/50 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-3"
+                    className="mt-1 p-gutter-md rounded border border-light-primary/50 bg-light-surface-container-low flex flex-col gap-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <InteractiveStarPicker value={editRating} onChange={setEditRating} />
@@ -1403,12 +1403,12 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 ) : (
                   <>
                     {ur.title && (
-                      <h4 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                      <h4 className="font-headline text-headline-sm text-light-on-surface">
                         {ur.title}
                       </h4>
                     )}
 
-                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <p className="font-body text-body-md text-light-on-surface-variant">
                       {ur.comment}
                     </p>
 
@@ -1416,20 +1416,20 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                         {ur.pros && (
                           <div className="p-2.5 rounded border border-[#00B67A]/30 bg-[#00B67A]/5 text-body-sm">
-                            <span className="font-label text-label-sm text-[#008A5C] dark:text-[#4AE3A8] block">
+                            <span className="font-label text-label-sm text-[#008A5C] block">
                               + Pros
                             </span>
-                            <span className="text-light-on-surface dark:text-dark-on-surface">
+                            <span className="text-light-on-surface">
                               {ur.pros}
                             </span>
                           </div>
                         )}
                         {ur.cons && (
                           <div className="p-2.5 rounded border border-light-tertiary/30 bg-light-tertiary/5 text-body-sm">
-                            <span className="font-label text-label-sm text-light-tertiary dark:text-dark-tertiary block">
+                            <span className="font-label text-label-sm text-light-tertiary block">
                               − Cons
                             </span>
-                            <span className="text-light-on-surface dark:text-dark-on-surface">
+                            <span className="text-light-on-surface">
                               {ur.cons}
                             </span>
                           </div>
@@ -1438,7 +1438,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                     )}
 
                     {ur.experienceDate && (
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
                         <strong>Date of experience:</strong> {ur.experienceDate}
                       </span>
                     )}
@@ -1447,27 +1447,27 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
 
                 {/* Official Reply from Profile / Editorial Team */}
                 {ur.replyText && (
-                  <div className="mt-1 p-gutter-md rounded border-l-4 border-light-primary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-1">
+                  <div className="mt-1 p-gutter-md rounded border-l-4 border-light-primary bg-light-surface-container-low flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary">
+                      <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                           reply
                         </span>
                         Reply from {ur.replyAuthor || `${review.name} Team`}
                       </span>
                       {ur.replyDate && (
-                        <span className="font-mono text-mono-sm text-light-outline dark:text-dark-outline">
+                        <span className="font-mono text-mono-sm text-light-outline">
                           {ur.replyDate}
                         </span>
                       )}
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                    <p className="font-body text-body-sm text-light-on-surface">
                       {ur.replyText}
                     </p>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -1476,7 +1476,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-label-sm font-label transition-colors ${
                         voted
                           ? 'border-light-secondary text-light-secondary bg-light-secondary-container/25'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                          : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
                       }`}
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
@@ -1488,7 +1488,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                     <button
                       type="button"
                       onClick={() => copyReviewPermalink(ur)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                         share
@@ -1567,7 +1567,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       type="button"
                       disabled={flagged}
                       onClick={() => setFlaggingId(flaggingId === ur.id ? null : ur.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error font-label text-label-sm disabled:opacity-50 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-error font-label text-label-sm disabled:opacity-50 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                         flag
@@ -1615,15 +1615,15 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                 {flaggingId === ur.id && !flagged && (
                   <form
                     onSubmit={(e) => handleFlagSubmit(e, ur.id)}
-                    className="mt-1 p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2"
+                    className="mt-1 p-3 rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2"
                   >
-                    <label className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                    <label className="font-label text-label-sm text-light-on-surface">
                       Why are you reporting this review?
                     </label>
                     <select
                       value={flagReason}
                       onChange={(e) => setFlagReason(e.target.value)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 text-body-sm"
                     >
                       {FLAG_REASONS.map((reason) => (
                         <option key={reason} value={reason}>
@@ -1637,7 +1637,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                       value={flagDetails}
                       onChange={(e) => setFlagDetails(e.target.value)}
                       placeholder="Optional context for moderators..."
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1.5 text-body-sm"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 text-body-sm"
                     />
                     <div className="flex justify-end gap-2">
                       <button

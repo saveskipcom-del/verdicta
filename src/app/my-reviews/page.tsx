@@ -36,15 +36,15 @@ export default function MyReviewsPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               My Reviews
             </span>
           </nav>
 
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
             My Reviews &amp; Reviewer Profile
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
             Track helpful votes, view company replies, update your ratings or pros &amp; cons, and manage every review you&apos;ve posted across Verdicta.
           </p>
         </div>

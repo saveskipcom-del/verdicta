@@ -45,22 +45,32 @@ export const RADAR_GEOS = [
 
 export const RADAR_FOCUSES = [
   { slug: 'all', label: 'All "Reviews" Topics' },
-  { slug: 'ai', label: 'AI Tools & Copilots' },
-  { slug: 'saas', label: 'SaaS & Productivity' },
-  { slug: 'fintech', label: 'Fintech & Payments' },
-  { slug: 'ecommerce', label: 'E-Commerce & Platforms' },
-  { slug: 'security', label: 'Security & Privacy' },
-  { slug: 'developer', label: 'Developer & Cloud APIs' },
+  { slug: 'electronics-technology', label: 'Electronics & Technology (AI, SaaS, Cloud)' },
+  { slug: 'money-insurance', label: 'Money & Insurance (Fintech, Tax, Real Estate)' },
+  { slug: 'shopping-fashion', label: 'Shopping & Fashion (Marketplaces, Retail)' },
+  { slug: 'business-services', label: 'Business Services (B2B, Marketing, HR)' },
+  { slug: 'health-medical', label: 'Health & Medical' },
+  { slug: 'beauty-well-being', label: 'Beauty & Well-being' },
+  { slug: 'travel-vacation', label: 'Travel & Vacation' },
+  { slug: 'education-training', label: 'Education & Training' },
+  { slug: 'home-services', label: 'Home Services & Home/Garden' },
+  { slug: 'events-entertainment', label: 'Events, Gaming & Entertainment' },
+  { slug: 'vehicles-transportation', label: 'Vehicles & Transportation' },
 ] as const;
 
 const FOCUS_SUGGEST_SEEDS: Record<string, string[]> = {
-  all: ['ai tool reviews', 'saas platform review', 'software review 2026', 'best app review'],
-  ai: ['ai tool review', 'ai coding assistant review', 'ai video generator review'],
-  saas: ['saas software review', 'project management tool review', 'crm platform review'],
-  fintech: ['payment gateway review', 'international money transfer review', 'business banking review'],
-  ecommerce: ['ecommerce platform review', 'online checkout software review', 'shopify alternative review'],
-  security: ['password manager review', 'vpn review 2026', 'encrypted email review'],
-  developer: ['cloud hosting review', 'developer api platform review', 'observability tool review'],
+  all: ['software tool review', 'ai app review', 'online service review 2026', 'best platform review'],
+  'electronics-technology': ['ai tool review', 'software review 2026', 'cloud hosting review'],
+  'money-insurance': ['banking app review', 'insurance company review', 'tax software review'],
+  'shopping-fashion': ['online store review', 'ecommerce marketplace review', 'fashion brand review'],
+  'business-services': ['saas crm review', 'marketing tool review', 'hr payroll platform review'],
+  'health-medical': ['telehealth service review', 'clinic dental review', 'supplement review'],
+  'beauty-well-being': ['skincare brand review', 'wellness clinic review', 'cosmetics review'],
+  'travel-vacation': ['airline review 2026', 'hotel booking site review', 'travel agency review'],
+  'education-training': ['online course platform review', 'language app review', 'bootcamp review'],
+  'home-services': ['home repair service review', 'moving company review', 'home security review'],
+  'events-entertainment': ['gaming platform review', 'streaming service review', 'ticketing site review'],
+  'vehicles-transportation': ['auto dealer review', 'car rental review', 'ev vehicle review'],
 };
 
 const NEWS_AGGREGATOR_HOSTS = new Set([
@@ -202,13 +212,18 @@ async function fetchGoogleNewsReviewSignals(
   customQuery?: string
 ): Promise<NewsReviewSignal[]> {
   const qMap: Record<string, string> = {
-    all: '"review" (AI OR SaaS OR software OR app OR platform) when:7d',
-    ai: '"review" ("AI tool" OR "coding AI" OR "AI app") when:7d',
-    saas: '"review" (SaaS OR productivity OR CRM OR workspace) when:7d',
-    fintech: '"review" (fintech OR payment OR banking OR transfer) when:7d',
-    ecommerce: '"review" (ecommerce OR checkout OR storefront) when:7d',
-    security: '"review" ("password manager" OR VPN OR encrypted) when:7d',
-    developer: '"review" ("developer tool" OR hosting OR API OR Postgres) when:7d',
+    all: '"review" (AI OR SaaS OR software OR service OR platform) when:7d',
+    'electronics-technology': '"review" ("AI tool" OR software OR app OR cloud) when:7d',
+    'money-insurance': '"review" (fintech OR banking OR insurance OR mortgage) when:7d',
+    'shopping-fashion': '"review" (marketplace OR retail OR fashion OR store) when:7d',
+    'business-services': '"review" (B2B OR SaaS OR CRM OR marketing) when:7d',
+    'health-medical': '"review" (telehealth OR clinic OR medical OR wellness) when:7d',
+    'beauty-well-being': '"review" (skincare OR cosmetics OR salon OR spa) when:7d',
+    'travel-vacation': '"review" (airline OR hotel OR resort OR booking) when:7d',
+    'education-training': '"review" (course OR university OR learning app) when:7d',
+    'home-services': '"review" (home service OR moving OR security OR plumbing) when:7d',
+    'events-entertainment': '"review" (gaming OR streaming OR concert OR event) when:7d',
+    'vehicles-transportation': '"review" (car OR EV OR auto rental OR motorcycle) when:7d',
   };
   const queryStr = customQuery?.trim()
     ? `${sanitizeText(customQuery, 60)} review when:14d`
@@ -305,8 +320,8 @@ function normalizeCandidateItem(
   if (!domain || NEWS_AGGREGATOR_HOSTS.has(domain)) return null;
 
   const cleanTargetUrl = `https://${domain}`;
-  const rawCat = sanitizeText(raw.category, 32).toLowerCase() as CategorySlug;
-  const category: CategorySlug = allowedCategories.has(rawCat) ? rawCat : 'saas';
+  const rawCat = sanitizeText(raw.category, 40).toLowerCase() as CategorySlug;
+  const category: CategorySlug = allowedCategories.has(rawCat) ? rawCat : 'electronics-technology';
   const searchVolume = sanitizeText(raw.searchVolume, 48) || '5,000+ / mo';
   const volumeNumeric = Math.max(
     Number(raw.volumeNumeric || 0) || 0,
@@ -469,7 +484,7 @@ Categories: ${catSlugs}.`;
         topic: `${host.split('.')[0]} review`,
         brandName: host.split('.')[0].replace(/^./, (c) => c.toUpperCase()),
         targetUrl: `https://${host}`,
-        category: focus === 'all' ? 'developer' : focus,
+        category: focus === 'all' ? 'electronics-technology' : focus,
         searchVolume: `${Math.max(1000, h.points * 80).toLocaleString()} / mo`,
         volumeNumeric: Math.max(1000, h.points * 80),
         trendVelocity: `${h.points} pts · ${h.comments} comments`,

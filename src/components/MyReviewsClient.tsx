@@ -241,11 +241,11 @@ export function MyReviewsClient() {
       )}
 
       {/* Signed-In Account Role Banner */}
-      <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
         {authUser ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-label text-label-md text-light-on-surface">
                 Signed in as <strong>{authUser.name}</strong> ({authUser.email})
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-light-primary/12 text-light-primary font-mono text-mono-sm uppercase">
@@ -270,7 +270,7 @@ export function MyReviewsClient() {
         ) : (
           <>
             <div className="flex flex-col gap-0.5">
-              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-label text-label-md text-light-on-surface">
                 Browsing as Guest Reviewer
               </span>
               <span className="font-body text-body-sm text-light-on-surface-variant">
@@ -300,7 +300,7 @@ export function MyReviewsClient() {
         <section className="p-gutter-lg rounded-md border border-[#00B67A]/35 bg-[#00B67A]/5 flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
                 Claimed Profiles &amp; Domain Verification ({claims.length})
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -379,13 +379,13 @@ export function MyReviewsClient() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         <form
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md"
+          className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
         >
           <div>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Your Reviewer Identity
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
               Save your display name and role once to auto-fill review forms across Verdicta and every profile subdomain.
             </p>
           </div>
@@ -403,7 +403,7 @@ export function MyReviewsClient() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Jordan Lee"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -417,7 +417,7 @@ export function MyReviewsClient() {
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
                 placeholder="e.g. Staff Engineer · 12 seats"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
               />
             </div>
           </div>
@@ -425,7 +425,7 @@ export function MyReviewsClient() {
             <button
               type="submit"
               disabled={savingProfile || displayName.trim().length < 2}
-              className="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md disabled:opacity-60"
+              className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60"
             >
               {savingProfile ? 'Saving...' : 'Save Default Profile'}
             </button>
@@ -436,23 +436,23 @@ export function MyReviewsClient() {
           aria-label="Reviewer Impact Metrics"
           className="lg:col-span-5 grid grid-cols-2 gap-gutter-sm"
         >
-          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low">
             <span className="font-label text-label-sm text-light-on-surface-variant block">
               Reviews Published
             </span>
-            <span className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-display text-headline-lg text-light-on-surface tabular-nums">
               {stats.total}
             </span>
           </div>
-          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low">
             <span className="font-label text-label-sm text-light-on-surface-variant block">
               Helpful Votes
             </span>
-            <span className="font-display text-headline-lg text-[#008A5C] dark:text-[#4AE3A8] tabular-nums">
+            <span className="font-display text-headline-lg text-[#008A5C] tabular-nums">
               {stats.helpful}
             </span>
           </div>
-          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low">
             <span className="font-label text-label-sm text-light-on-surface-variant block">
               Avg Rating Given
             </span>
@@ -460,11 +460,11 @@ export function MyReviewsClient() {
               {stats.total > 0 ? stats.avg.toFixed(1) : '—'} ★
             </span>
           </div>
-          <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low">
             <span className="font-label text-label-sm text-light-on-surface-variant block">
               Team Replies
             </span>
-            <span className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-display text-headline-lg text-light-on-surface tabular-nums">
               {stats.replies}
             </span>
           </div>
@@ -474,12 +474,12 @@ export function MyReviewsClient() {
       {/* Reviews List */}
       <section className="flex flex-col gap-gutter-md">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
             Your Submitted Reviews ({reviews.length})
           </h2>
           <Link
             href="/submit?mode=review"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               rate_review
@@ -495,7 +495,7 @@ export function MyReviewsClient() {
         ) : reviews.length === 0 ? (
           <div className="p-gutter-xl rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-1">
-              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <h3 className="font-headline text-headline-sm text-light-on-surface">
                 No reviews published from this browser yet
               </h3>
               <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
@@ -534,7 +534,7 @@ export function MyReviewsClient() {
   return (
                 <article
                   key={r.id}
-                  className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm"
+                  className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -647,7 +647,7 @@ export function MyReviewsClient() {
                   ) : (
                     <>
                       {r.title && (
-                        <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        <h3 className="font-headline text-title-md text-light-on-surface">
                           {r.title}
                         </h3>
                       )}

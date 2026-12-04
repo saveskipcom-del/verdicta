@@ -64,7 +64,7 @@ export function ContactFormClient() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-md"
+      className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md"
     >
       <input
         type="text"
@@ -90,7 +90,7 @@ export function ContactFormClient() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
         <div className="flex flex-col gap-1">
-          <label htmlFor="contact-name" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <label htmlFor="contact-name" className="font-label text-label-md text-light-on-surface">
             Full Name
           </label>
           <input
@@ -102,12 +102,12 @@ export function ContactFormClient() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Alex Morgan"
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+            className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="contact-email" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <label htmlFor="contact-email" className="font-label text-label-md text-light-on-surface">
             Email Address
           </label>
           <input
@@ -118,21 +118,21 @@ export function ContactFormClient() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="alex@company.com"
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+            className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
         <div className="flex flex-col gap-1">
-          <label htmlFor="contact-topic" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <label htmlFor="contact-topic" className="font-label text-label-md text-light-on-surface">
             Inquiry Topic
           </label>
           <select
             id="contact-topic"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+            className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
           >
             {TOPICS.map((item) => (
               <option key={item} value={item}>
@@ -143,7 +143,7 @@ export function ContactFormClient() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="contact-url" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <label htmlFor="contact-url" className="font-label text-label-md text-light-on-surface">
             Related Website / Profile URL (Optional)
           </label>
           <input
@@ -153,14 +153,14 @@ export function ContactFormClient() {
             value={websiteUrl}
             onChange={(e) => setWebsiteUrl(e.target.value)}
             placeholder="https://example.com"
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+            className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="contact-message" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <label htmlFor="contact-message" className="font-label text-label-md text-light-on-surface">
             Message
           </label>
           <span className="font-mono text-mono-sm text-light-on-surface-variant">
@@ -176,12 +176,12 @@ export function ContactFormClient() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell us how we can help—for pricing updates or benchmark corrections, include public documentation links."
-          className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+          className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <span className="font-body text-body-sm text-light-on-surface-variant">
           Protected under our{' '}
           <Link href="/privacy" className="text-light-primary hover:underline">
             Privacy Policy
@@ -191,7 +191,7 @@ export function ContactFormClient() {
         <button
           type="submit"
           disabled={submitting}
-          className="px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg transition-colors"
+          className="px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg transition-colors"
         >
           {submitting ? 'Sending...' : 'Send Message'}
         </button>

@@ -48,10 +48,10 @@ export default async function SubmitPage({
             <span className="font-label text-label-md text-light-on-surface">Contribute</span>
           </nav>
 
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
             Contribute to the Verdicta Index
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
             Publish a practitioner review based on real production usage, or nominate a web product for our next quarterly lab benchmark cycle.
           </p>
         </div>

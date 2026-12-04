@@ -258,7 +258,7 @@ export function AdminRadarTab({
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Scanner Header Card */}
-      <section className="p-gutter-lg rounded-md border border-light-primary/35 dark:border-dark-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
+      <section className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-primary/12 text-light-primary">
@@ -267,10 +267,10 @@ export function AdminRadarTab({
               </span>
             </span>
             <div>
-              <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
                 Google Trends &ldquo;Reviews&rdquo; Opportunity Radar
               </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
                 Scans live Google Trends RSS, Google Suggest &ldquo;reviews&rdquo; queries, Google News, and trending launches—resolving canonical URLs &amp; volumes for 1-click Gemini AI publishing.
               </p>
             </div>
@@ -295,7 +295,7 @@ export function AdminRadarTab({
               id="radar-geo"
               value={geo}
               onChange={(e) => setGeo(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
             >
               {RADAR_GEOS.map((g) => (
                 <option key={g.code} value={g.code}>
@@ -313,7 +313,7 @@ export function AdminRadarTab({
               id="radar-focus"
               value={focus}
               onChange={(e) => setFocus(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
             >
               {RADAR_FOCUSES.map((f) => (
                 <option key={f.slug} value={f.slug}>
@@ -334,7 +334,7 @@ export function AdminRadarTab({
               value={customQuery}
               onChange={(e) => setCustomQuery(e.target.value)}
               placeholder='e.g. "ai video generator" or "shopify apps"'
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
             />
           </div>
 
@@ -342,7 +342,7 @@ export function AdminRadarTab({
             <button
               type="submit"
               disabled={scanning}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md shadow-sm transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md shadow-sm transition-colors"
             >
               <span
                 className={`material-symbols-outlined text-[18px] ${scanning ? 'animate-spin' : ''}`}
@@ -393,7 +393,7 @@ export function AdminRadarTab({
               setPage(1);
             }}
             placeholder="Filter scanned topics or domains..."
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm min-w-[220px]"
+            className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm min-w-[220px]"
           />
 
           <div className="inline-flex rounded border border-light-outline-variant overflow-hidden">
@@ -448,7 +448,7 @@ export function AdminRadarTab({
           <span className="material-symbols-outlined text-[32px] text-light-primary" aria-hidden="true">
             radar
           </span>
-          <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <h3 className="font-headline text-headline-sm text-light-on-surface">
             {items.length === 0 ? 'No Radar scans saved yet' : 'No scanned topics match your filter'}
           </h3>
           <p className="font-body text-body-sm text-light-on-surface-variant max-w-md">
@@ -459,9 +459,9 @@ export function AdminRadarTab({
         </div>
       ) : (
         <div className="flex flex-col gap-gutter-md">
-          <div className="overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card">
+          <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant">
+              <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-sm">Opportunity</th>
                   <th className="px-4 py-3 font-label text-label-sm">Trending Topic &amp; Target URL</th>
@@ -469,7 +469,7 @@ export function AdminRadarTab({
                   <th className="px-4 py-3 font-label text-label-sm text-right">1-Click Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              <tbody className="divide-y divide-light-outline-variant">
                 {pagination.items.map((item) => {
                   const isAdded = item.status === 'added' || Boolean(item.alreadyIndexed);
                   const liveUrl = item.generatedReviewUrl || item.existingReviewUrl;
@@ -502,7 +502,7 @@ export function AdminRadarTab({
                       <td className="px-4 py-3.5 max-w-md">
                         <div className="flex flex-col gap-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-headline text-label-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
+                            <span className="font-headline text-label-lg font-semibold text-light-on-surface">
                               {item.brandName}
                             </span>
                             <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-light-surface-container-low text-light-primary">
@@ -539,7 +539,7 @@ export function AdminRadarTab({
                             )}
                           </div>
 
-                          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <p className="font-body text-body-sm text-light-on-surface-variant">
                             {item.whyTrending}
                           </p>
 
@@ -553,7 +553,7 @@ export function AdminRadarTab({
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1">
-                          <span className="font-mono text-mono-md font-semibold text-light-on-surface dark:text-dark-on-surface">
+                          <span className="font-mono text-mono-md font-semibold text-light-on-surface">
                             {item.searchVolume}
                           </span>
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-secondary-container/70 text-light-on-secondary-container font-mono text-[11px]">

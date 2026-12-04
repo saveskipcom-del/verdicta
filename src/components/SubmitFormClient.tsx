@@ -117,7 +117,7 @@ export function SubmitFormClient({
   // Product state
   const [productName, setProductName] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]?.slug || 'saas');
+  const [category, setCategory] = useState(CATEGORIES[0]?.slug || 'electronics-technology');
   const [notes, setNotes] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -249,13 +249,13 @@ export function SubmitFormClient({
       {mode === 'claim' ? (
         <ClaimProfileClient initialProductSlug={matchedInitial} products={catalog} />
       ) : mode === 'review' && reviewStep === 'search' ? (
-        <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
+        <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <span className="font-mono text-mono-sm text-light-primary uppercase">
                 Step 1 of 2 · Find Site or Tool
               </span>
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              <h2 className="font-headline text-headline-md text-light-on-surface">
                 Which website or software are you reviewing?
               </h2>
             </div>
@@ -285,7 +285,7 @@ export function SubmitFormClient({
                 }}
                 placeholder="Search by brand name, domain (e.g. linear.app), or category..."
                 aria-label="Search site to review"
-                className="w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-10 pr-4 py-2.5 text-body-md focus:border-light-primary focus:outline-none"
+                className="w-full rounded-xl border border-light-outline-variant bg-light-surface-container-low pl-10 pr-4 py-2.5 text-body-md focus:border-light-primary focus:outline-none"
               />
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -303,7 +303,7 @@ export function SubmitFormClient({
               >
                 All
               </button>
-              {CATEGORIES.map((c) => (
+              {CATEGORIES.filter((c) => catalog.some((item) => item.category === c.slug)).map((c) => (
                 <button
                   key={c.slug}
                   type="button"
@@ -355,14 +355,14 @@ export function SubmitFormClient({
                       setResultMessage(null);
                       setErrorMessage(null);
                     }}
-                    className="text-left p-4 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
+                    className="text-left p-4 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-variant text-light-primary font-headline font-bold shrink-0">
                         {item.name.slice(0, 1).toUpperCase()}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary truncate">
+                        <div className="font-label text-label-lg text-light-on-surface group-hover:text-light-primary truncate">
                           {item.name}
                         </div>
                         <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
@@ -392,7 +392,7 @@ export function SubmitFormClient({
       ) : (
         <>
           {mode === 'review' && selectedProfile && (
-            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-primary text-white font-headline font-bold shrink-0">
                   {selectedProfile.name.slice(0, 1).toUpperCase()}
@@ -401,7 +401,7 @@ export function SubmitFormClient({
                   <span className="font-mono text-[11px] text-light-primary uppercase block">
                     Step 2 of 2 · Writing Review For
                   </span>
-                  <div className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                  <div className="font-headline text-headline-sm text-light-on-surface">
                     {selectedProfile.name}{' '}
                     <span className="font-mono text-mono-sm text-light-on-surface-variant">
                       ({selectedProfile.websiteDomain})
@@ -426,9 +426,9 @@ export function SubmitFormClient({
           )}
 
           {mode === 'review' && authChecked && !authUser && (
-            <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-lowest shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-1">
-                <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                <h2 className="font-headline text-headline-sm text-light-on-surface">
                   Sign in required to publish your {selectedProfile?.name} review
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
@@ -498,7 +498,7 @@ export function SubmitFormClient({
           <>
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-1">
-                <label className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                <label className="font-label text-label-md text-light-on-surface">
                   TrustRating (1–5 ★)
                 </label>
                 <div className="py-1">
@@ -514,7 +514,7 @@ export function SubmitFormClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <div className="flex flex-col gap-1">
-                <label htmlFor="sub-title" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                <label htmlFor="sub-title" className="font-label text-label-md text-light-on-surface">
                   Review Title
                 </label>
                 <input
@@ -524,11 +524,11 @@ export function SubmitFormClient({
                   value={reviewTitle}
                   onChange={(e) => setReviewTitle(e.target.value)}
                   placeholder="Headline summary of your experience"
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor="sub-exp-date" className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                <label htmlFor="sub-exp-date" className="font-label text-label-md text-light-on-surface">
                   Date of Experience
                 </label>
                 <input
@@ -536,7 +536,7 @@ export function SubmitFormClient({
                   type="month"
                   value={experienceDate}
                   onChange={(e) => setExperienceDate(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -573,7 +573,7 @@ export function SubmitFormClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <div className="flex flex-col gap-1">
-                <label htmlFor="sub-pros" className="font-label text-label-md text-[#008A5C] dark:text-[#4AE3A8]">
+                <label htmlFor="sub-pros" className="font-label text-label-md text-[#008A5C]">
                   What did you like? (Pros)
                 </label>
                 <input

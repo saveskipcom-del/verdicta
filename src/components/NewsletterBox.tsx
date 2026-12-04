@@ -37,10 +37,10 @@ export function NewsletterBox() {
   return (
     <div className="flex flex-col gap-2 w-full md:max-w-md">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+        <span className="font-label text-label-md text-light-on-surface">
           Weekly Benchmark Digest
         </span>
-        <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+        <span className="font-mono text-mono-sm text-light-secondary">
           100% ad-free
         </span>
       </div>
@@ -52,12 +52,12 @@ export function NewsletterBox() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
-          className="w-full min-w-0 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:outline-none"
+          className="w-full min-w-0 rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
         />
         <button
           type="submit"
           disabled={status === 'loading'}
-          className="shrink-0 px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60 transition-colors"
+          className="shrink-0 px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60 transition-colors"
         >
           {status === 'loading' ? 'Saving...' : 'Subscribe'}
         </button>
@@ -66,8 +66,8 @@ export function NewsletterBox() {
         <p
           className={`font-body text-body-sm ${
             status === 'error'
-              ? 'text-light-error dark:text-dark-error'
-              : 'text-light-secondary dark:text-dark-secondary'
+              ? 'text-light-error'
+              : 'text-light-secondary'
           }`}
         >
           {message}

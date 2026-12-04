@@ -60,15 +60,15 @@ export default async function AuthPage({
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Sign In / Sign Up
             </span>
           </nav>
 
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
             Verdicta Account &amp; Access
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
             Sign in as a reviewer to manage your published feedback across devices, or register as a business owner to claim and respond on your profile.
           </p>
         </div>

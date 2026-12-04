@@ -57,27 +57,27 @@ export default function MethodologyPage() {
             </span>
           </div>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
             How Verdicta scores websites &amp; tools
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+          <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
             Every Verdicta score blends 60% reproducible lab benchmarks with 40% verified user longevity ratings—without affiliate bias or paid tier boosts.
           </p>
         </div>
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
             <span className="font-mono text-mono-lg text-light-primary tabular-nums">60%</span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Empirical Lab Benchmarks
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               Automated latency probes across 18 global PoPs, Core Web Vitals telemetry, API throughput, citation verification, and cold-start profiling.
             </p>
           </div>
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
             <span className="font-mono text-mono-lg text-light-secondary tabular-nums">40%</span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Verified User Longevity
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -86,13 +86,13 @@ export default function MethodologyPage() {
           </div>
         </section>
 
-        <section className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        <section className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
             Scoring Criteria by Category
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant">
+              <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Category</th>
                   <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Primary Lab Probe</th>
@@ -126,7 +126,7 @@ export default function MethodologyPage() {
         </section>
 
         <section aria-labelledby="meth-faq-heading" className="flex flex-col gap-gutter-md">
-          <h2 id="meth-faq-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <h2 id="meth-faq-heading" className="font-headline text-headline-md text-light-on-surface">
             Methodology FAQs
           </h2>
           {METHODOLOGY_FAQS.map((faq) => (

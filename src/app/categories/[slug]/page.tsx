@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { CATEGORIES, getCategoryMeta, type CategorySlug } from '@/data/reviews';
 import { getAllProductSummariesFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
@@ -27,21 +27,31 @@ export async function generateMetadata({
     });
   }
   return buildPageMetadata({
-    title: `Best ${category.name} Tools (2026) — Independent Leaderboard`,
+    title: `Best ${category.name} Profiles & Reviews (2026)`,
     description: category.description,
     path: `/categories/${category.slug}`,
-    keywords: [category.name, `${category.name} reviews`, `best ${category.name} 2026`],
+    keywords: [category.name, ...category.subcategories.slice(0, 6), `${category.name} reviews`],
   });
 }
 
 export default async function CategoryDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ sub?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, { sub }] = await Promise.all([params, searchParams]);
   const category = getCategoryMeta(slug);
   if (!category) notFound();
+
+  if (slug !== category.slug) {
+    permanentRedirect(
+      sub
+        ? `/categories/${category.slug}?sub=${encodeURIComponent(sub)}`
+        : `/categories/${category.slug}`
+    );
+  }
 
   const allReviews = await getAllProductSummariesFromD1();
   const categoryReviews = allReviews.filter((r) => r.category === category.slug);
@@ -60,6 +70,7 @@ export default async function CategoryDetailPage({
       <DirectoryBrowser
         reviews={allReviews}
         initialCategory={category.slug as CategorySlug}
+        initialSubCategory={sub || null}
         pageTitle={category.name}
         pageDescription={category.description}
         breadcrumbLabel={category.name}

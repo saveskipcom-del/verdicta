@@ -45,8 +45,12 @@ export function AdminProductModal({
             .replace(/^-|-$/g, '')
         : '')
   );
-  const [category, setCategory] = useState<CategorySlug>(p?.category || ai?.category || sub?.category || 'saas');
-  const [subCategory, setSubCategory] = useState(p?.subCategory || ai?.subCategory || 'SaaS Tool');
+  const [category, setCategory] = useState<CategorySlug>(
+    p?.category || ai?.category || sub?.category || 'electronics-technology'
+  );
+  const [subCategory, setSubCategory] = useState(
+    p?.subCategory || ai?.subCategory || 'Internet & Software'
+  );
   const [editorialScore, setEditorialScore] = useState(String(p?.editorialScore ?? ai?.editorialScore ?? 8.8));
   const [startingPrice, setStartingPrice] = useState(p?.startingPrice || ai?.startingPrice || '$0 / mo');
   const [startingPriceNumeric, setStartingPriceNumeric] = useState(
@@ -264,9 +268,9 @@ export function AdminProductModal({
       aria-label={isEdit ? `Edit ${p?.name}` : 'Create Product Review'}
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="flex items-center justify-between border-b border-light-outline-variant pb-3">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
             {isEdit ? `Edit ${p?.name}` : 'Publish New Product Review'}
           </h2>
           <button
@@ -296,7 +300,7 @@ export function AdminProductModal({
                 required
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -307,7 +311,7 @@ export function AdminProductModal({
                 disabled={isEdit}
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono disabled:opacity-60"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono disabled:opacity-60"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -320,7 +324,7 @@ export function AdminProductModal({
                 required
                 value={editorialScore}
                 onChange={(e) => setEditorialScore(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
               />
             </div>
           </div>
@@ -331,7 +335,7 @@ export function AdminProductModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CategorySlug)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.slug} value={c.slug}>
@@ -344,10 +348,16 @@ export function AdminProductModal({
               <label className="font-label text-label-sm">Sub-category</label>
               <input
                 type="text"
+                list="verdicta-subcats"
                 value={subCategory}
                 onChange={(e) => setSubCategory(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
+              <datalist id="verdicta-subcats">
+                {(CATEGORIES.find((c) => c.slug === category)?.subcategories || []).map((sc) => (
+                  <option key={sc} value={sc} />
+                ))}
+              </datalist>
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
@@ -368,7 +378,7 @@ export function AdminProductModal({
                 required
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
           </div>
@@ -382,7 +392,7 @@ export function AdminProductModal({
               value={affiliateUrl}
               onChange={(e) => setAffiliateUrl(e.target.value)}
               placeholder="https://partner.example.com/?ref=verdicta (leave empty to use original Website URL)"
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
             />
           </div>
 
@@ -393,7 +403,7 @@ export function AdminProductModal({
                 type="text"
                 value={startingPrice}
                 onChange={(e) => setStartingPrice(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -404,7 +414,7 @@ export function AdminProductModal({
                 step="0.01"
                 value={startingPriceNumeric}
                 onChange={(e) => setStartingPriceNumeric(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -414,7 +424,7 @@ export function AdminProductModal({
                 value={badge}
                 onChange={(e) => setBadge(e.target.value)}
                 placeholder="e.g. Editor's Choice"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -422,7 +432,7 @@ export function AdminProductModal({
               <select
                 value={primaryCompetitorSlug}
                 onChange={(e) => setPrimaryCompetitorSlug(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               >
                 {allSlugs
                   .filter((s) => s !== slug)
@@ -481,7 +491,7 @@ export function AdminProductModal({
                 type="text"
                 value={platforms}
                 onChange={(e) => setPlatforms(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -490,7 +500,7 @@ export function AdminProductModal({
                 type="text"
                 value={bestFor}
                 onChange={(e) => setBestFor(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
           </div>
@@ -502,7 +512,7 @@ export function AdminProductModal({
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               placeholder={`${name || 'Product'} Review: ...`}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
             />
           </div>
 
@@ -513,7 +523,7 @@ export function AdminProductModal({
               required
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
             />
           </div>
 
@@ -523,7 +533,7 @@ export function AdminProductModal({
               rows={2}
               value={editorialVerdict}
               onChange={(e) => setEditorialVerdict(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
             />
           </div>
 
@@ -534,7 +544,7 @@ export function AdminProductModal({
                 rows={3}
                 value={prosText}
                 onChange={(e) => setProsText(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -543,7 +553,7 @@ export function AdminProductModal({
                 rows={3}
                 value={consText}
                 onChange={(e) => setConsText(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
           </div>
@@ -556,7 +566,7 @@ export function AdminProductModal({
               rows={3}
               value={benchmarksText}
               onChange={(e) => setBenchmarksText(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
             />
           </div>
 
@@ -569,7 +579,7 @@ export function AdminProductModal({
                 rows={2}
                 value={pricingTiersText}
                 onChange={(e) => setPricingTiersText(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm font-mono"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm font-mono"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -578,7 +588,7 @@ export function AdminProductModal({
                 rows={2}
                 value={faqsText}
                 onChange={(e) => setFaqsText(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
               />
             </div>
           </div>
@@ -590,11 +600,11 @@ export function AdminProductModal({
               value={heroImageUrl}
               onChange={(e) => setHeroImageUrl(e.target.value)}
               placeholder="https://..."
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-gutter-sm pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="flex items-center justify-end gap-gutter-sm pt-3 border-t border-light-outline-variant">
             <button
               type="button"
               onClick={onClose}

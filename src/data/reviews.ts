@@ -1,18 +1,33 @@
 export type CategorySlug =
-  | 'saas'
-  | 'ai'
-  | 'hosting'
-  | 'design'
-  | 'fintech'
-  | 'ecommerce'
-  | 'security'
-  | 'developer';
+  | 'animals-pets'
+  | 'beauty-well-being'
+  | 'business-services'
+  | 'construction-manufacturing'
+  | 'education-training'
+  | 'electronics-technology'
+  | 'events-entertainment'
+  | 'food-beverages-tobacco'
+  | 'health-medical'
+  | 'hobbies-crafts'
+  | 'home-garden'
+  | 'home-services'
+  | 'legal-services-government'
+  | 'media-publishing'
+  | 'money-insurance'
+  | 'public-local-services'
+  | 'restaurants-bars'
+  | 'shopping-fashion'
+  | 'sports'
+  | 'travel-vacation'
+  | 'utilities'
+  | 'vehicles-transportation';
 
 export interface CategoryMeta {
   slug: CategorySlug;
   name: string;
   shortName: string;
   description: string;
+  subcategories: string[];
   totalIndexCount: number;
 }
 
@@ -147,114 +162,548 @@ export const CATEGORY_VISUALS: Record<
   CategorySlug,
   { icon: string; boxBg: string; iconColor: string; highlight: string }
 > = {
-  saas: {
-    icon: 'workspaces',
-    boxBg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900',
-    iconColor: 'text-light-primary dark:text-dark-primary',
-    highlight: 'Project Management, CRM & Team Ops',
+  'animals-pets': {
+    icon: 'pets',
+    boxBg: 'bg-amber-50 border-amber-100',
+    iconColor: 'text-amber-700',
+    highlight: 'Veterinary, Zoos, Riding & Pet Supplies',
   },
-  ai: {
-    icon: 'auto_awesome',
-    boxBg: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-100 dark:border-emerald-900',
-    iconColor: 'text-light-secondary dark:text-dark-secondary',
-    highlight: 'AI Assistants, Code Copilots & Search',
+  'beauty-well-being': {
+    icon: 'spa',
+    boxBg: 'bg-pink-50 border-pink-100',
+    iconColor: 'text-pink-700',
+    highlight: 'Cosmetics, Salons, Wellness & Yoga',
   },
-  hosting: {
-    icon: 'dns',
-    boxBg: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-100 dark:border-indigo-900',
-    iconColor: 'text-indigo-600 dark:text-indigo-400',
-    highlight: 'Edge Compute, Domains & Cloud Platforms',
+  'business-services': {
+    icon: 'business_center',
+    boxBg: 'bg-blue-50 border-blue-100',
+    iconColor: 'text-light-primary',
+    highlight: 'B2B Operations, HR, Marketing & Logistics',
   },
-  design: {
+  'construction-manufacturing': {
+    icon: 'precision_manufacturing',
+    boxBg: 'bg-orange-50 border-orange-100',
+    iconColor: 'text-orange-700',
+    highlight: 'Contractors, Materials, Engineering & Tools',
+  },
+  'education-training': {
+    icon: 'school',
+    boxBg: 'bg-indigo-50 border-indigo-100',
+    iconColor: 'text-indigo-700',
+    highlight: 'Universities, Courses, Languages & Vocational',
+  },
+  'electronics-technology': {
+    icon: 'devices',
+    boxBg: 'bg-sky-50 border-sky-100',
+    iconColor: 'text-sky-700',
+    highlight: 'Software, SaaS, AI, Hardware & Cloud',
+  },
+  'events-entertainment': {
+    icon: 'theater_comedy',
+    boxBg: 'bg-purple-50 border-purple-100',
+    iconColor: 'text-purple-700',
+    highlight: 'Gaming, Live Venues, Music & Events',
+  },
+  'food-beverages-tobacco': {
+    icon: 'bakery_dining',
+    boxBg: 'bg-lime-50 border-lime-100',
+    iconColor: 'text-lime-700',
+    highlight: 'Grocery, Coffee, Craft Beverages & Produce',
+  },
+  'health-medical': {
+    icon: 'medical_services',
+    boxBg: 'bg-emerald-50 border-emerald-100',
+    iconColor: 'text-light-secondary',
+    highlight: 'Clinics, Dental, Pharmacy, Vision & Care',
+  },
+  'hobbies-crafts': {
     icon: 'palette',
-    boxBg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-100 dark:border-amber-900',
-    iconColor: 'text-amber-600 dark:text-amber-400',
-    highlight: 'UI Prototyping, Brand & Media Creation',
+    boxBg: 'bg-fuchsia-50 border-fuchsia-100',
+    iconColor: 'text-fuchsia-700',
+    highlight: 'Art, Music Instruments, Outdoors & Crafts',
   },
-  fintech: {
+  'home-garden': {
+    icon: 'yard',
+    boxBg: 'bg-green-50 border-green-100',
+    iconColor: 'text-green-700',
+    highlight: 'Furniture, Decor, Heating & Improvements',
+  },
+  'home-services': {
+    icon: 'home_repair_service',
+    boxBg: 'bg-cyan-50 border-cyan-100',
+    iconColor: 'text-cyan-700',
+    highlight: 'Cleaning, Plumbing, Moving & Craftsmen',
+  },
+  'legal-services-government': {
+    icon: 'gavel',
+    boxBg: 'bg-slate-100 border-slate-200',
+    iconColor: 'text-slate-700',
+    highlight: 'Attorneys, Legal Providers & Public Agencies',
+  },
+  'media-publishing': {
+    icon: 'menu_book',
+    boxBg: 'bg-violet-50 border-violet-100',
+    iconColor: 'text-violet-700',
+    highlight: 'Books, News, Photography & Audio/Video',
+  },
+  'money-insurance': {
     icon: 'account_balance',
-    boxBg: 'bg-teal-50 dark:bg-teal-950/50 border-teal-100 dark:border-teal-900',
-    iconColor: 'text-teal-600 dark:text-teal-400',
-    highlight: 'Payments, Cross-Border FX & Treasury',
+    boxBg: 'bg-teal-50 border-teal-100',
+    iconColor: 'text-teal-700',
+    highlight: 'Banking, Tax, Fintech, Insurance & Real Estate',
   },
-  ecommerce: {
+  'public-local-services': {
+    icon: 'public',
+    boxBg: 'bg-blue-50 border-blue-100',
+    iconColor: 'text-blue-700',
+    highlight: 'Career, Environment, Family & Community Org',
+  },
+  'restaurants-bars': {
+    icon: 'restaurant',
+    boxBg: 'bg-rose-50 border-rose-100',
+    iconColor: 'text-rose-700',
+    highlight: 'Global Cuisines, Cafes, Bars & Takeaway',
+  },
+  'shopping-fashion': {
     icon: 'shopping_bag',
-    boxBg: 'bg-rose-50 dark:bg-rose-950/50 border-rose-100 dark:border-rose-900',
-    iconColor: 'text-rose-600 dark:text-rose-400',
-    highlight: 'Online Storefronts, Checkout & Merchant Ops',
+    boxBg: 'bg-red-50 border-red-100',
+    iconColor: 'text-red-700',
+    highlight: 'Apparel, Marketplaces, Jewelry & Accessories',
   },
-  security: {
-    icon: 'lock',
-    boxBg: 'bg-violet-50 dark:bg-violet-950/50 border-violet-100 dark:border-violet-900',
-    iconColor: 'text-violet-600 dark:text-violet-400',
-    highlight: 'Password Vaults, Zero-Knowledge Mail & VPN',
+  sports: {
+    icon: 'sports_soccer',
+    boxBg: 'bg-emerald-50 border-emerald-100',
+    iconColor: 'text-emerald-700',
+    highlight: 'Fitness, Team Sports, Martial Arts & Winter',
   },
-  developer: {
-    icon: 'terminal',
-    boxBg: 'bg-sky-50 dark:bg-sky-950/50 border-sky-100 dark:border-sky-900',
-    iconColor: 'text-sky-600 dark:text-sky-400',
-    highlight: 'Error Monitoring, Email & Developer APIs',
+  'travel-vacation': {
+    icon: 'flight_takeoff',
+    boxBg: 'bg-sky-50 border-sky-100',
+    iconColor: 'text-sky-700',
+    highlight: 'Airlines, Hotels, Tours & Travel Agencies',
+  },
+  utilities: {
+    icon: 'bolt',
+    boxBg: 'bg-yellow-50 border-yellow-100',
+    iconColor: 'text-yellow-700',
+    highlight: 'Energy & Power, Oil & Fuel, Water Utilities',
+  },
+  'vehicles-transportation': {
+    icon: 'directions_car',
+    boxBg: 'bg-zinc-100 border-zinc-200',
+    iconColor: 'text-zinc-700',
+    highlight: 'Auto Sales, Parts, Repair, Rental & Transit',
   },
 };
 
 export const CATEGORIES: CategoryMeta[] = [
   {
-    slug: 'saas',
-    name: 'SaaS & Productivity',
-    shortName: 'SaaS',
-    description: 'Issue trackers, team wikis, project management suites, and developer productivity apps tested for latency, workflows, and pricing.',
-    totalIndexCount: 412,
+    slug: 'animals-pets',
+    name: 'Animals & Pets',
+    shortName: 'Animals & Pets',
+    description: 'Verified reviews for veterinary clinics, pet stores, grooming services, and animal parks.',
+    subcategories: [
+      'Animal Health',
+      'Animal Parks & Zoo',
+      'Cats & Dogs',
+      'Horses & Riding',
+      'Pet Services',
+      'Pet Stores',
+    ],
+    totalIndexCount: 140,
   },
   {
-    slug: 'ai',
-    name: 'AI & Search',
-    shortName: 'AI & Search',
-    description: 'AI answer engines, coding copilots, and research assistants benchmarked for citation accuracy, latency, and hallucination rates.',
-    totalIndexCount: 280,
+    slug: 'beauty-well-being',
+    name: 'Beauty & Well-being',
+    shortName: 'Beauty',
+    description: 'Trusted reviews of cosmetics brands, salons, hair care, spas, and yoga studios.',
+    subcategories: [
+      'Cosmetics & Makeup',
+      'Hair Care & Styling',
+      'Personal Care',
+      'Salons & Clinics',
+      'Tattoos & Piercings',
+      'Wellness & Spa',
+      'Yoga & Meditation',
+    ],
+    totalIndexCount: 215,
   },
   {
-    slug: 'hosting',
-    name: 'Web Hosting & Cloud',
-    shortName: 'Hosting',
-    description: 'Edge networks, static site hosts, serverless platforms, and managed infrastructure measured across 18 global regions.',
-    totalIndexCount: 194,
+    slug: 'business-services',
+    name: 'Business Services',
+    shortName: 'Business',
+    description: 'B2B reviews covering HR, IT communication, marketing agencies, printing, and logistics.',
+    subcategories: [
+      'Administration & Services',
+      'Associations & Centers',
+      'HR & Recruiting',
+      'Import & Export',
+      'IT & Communication',
+      'Office Space & Supplies',
+      'Print & Graphic Design',
+      'Research & Development',
+      'Sales & Marketing',
+      'Shipping & Logistics',
+      'Wholesale',
+    ],
+    totalIndexCount: 340,
   },
   {
-    slug: 'design',
-    name: 'Website Builders & Design',
-    shortName: 'Design',
-    description: 'Visual site builders, CMS platforms, and design-to-web tools audited for Core Web Vitals, clean HTML output, and CMS scaling.',
-    totalIndexCount: 165,
-  },
-  {
-    slug: 'fintech',
-    name: 'Fintech & Payments',
-    shortName: 'Fintech',
-    description: 'Payment processors, global business accounts, cross-border FX platforms, and billing tools tested for fee transparency and settlement speed.',
-    totalIndexCount: 230,
-  },
-  {
-    slug: 'ecommerce',
-    name: 'E-Commerce & Retail',
-    shortName: 'E-Commerce',
-    description: 'Storefront builders, headless commerce engines, and Merchant-of-Record checkouts evaluated for conversion, tax handling, and fees.',
+    slug: 'construction-manufacturing',
+    name: 'Construction & Manufacturing',
+    shortName: 'Construction',
+    description: 'Independent ratings for architects, contractors, building supplies, and industrial manufacturers.',
+    subcategories: [
+      'Architects & Engineers',
+      'Building Materials',
+      'Chemicals & Plastic',
+      'Construction Services',
+      'Contractors & Consultants',
+      'Factory Equipment',
+      'Garden & Landscaping',
+      'Industrial Supplies',
+      'Manufacturing',
+      'Production Services',
+      'Tools & Equipment',
+    ],
     totalIndexCount: 185,
   },
   {
-    slug: 'security',
-    name: 'Cybersecurity & Privacy',
-    shortName: 'Security',
-    description: 'Enterprise password managers, encrypted email suites, zero-knowledge VPNs, and secret vaults audited for cryptography and compliance.',
-    totalIndexCount: 148,
+    slug: 'education-training',
+    name: 'Education & Training',
+    shortName: 'Education',
+    description: 'Student and learner reviews across universities, online courses, language apps, and trade schools.',
+    subcategories: [
+      'Colleges & Universities',
+      'Courses & Classes',
+      'Education Services',
+      'Language Learning',
+      'Music & Theater Classes',
+      'School & High School',
+      'Specials Schools',
+      'Vocational Training',
+    ],
+    totalIndexCount: 260,
   },
   {
-    slug: 'developer',
-    name: 'Developer Tools & APIs',
-    shortName: 'DevTools',
-    description: 'Backend-as-a-service platforms, managed Postgres APIs, product analytics, and observability SDKs benchmarked for DX and uptime.',
+    slug: 'electronics-technology',
+    name: 'Electronics & Technology',
+    shortName: 'Electronics & Tech',
+    description: 'Lab benchmarks and user reviews across SaaS, AI apps, software, cloud hosting, and consumer electronics.',
+    subcategories: [
+      'Appliances & Electronics',
+      'Audio & Visual',
+      'Computers & Phones',
+      'Internet & Software',
+      'Repair & Services',
+    ],
+    totalIndexCount: 680,
+  },
+  {
+    slug: 'events-entertainment',
+    name: 'Events & Entertainment',
+    shortName: 'Entertainment',
+    description: 'Reviews for gaming platforms, ticketing venues, music & streaming, nightlife, and event planners.',
+    subcategories: [
+      'Adult Entertainment',
+      "Children's Entertainment",
+      'Clubbing & Nightlife',
+      'Events & Venues',
+      'Gambling',
+      'Gaming',
+      'Museums & Exhibits',
+      'Music & Movies',
+      'Theater & Opera',
+      'Wedding & Party',
+    ],
+    totalIndexCount: 245,
+  },
+  {
+    slug: 'food-beverages-tobacco',
+    name: 'Food, Beverages & Tobacco',
+    shortName: 'Food & Drink',
+    description: 'Customer ratings for grocers, specialty bakeries, coffee roasters, beverage subscriptions, and caterers.',
+    subcategories: [
+      'Agriculture & Produce',
+      'Asian Grocery Stores',
+      'Bakery & Pastry',
+      'Beer & Wine',
+      'Beverages & Liquor',
+      'Candy & Chocolate',
+      'Coffee & Tea',
+      'Food Production',
+      'Fruits & Vegetables',
+      'Grocery Stores & Markets',
+      'Lunch & Catering',
+      'Meat, Seafood & Eggs',
+      'Smoking & Tobacco',
+    ],
+    totalIndexCount: 195,
+  },
+  {
+    slug: 'health-medical',
+    name: 'Health & Medical',
+    shortName: 'Health',
+    description: 'Patient feedback for clinics, dental care, pharmacies, telehealth diagnostics, and wellness products.',
+    subcategories: [
+      'Clinics',
+      'Dental Services',
+      'Diagnostics & Testing',
+      'Doctors & Surgeons',
+      'Health Equipment',
+      'Hospital & Emergency',
+      'Medical Specialists',
+      'Mental Health',
+      'Pharmacy & Medicine',
+      'Physical Aids',
+      'Pregnancy & Children',
+      'Therapy & Senior Health',
+      'Vision & Hearing',
+    ],
     totalIndexCount: 310,
   },
+  {
+    slug: 'hobbies-crafts',
+    name: 'Hobbies & Crafts',
+    shortName: 'Hobbies',
+    description: 'Verified reviews for craft marketplaces, woodworking guides, music instruments, and outdoor gear.',
+    subcategories: [
+      'Art & Handicraft',
+      'Astrology & Numerology',
+      'Fishing & Hunting',
+      'Hobbies',
+      'Metal, Stone & Glass Work',
+      'Music & Instruments',
+      'Needlework & Knitting',
+      'Outdoor Activities',
+      'Painting & Paper',
+    ],
+    totalIndexCount: 150,
+  },
+  {
+    slug: 'home-garden',
+    name: 'Home & Garden',
+    shortName: 'Home & Garden',
+    description: 'Buyer reviews for furniture stores, home improvement retailers, decor, and energy systems.',
+    subcategories: [
+      'Bathroom & Kitchen',
+      'Cultural Goods',
+      'Decoration & Interior',
+      'Energy & Heating',
+      'Fabric & Stationery',
+      'Furniture Stores',
+      'Garden & Pond',
+      'Home & Garden Services',
+      'Home Goods Stores',
+      'Home Improvements',
+    ],
+    totalIndexCount: 270,
+  },
+  {
+    slug: 'home-services',
+    name: 'Home Services',
+    shortName: 'Home Services',
+    description: 'Homeowner ratings for cleaning crews, plumbers, movers, home security, and local repair pros.',
+    subcategories: [
+      'Cleaning Service Providers',
+      'Craftsman',
+      'House Services',
+      'House Sitting & Security',
+      'Moving & Storage',
+      'Plumbing & Sanitation',
+      'Repair Service Providers',
+    ],
+    totalIndexCount: 220,
+  },
+  {
+    slug: 'legal-services-government',
+    name: 'Legal Services & Government',
+    shortName: 'Legal & Gov',
+    description: 'Reviews of law firms, online legal filing services, licensing bodies, and public registries.',
+    subcategories: [
+      'Customs & Toll',
+      'Government Department',
+      'Law Enforcement',
+      'Lawyers & Attorneys',
+      'Legal Service Providers',
+      'Libraries & Archives',
+      'Municipal Department',
+      'Registration Services',
+    ],
+    totalIndexCount: 135,
+  },
+  {
+    slug: 'media-publishing',
+    name: 'Media & Publishing',
+    shortName: 'Media',
+    description: 'Reader and creator reviews for digital publishers, magazines, photography, and production studios.',
+    subcategories: [
+      'Books & Magazines',
+      'Media & Information',
+      'Photography',
+      'Video & Sound',
+    ],
+    totalIndexCount: 160,
+  },
+  {
+    slug: 'money-insurance',
+    name: 'Money & Insurance',
+    shortName: 'Money & Insurance',
+    description: 'Verified transparency scores for banks, payment processors, FX transfers, insurers, and tax tools.',
+    subcategories: [
+      'Accounting & Tax',
+      'Banking & Money',
+      'Credit & Debt Services',
+      'Insurance',
+      'Investments & Wealth',
+      'Real Estate',
+    ],
+    totalIndexCount: 390,
+  },
+  {
+    slug: 'public-local-services',
+    name: 'Public & Local Services',
+    shortName: 'Public Services',
+    description: 'Community ratings for career centers, environmental initiatives, veteran programs, and local organizations.',
+    subcategories: [
+      'Employment & Career',
+      'Funeral & Memorial',
+      'Housing Associations',
+      'Kids & Family',
+      'Military & Veteran',
+      'Nature & Environment',
+      'Professional Organizations',
+      'Public Services & Welfare',
+      'Religious Institutions',
+      'Shelters & Homes',
+      'Waste Management',
+    ],
+    totalIndexCount: 120,
+  },
+  {
+    slug: 'restaurants-bars',
+    name: 'Restaurants & Bars',
+    shortName: 'Restaurants',
+    description: 'Diner reviews covering cafes, global cuisines, takeaway delivery, and plant-based kitchens.',
+    subcategories: [
+      'African & Pacific Cuisine',
+      'Bars & Cafes',
+      'Chinese & Korean Cuisine',
+      'European Cuisine',
+      'General Restaurants',
+      'Japanese Cuisine',
+      'Mediterranean Cuisine',
+      'Middle Eastern Cuisine',
+      'North & South American Cuisine',
+      'Southeast Asian Cuisine',
+      'Takeaway',
+      'Vegetarian & Diet',
+    ],
+    totalIndexCount: 280,
+  },
+  {
+    slug: 'shopping-fashion',
+    name: 'Shopping & Fashion',
+    shortName: 'Shopping',
+    description: 'Shopper ratings for online marketplaces, apparel brands, jewelry, watches, and fashion retailers.',
+    subcategories: [
+      'Accessories',
+      'Clothing & Underwear',
+      'Clothing Rental & Repair',
+      'Costume & Wedding',
+      'Jewelry & Watches',
+      'Malls & Marketplaces',
+    ],
+    totalIndexCount: 365,
+  },
+  {
+    slug: 'sports',
+    name: 'Sports',
+    shortName: 'Sports',
+    description: 'Athlete and member reviews for gyms, fitness equipment, sports clubs, and outdoor recreation.',
+    subcategories: [
+      'Ball Games',
+      'Bat-and-ball Games',
+      'Bowls & Lawn Sports',
+      'Dancing & Gymnastics',
+      'Equipment & Associations',
+      'Extreme Sports',
+      'Fitness & Weight Lifting',
+      'Golf & Ultimate',
+      'Hockey & Ice Skating',
+      'Martial arts & Wrestling',
+      'Outdoor & Winter Sports',
+      'Shooting & Target Sports',
+      'Swimming & Water Sports',
+      'Tennis & Racquet Sports',
+    ],
+    totalIndexCount: 175,
+  },
+  {
+    slug: 'travel-vacation',
+    name: 'Travel & Vacation',
+    shortName: 'Travel',
+    description: 'Traveler reviews for airlines, hotels, tour operators, lodging platforms, and booking agencies.',
+    subcategories: [
+      'Accommodation & Lodging',
+      'Activities & Tours',
+      'Airlines & Air Travel',
+      'Hotels',
+      'Travel Agencies',
+    ],
+    totalIndexCount: 295,
+  },
+  {
+    slug: 'utilities',
+    name: 'Utilities',
+    shortName: 'Utilities',
+    description: 'Customer service and billing ratings for electricity providers, solar energy, fuel, and water utilities.',
+    subcategories: [
+      'Energy & Power',
+      'Oil & Fuel',
+      'Water Utilities',
+    ],
+    totalIndexCount: 110,
+  },
+  {
+    slug: 'vehicles-transportation',
+    name: 'Vehicles & Transportation',
+    shortName: 'Vehicles',
+    description: 'Driver reviews for dealerships, auto parts, repair shops, rentals, motorcycles, and transit providers.',
+    subcategories: [
+      'Air & Water Transport',
+      'Airports & Parking',
+      'Auto Parts & Wheels',
+      'Bicycles',
+      'Cars & Trucks',
+      'Motorcycle & Powersports',
+      'Other Vehicles & Trailers',
+      'Taxis & Public Transport',
+      'Vehicle Rental',
+      'Vehicle Repair & Fuel',
+    ],
+    totalIndexCount: 255,
+  },
 ];
+
+export const LEGACY_CATEGORY_MAP: Record<string, CategorySlug> = {
+  saas: 'electronics-technology',
+  ai: 'electronics-technology',
+  hosting: 'electronics-technology',
+  security: 'electronics-technology',
+  developer: 'electronics-technology',
+  design: 'business-services',
+  fintech: 'money-insurance',
+  ecommerce: 'shopping-fashion',
+};
+
+export function normalizeCategorySlug(raw: string): CategorySlug {
+  const clean = (raw || '').trim().toLowerCase();
+  if (CATEGORIES.some((c) => c.slug === clean)) {
+    return clean as CategorySlug;
+  }
+  return LEGACY_CATEGORY_MAP[clean] || 'electronics-technology';
+}
 
 const ELENA_AVATAR =
   'https://lh3.googleusercontent.com/aida/ALJJyrDPHFfItXCj8X7nBcw4G21TaALPkX-62n_woG5zarckFEfgMB7BSPOBQRKwjGEI5YNtjHk-J7Nc2Y4_4aVrjd89ji7nk3p26y9wPtXhppQNm2zX3TK46OXljGfw3DLFSU-PGASXNW4FAXnlektHJinMn13I8ic1KA0DlFd0e7RZXA6QtMy5C02Vvt3H7AHvHfPwjv5d1Kc9nhXbpIn0NMmuqV4qtPZQRmMmgM0nA3aoY_YRrUcSmfQn1v-3-1v5';
@@ -273,8 +722,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'linear',
     name: 'Linear',
     subCategory: 'Project Management',
-    category: 'saas',
-    categoryLabel: 'SaaS & Productivity',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Linear Review: The gold standard for fast product teams',
     summary:
       'After 90 days of multi-team testing, Linear leads on sub-50ms sync and cycle planning, though non-technical teams may miss custom fields.',
@@ -376,8 +825,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'cloudflare-pages',
     name: 'Cloudflare Pages',
     subCategory: 'Web Hosting',
-    category: 'hosting',
-    categoryLabel: 'Web Hosting & Cloud',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Cloudflare Pages Review: Unlimited bandwidth at the edge',
     summary:
       'Unlimited static bandwidth and 38ms global edge TTFB make it unbeatable for modern web deploys.',
@@ -477,8 +926,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'perplexity-pro',
     name: 'Perplexity Pro',
     subCategory: 'AI & Search',
-    category: 'ai',
-    categoryLabel: 'AI & Search',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Perplexity Pro Review: Citation accuracy put to the test',
     summary:
       'Inline source citations and multi-model switching cut technical research time in half.',
@@ -574,8 +1023,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'framer-sites',
     name: 'Framer Sites',
     subCategory: 'Website Builders',
-    category: 'design',
-    categoryLabel: 'Website Builders & Design',
+    category: 'business-services',
+    categoryLabel: 'Business Services',
     tagline: 'Framer Sites Review: Design-first publishing with crisp Core Web Vitals',
     summary:
       'Best-in-class visual canvas and Core Web Vitals out of the box, though CMS scaling gets pricey.',
@@ -658,8 +1107,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'notion',
     name: 'Notion',
     subCategory: 'Docs & Wikis',
-    category: 'saas',
-    categoryLabel: 'SaaS & Productivity',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Notion Review: All-in-one workspace with unmatched flexibility',
     summary:
       'Unrivaled block-based wikis and relational databases, though large workspaces still feel sluggish.',
@@ -739,8 +1188,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'vercel',
     name: 'Vercel',
     subCategory: 'Web Hosting',
-    category: 'hosting',
-    categoryLabel: 'Web Hosting & Cloud',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Vercel Review: The premier developer experience for Next.js',
     summary:
       'Zero-config Next.js deployments, Fluid Compute, and instant previews—just watch bandwidth overages at scale.',
@@ -818,8 +1267,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'jira',
     name: 'Jira',
     subCategory: 'Project Management',
-    category: 'saas',
-    categoryLabel: 'SaaS & Productivity',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Jira Review: Deep enterprise customization at the cost of speed',
     summary:
       'Unmatched custom schemas, compliance, and Atlassian ecosystem depth, though noticeably heavier than Linear.',
@@ -896,8 +1345,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'supabase',
     name: 'Supabase',
     subCategory: 'Web Hosting',
-    category: 'hosting',
-    categoryLabel: 'Web Hosting & Cloud',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Supabase Review: Open-source Postgres platform built for speed',
     summary:
       'Managed Postgres, Auth, Storage, and Edge Functions with full SQL portability and open-source roots.',
@@ -975,8 +1424,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'cursor',
     name: 'Cursor',
     subCategory: 'AI & Search',
-    category: 'ai',
-    categoryLabel: 'AI & Search',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Cursor Review: The AI-native code editor setting the pace',
     summary:
       'Multi-file Composer edits and codebase-wide context make it the fastest AI coding environment tested.',
@@ -1054,8 +1503,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'webflow',
     name: 'Webflow',
     subCategory: 'Website Builders',
-    category: 'design',
-    categoryLabel: 'Website Builders & Design',
+    category: 'business-services',
+    categoryLabel: 'Business Services',
     tagline: 'Webflow Review: Enterprise CMS control with CSS-level precision',
     summary:
       'Deep CSS grid/flexbox visual control and mature CMS workflows, with a steeper learning curve than Framer.',
@@ -1132,8 +1581,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'posthog',
     name: 'PostHog',
     subCategory: 'Analytics & Telemetry',
-    category: 'saas',
-    categoryLabel: 'SaaS & Productivity',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'PostHog Review: Open-source product analytics, replay & flags in one',
     summary:
       'Combines product analytics, session replay, feature flags, and A/B tests with a massive free tier.',
@@ -1210,8 +1659,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'raycast',
     name: 'Raycast',
     subCategory: 'Launcher & Workflows',
-    category: 'saas',
-    categoryLabel: 'SaaS & Productivity',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Raycast Review: The keyboard command center for modern power users',
     summary:
       'Instant native macOS & Windows launcher with 1,500+ community extensions, window management, and optional multi-model AI.',
@@ -1289,8 +1738,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'claude',
     name: 'Claude',
     subCategory: 'AI & Search',
-    category: 'ai',
-    categoryLabel: 'AI & Search',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Claude Review: The benchmark for long-context reasoning and clean code',
     summary:
       'Industry-leading instruction following, Artifacts visual previews, and nuanced long-document synthesis.',
@@ -1368,8 +1817,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'ghost',
     name: 'Ghost',
     subCategory: 'Publishing & CMS',
-    category: 'design',
-    categoryLabel: 'Website Builders & Design',
+    category: 'business-services',
+    categoryLabel: 'Business Services',
     tagline: 'Ghost Review: Fast, open-source publishing with native memberships',
     summary:
       'Clean Node.js publishing engine with built-in newsletters, paid subscriptions, and 0% platform transaction fees.',
@@ -1447,8 +1896,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'stripe',
     name: 'Stripe',
     subCategory: 'Payment Infrastructure & Billing',
-    category: 'fintech',
-    categoryLabel: 'Fintech & Payments',
+    category: 'money-insurance',
+    categoryLabel: 'Money & Insurance',
     tagline: 'Stripe Review: The developer standard for global internet payments',
     summary: 'Unmatched API ergonomics, 135+ currencies, and fast Stripe Billing automation, though interchange fees require monitoring at high scale.',
     editorialVerdict: 'Stripe remains the most complete programmable payment stack for SaaS and marketplaces in 2026, pairing 99.999% API uptime with Radar fraud prevention.',
@@ -1527,8 +1976,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'wise',
     name: 'Wise',
     subCategory: 'Cross-Border Banking & FX',
-    category: 'fintech',
-    categoryLabel: 'Fintech & Payments',
+    category: 'money-insurance',
+    categoryLabel: 'Money & Insurance',
     tagline: 'Wise Review: Real mid-market exchange rates without bank markups',
     summary: 'Transparent upfront FX fees and instant international settlements across 40+ currencies, ideal for remote teams and global payouts.',
     editorialVerdict: 'Wise delivers up to 4x savings versus legacy wire transfers by using true mid-market rates and direct local banking rails in 40+ currencies.',
@@ -1607,8 +2056,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'shopify',
     name: 'Shopify',
     subCategory: 'Commerce Platform',
-    category: 'ecommerce',
-    categoryLabel: 'E-Commerce & Retail',
+    category: 'shopping-fashion',
+    categoryLabel: 'Shopping & Fashion',
     tagline: 'Shopify Review: The fastest high-converting checkout on the web',
     summary: 'Unmatched Shop Pay conversion lift and app ecosystem reliability, though third-party app costs and non-Shopify gateway fees add up.',
     editorialVerdict: 'Shopify remains the premier commerce engine for DTC brands scaling from first sale to enterprise, anchored by Shop Pay and global edge storefront hosting.',
@@ -1687,8 +2136,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'lemon-squeezy',
     name: 'Lemon Squeezy',
     subCategory: 'Merchant of Record',
-    category: 'ecommerce',
-    categoryLabel: 'E-Commerce & Retail',
+    category: 'shopping-fashion',
+    categoryLabel: 'Shopping & Fashion',
     tagline: 'Lemon Squeezy Review: Zero-headache global tax compliance for SaaS & digital goods',
     summary: 'Handles global VAT, EU sales tax, and license key delivery as your Merchant of Record, freeing solo founders from international tax filings.',
     editorialVerdict: 'For indie makers and SaaS teams selling globally, Lemon Squeezy removes multi-country VAT registration headaches in exchange for a flat 5% + $0.50 fee.',
@@ -1766,8 +2215,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: '1password',
     name: '1Password',
     subCategory: 'Enterprise Password & Secrets Vault',
-    category: 'security',
-    categoryLabel: 'Cybersecurity & Privacy',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: '1Password Review: Unmatched passkey & engineering secrets UX',
     summary: 'Combines audited two-secret-key cryptography with seamless developer CLI, SSH agent integration, and family/enterprise vault sharing.',
     editorialVerdict: '1Password sets the gold standard for organizational credential security in 2026, bridging everyday browser autofill with SSH keys and CI/CD secret injection.',
@@ -1846,8 +2295,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'proton',
     name: 'Proton',
     subCategory: 'Encrypted Mail, Drive & VPN',
-    category: 'security',
-    categoryLabel: 'Cybersecurity & Privacy',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Proton Review: Swiss zero-access privacy suite for mail, files, and VPN',
     summary: 'Open-source cryptographic clients backed by Swiss privacy law, covering encrypted email, calendar, cloud drive, and high-speed WireGuard VPN.',
     editorialVerdict: 'Proton is the strongest all-in-one privacy ecosystem in 2026, replacing Google Workspace for privacy-first individuals and organizations.',
@@ -1926,8 +2375,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'sentry',
     name: 'Sentry',
     subCategory: 'Error Tracking & APM',
-    category: 'developer',
-    categoryLabel: 'Developer Tools & APIs',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Sentry Review: Full-stack error monitoring, tracing, and session replay',
     summary: 'Real-time exception tracking, distributed latency tracing, and DOM session replay built for modern web, mobile, and serverless engineering teams.',
     editorialVerdict: 'Sentry remains the de-facto developer observability platform in 2026—connecting frontend stack traces, backend Workers spans, and commit blame in seconds.',
@@ -2006,8 +2455,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [
     slug: 'resend',
     name: 'Resend',
     subCategory: 'Developer Email & Transactional APIs',
-    category: 'developer',
-    categoryLabel: 'Developer Tools & APIs',
+    category: 'electronics-technology',
+    categoryLabel: 'Electronics & Technology',
     tagline: 'Resend Review: Modern transactional email built for React & TypeScript',
     summary: 'Clean REST and SDK email API paired with React Email templates, webhooks, DMARC monitoring, and high-deliverability shared or dedicated IPs.',
     editorialVerdict: 'Resend modernized a stagnant transactional email category with spotless DX, native React JSX email templates, and transparent 3,000-email/month free onboarding.',
@@ -2132,7 +2581,11 @@ export function getReviewsByCategory(category: CategorySlug | 'all'): ProductRev
 }
 
 export function getCategoryMeta(slug: string): CategoryMeta | undefined {
-  return CATEGORIES.find((c) => c.slug === slug);
+  const clean = (slug || '').trim().toLowerCase();
+  const exact = CATEGORIES.find((c) => c.slug === clean);
+  if (exact) return exact;
+  const mapped = LEGACY_CATEGORY_MAP[clean];
+  return mapped ? CATEGORIES.find((c) => c.slug === mapped) : undefined;
 }
 
 export function searchReviews(query: string): ProductReview[] {

@@ -151,7 +151,7 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
   return (
     <div className="flex flex-col gap-gutter-lg">
       {notice && (
-        <div className="p-gutter-md rounded-md border border-[#00B67A] bg-[#00B67A]/10 text-[#007a52] dark:text-[#4AE3A8] font-body text-body-sm">
+        <div className="p-gutter-md rounded-md border border-[#00B67A] bg-[#00B67A]/10 text-[#007a52] font-body text-body-sm">
           {notice}
         </div>
       )}
@@ -163,13 +163,13 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
 
       {/* Selected Profile Preview Card */}
       {selectedProduct && (
-        <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex flex-col gap-0.5">
             <span className="font-label text-label-sm text-light-on-surface-variant">
               Profile to Claim
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-headline text-headline-sm text-light-on-surface">
                 {selectedProduct.name}
               </span>
               <span className="font-mono text-mono-sm text-light-primary">
@@ -200,9 +200,9 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
           Checking session...
         </div>
       ) : !user ? (
-        <div className="p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+        <div className="p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Sign in or create a Business Owner account to claim {selectedProduct?.name}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
@@ -227,7 +227,7 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
       ) : (
         <form
           onSubmit={handleSubmitClaim}
-          className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md"
+          className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/70">
             <span className="font-body text-body-sm text-light-on-surface-variant">
@@ -353,13 +353,13 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
       {/* User's Active & Pending Claims */}
       {claims.length > 0 && (
         <section className="flex flex-col gap-gutter-sm">
-          <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          <h2 className="font-headline text-headline-sm text-light-on-surface">
             Your Profile Claims ({claims.length})
           </h2>
           {claims.map((c) => (
             <div
               key={c.id}
-              className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-2"
+              className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">

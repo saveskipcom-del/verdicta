@@ -19,10 +19,10 @@ export default function AdminPage() {
           <span className="font-label text-label-md text-light-on-surface">Editorial Admin</span>
         </nav>
 
-        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
           Verdicta Editorial &amp; Security Console
         </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="font-body text-body-md text-light-on-surface-variant">
           Moderate verified user reviews, triage submitted tools, and review D1 security audit events.
         </p>
       </div>

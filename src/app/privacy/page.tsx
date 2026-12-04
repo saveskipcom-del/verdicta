@@ -30,12 +30,12 @@ export default function PrivacyPolicyPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Privacy Policy
             </span>
           </nav>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Privacy Policy
           </h1>
           <p className="font-mono text-mono-sm text-light-on-surface-variant">
@@ -43,9 +43,9 @@ export default function PrivacyPolicyPage() {
           </p>
         </header>
 
-        <article className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <article className="flex flex-col gap-gutter-lg p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               1. Information We Collect
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -76,7 +76,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               2. Cookies &amp; Session Security
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               3. Google reCAPTCHA v2 Protection
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -94,7 +94,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               4. Zero Sale of Personal Data
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -103,7 +103,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               5. Your Privacy Rights &amp; Deletion Controls
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">

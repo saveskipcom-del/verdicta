@@ -46,15 +46,15 @@ export default async function ClaimPage({
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               Claim Profile
             </span>
           </nav>
 
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
             Claim &amp; Verify Your Profile
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
             Verify ownership of your website domain to unlock the Claimed badge, post official public responses to customer reviews, and embed live TrustBadges.
           </p>
         </div>

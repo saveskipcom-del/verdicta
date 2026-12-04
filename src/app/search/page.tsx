@@ -51,7 +51,7 @@ export default async function SearchPage({
             <span className="font-label text-label-md text-light-on-surface">Search</span>
           </nav>
 
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
             {query ? `Results for "${query}"` : 'Search the Verdicta Index'}
           </h1>
 
@@ -93,7 +93,7 @@ export default async function SearchPage({
                   <Link
                     key={item.slug}
                     href={getReviewPublicUrl(item)}
-                    className="group flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card hover:border-light-primary transition-colors"
+                    className="group flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card hover:border-light-primary transition-colors"
                   >
                     <div className="flex flex-col gap-gutter-sm">
                       <div className="flex items-start justify-between gap-gutter-sm">
@@ -101,7 +101,7 @@ export default async function SearchPage({
                           <span className="font-label text-label-sm text-light-primary">
                             {item.subCategory}
                           </span>
-                          <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary">
+                          <h2 className="font-headline text-headline-sm text-light-on-surface group-hover:text-light-primary">
                             {item.name}
                           </h2>
                         </div>

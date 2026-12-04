@@ -144,24 +144,24 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
         : 'Verified Reviewer';
 
     return (
-      <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+      <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
         {notice && (
           <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
             {notice}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              <h2 className="font-headline text-headline-md text-light-on-surface">
                 {currentUser.name}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full bg-light-primary/12 text-light-primary font-label text-label-sm">
                 {roleLabel}
               </span>
             </div>
-            <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-mono text-mono-sm text-light-on-surface-variant">
               {currentUser.email}
               {currentUser.roleTitle ? ` · ${currentUser.roleTitle}` : ''}
             </p>
@@ -178,7 +178,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
           <Link
             href="/my-reviews"
-            className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
+            className="p-gutter-md rounded border border-light-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
           >
             <span className="font-label text-label-lg text-light-primary">
               My Reviews &amp; Claims
@@ -190,7 +190,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
 
           <Link
             href="/claim"
-            className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
+            className="p-gutter-md rounded border border-light-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
           >
             <span className="font-label text-label-lg text-light-primary">
               Claim a Company Profile
@@ -204,7 +204,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
 
           <Link
             href="/submit?mode=review"
-            className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
+            className="p-gutter-md rounded border border-light-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
           >
             <span className="font-label text-label-lg text-light-primary">
               Write a Review
@@ -221,7 +221,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Mode Switcher */}
-      <div className="flex items-center gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div className="flex items-center gap-gutter-md border-b border-light-outline-variant">
         <button
           type="button"
           onClick={() => {
@@ -260,12 +260,12 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
 
       <form
         onSubmit={handleSubmit}
-        className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md"
+        className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
       >
         {mode === 'signup' && (
           <>
             <div className="flex flex-col gap-2">
-              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-label text-label-md text-light-on-surface">
                 Select Account Role
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
@@ -279,7 +279,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                    <span className="font-label text-label-lg text-light-on-surface">
                       Reviewer (User)
                     </span>
                     <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
@@ -301,7 +301,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                    <span className="font-label text-label-lg text-light-on-surface">
                       Business / Profile Owner
                     </span>
                     <span className="material-symbols-outlined text-[18px] text-[#00B67A]" aria-hidden="true">

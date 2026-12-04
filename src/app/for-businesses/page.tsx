@@ -30,7 +30,7 @@ export default function ForBusinessesPage() {
               <span className="font-label text-label-md">Home</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-label text-label-md text-light-on-surface">
               For Businesses
             </span>
           </nav>
@@ -39,23 +39,23 @@ export default function ForBusinessesPage() {
             Free Domain Verification · Zero Pay-to-Play
           </span>
 
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface">
             Turn verified customer trust into higher conversion
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
+          <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl">
             Claim your Verdicta workspace to verify domain ownership via DNS TXT, publish official responses on customer reviews, and embed live TrustScore SVG badges directly on your pricing and checkout pages.
           </p>
 
           <div className="flex flex-wrap items-center gap-gutter-sm pt-2">
             <Link
               href="/claim"
-              className="px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container transition-colors"
+              className="px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container transition-colors"
             >
               Claim Your Profile Now
             </Link>
             <Link
               href="/auth?mode=signup&role=owner"
-              className="px-5 py-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-lg hover:border-light-primary transition-colors"
+              className="px-5 py-2.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg hover:border-light-primary transition-colors"
             >
               Create Business Owner Account
             </Link>
@@ -63,9 +63,9 @@ export default function ForBusinessesPage() {
         </header>
 
         <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2">
             <span className="font-mono text-mono-sm text-light-primary font-semibold">STEP 01</span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Instant DNS TXT Verification
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -73,9 +73,9 @@ export default function ForBusinessesPage() {
             </p>
           </div>
 
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2">
             <span className="font-mono text-mono-sm text-light-secondary font-semibold">STEP 02</span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Official Team Replies
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -83,9 +83,9 @@ export default function ForBusinessesPage() {
             </p>
           </div>
 
-          <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-2">
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-2">
             <span className="font-mono text-mono-sm text-light-primary font-semibold">STEP 03</span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Live TrustBadge Widgets
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -94,9 +94,9 @@ export default function ForBusinessesPage() {
           </div>
         </section>
 
-        <section className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <section className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               Company not listed in Verdicta yet?
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">

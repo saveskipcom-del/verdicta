@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { SITE_URL } from '@/data/reviews';
 import type { PublicUser } from '@/lib/d1';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { SearchBar } from '@/components/SearchBar';
 
 const NAV_LINKS = [
@@ -98,19 +97,19 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-light-outline-variant/80 dark:border-dark-outline-variant bg-white/95 dark:bg-dark-surface-container-lowest/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-light-outline-variant/80 bg-white/95 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin h-14 md:h-16 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-md lg:gap-gutter-lg min-w-0">
           {renderNavLink(
             '/',
-            'flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface shrink-0',
+            'flex items-center gap-gutter-sm text-light-on-surface shrink-0',
             <>
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-light-primary dark:bg-dark-primary text-white shadow-sm">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-light-primary text-white shadow-sm">
                 <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                   verified_user
                 </span>
               </span>
-              <span className="font-headline text-headline-sm tracking-tight font-bold text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-headline text-headline-sm tracking-tight font-bold text-light-on-surface">
                 Verdicta
               </span>
             </>,
@@ -126,8 +125,8 @@ export function SiteHeader() {
                   {renderNavLink(
                     link.href,
                     active
-                      ? 'inline-flex items-center gap-1 text-light-primary dark:text-dark-primary border-b-2 border-light-primary dark:border-dark-primary py-5 whitespace-nowrap'
-                      : 'inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-5 transition-colors duration-state-change whitespace-nowrap',
+                      ? 'inline-flex items-center gap-1 text-light-primary border-b-2 border-light-primary py-5 whitespace-nowrap'
+                      : 'inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-on-surface py-5 transition-colors duration-state-change whitespace-nowrap',
                     <>
                       {link.icon && (
                         <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
@@ -154,20 +153,18 @@ export function SiteHeader() {
             />
           </div>
 
-          <ThemeToggle />
-
           {authUser ? (
             <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
                 aria-expanded={accountMenuOpen}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary font-label text-label-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md whitespace-nowrap"
               >
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary text-[11px] font-bold uppercase">
                   {authUser.name.slice(0, 1)}
                 </span>
-                <span className="max-w-[96px] truncate text-light-on-surface dark:text-dark-on-surface">
+                <span className="max-w-[96px] truncate text-light-on-surface">
                   {authUser.name}
                 </span>
                 <span className="px-1.5 py-0.5 rounded bg-light-primary/12 text-light-primary font-mono text-[10px] uppercase">
@@ -179,7 +176,7 @@ export function SiteHeader() {
               </button>
 
               {accountMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-lg py-1.5 z-50 flex flex-col">
+                <div className="absolute right-0 mt-1.5 w-56 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg py-1.5 z-50 flex flex-col">
                   <div className="px-3 py-1.5 border-b border-light-outline-variant/60 text-body-sm">
                     <div className="font-label text-label-sm truncate">{authUser.email}</div>
                     <div className="font-mono text-[11px] text-light-on-surface-variant capitalize">
@@ -188,14 +185,14 @@ export function SiteHeader() {
                   </div>
                   {renderNavLink(
                     '/my-reviews',
-                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface',
+                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface',
                     'My Reviews & Claims',
                     undefined,
                     () => setAccountMenuOpen(false)
                   )}
                   {renderNavLink(
                     '/claim',
-                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface',
+                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface',
                     'Claim / Verify Profile',
                     undefined,
                     () => setAccountMenuOpen(false)
@@ -213,14 +210,14 @@ export function SiteHeader() {
           ) : (
             renderNavLink(
               '/auth',
-              'inline-flex items-center justify-center px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary text-light-on-surface dark:text-dark-on-surface font-label text-label-md shrink-0 whitespace-nowrap',
+              'inline-flex items-center justify-center px-3 py-2 rounded border border-light-outline-variant hover:border-light-primary text-light-on-surface font-label text-label-md shrink-0 whitespace-nowrap',
               'Sign in'
             )
           )}
 
           {renderNavLink(
             '/submit?mode=review',
-            'inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap',
+            'inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary text-light-on-primary font-label shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap',
             <span className="text-label-md">Write a review</span>
           )}
         </div>
@@ -229,7 +226,7 @@ export function SiteHeader() {
         <div className="flex md:hidden items-center gap-gutter-xs shrink-0">
           {renderNavLink(
             '/',
-            'inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface',
+            'inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface',
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               home
             </span>,
@@ -247,13 +244,12 @@ export function SiteHeader() {
               setMobileSearchOpen((prev) => !prev);
               setMobileOpen(false);
             }}
-            className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
+            className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface"
           >
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               {mobileSearchOpen ? 'close' : 'search'}
             </span>
           </button>
-          <ThemeToggle />
           <button
             type="button"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -262,7 +258,7 @@ export function SiteHeader() {
               setMobileOpen((prev) => !prev);
               setMobileSearchOpen(false);
             }}
-            className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
+            className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               {mobileOpen ? 'close' : 'menu'}
@@ -272,7 +268,7 @@ export function SiteHeader() {
       </div>
 
       {/* Tablet Nav Row (md only, between 768px and 1024px) */}
-      <div className="hidden md:flex lg:hidden border-t border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2 items-center gap-gutter-md overflow-x-auto">
+      <div className="hidden md:flex lg:hidden border-t border-light-outline-variant px-gutter-md py-2 items-center gap-gutter-md overflow-x-auto">
         {NAV_LINKS.map((link) => {
           const active = isActive(link);
           return (
@@ -280,8 +276,8 @@ export function SiteHeader() {
               {renderNavLink(
                 link.href,
                 active
-                  ? 'inline-flex items-center gap-1 text-light-primary dark:text-dark-primary font-label text-label-md whitespace-nowrap'
-                  : 'inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap',
+                  ? 'inline-flex items-center gap-1 text-light-primary font-label text-label-md whitespace-nowrap'
+                  : 'inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap',
                 <>
                   {link.icon && (
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -299,7 +295,7 @@ export function SiteHeader() {
 
       {/* Expandable Mobile Search Bar */}
       {mobileSearchOpen && (
-        <div className="md:hidden border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-md py-gutter-sm">
+        <div className="md:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm">
           <SearchBar
             compact
             showTrending={false}
@@ -313,7 +309,7 @@ export function SiteHeader() {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-md py-gutter-md flex flex-col gap-gutter-sm"
+          className="md:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-md flex flex-col gap-gutter-sm"
         >
           {NAV_LINKS.map((link) => {
             const active = isActive(link);
@@ -322,8 +318,8 @@ export function SiteHeader() {
                 {renderNavLink(
                   link.href,
                   active
-                    ? 'py-1.5 inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary'
-                    : 'py-1.5 inline-flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface',
+                    ? 'py-1.5 inline-flex items-center gap-1.5 text-light-primary'
+                    : 'py-1.5 inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-on-surface',
                   <>
                     {link.icon && (
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -338,7 +334,7 @@ export function SiteHeader() {
               </span>
             );
           })}
-          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
             {renderNavLink(
               '/my-reviews',
               'w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-outline-variant font-label text-label-md',
@@ -367,7 +363,7 @@ export function SiteHeader() {
             )}
             {renderNavLink(
               '/submit?mode=review',
-              'w-full inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg',
+              'w-full inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg',
               'Write a review',
               undefined,
               () => setMobileOpen(false)

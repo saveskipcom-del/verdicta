@@ -79,8 +79,8 @@ export function PaginationBar({
   ) {
     const baseCls = `inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border font-label text-label-sm transition-colors ${
       disabled
-        ? 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-outline dark:text-dark-outline opacity-50 pointer-events-none'
-        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary'
+        ? 'border-light-outline-variant/60 text-light-outline opacity-50 pointer-events-none'
+        : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary'
     }`;
 
     const targetHref = buildLinkHref(targetPage);
@@ -128,10 +128,10 @@ export function PaginationBar({
     <nav
       aria-label="Pagination"
       className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-        compact ? 'pt-2' : 'pt-4 border-t border-light-outline-variant/80 dark:border-dark-outline-variant'
+        compact ? 'pt-2' : 'pt-4 border-t border-light-outline-variant/80'
       }`}
     >
-      <div className="flex flex-wrap items-center gap-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="flex flex-wrap items-center gap-3 text-light-on-surface-variant">
         <span className="font-mono text-mono-sm tabular-nums">
           Showing <strong>{startIndex}–{endIndex}</strong> of{' '}
           <strong>{totalItems.toLocaleString()}</strong> {itemLabel}
@@ -144,7 +144,7 @@ export function PaginationBar({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               aria-label="Items per page"
-              className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2 py-1 text-label-sm focus:border-light-primary focus:outline-none"
+              className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 text-label-sm focus:border-light-primary focus:outline-none"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -177,8 +177,8 @@ export function PaginationBar({
               const active = tok === page;
               const pageCls = `min-w-[34px] h-[34px] px-2 rounded-lg border inline-flex items-center justify-center font-mono text-label-sm tabular-nums transition-colors ${
                 active
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary shadow-sm font-semibold'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary hover:text-light-primary'
+                  ? 'bg-light-primary text-light-on-primary border-light-primary shadow-sm font-semibold'
+                  : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary'
               }`;
 
               const pageHref = buildLinkHref(tok);

@@ -443,12 +443,12 @@ export function AdminConsoleClient() {
     return (
       <form
         onSubmit={handleLogin}
-        className="max-w-md p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md"
+        className="max-w-md p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
       >
-        <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+        <h2 className="font-headline text-headline-sm text-light-on-surface">
           Editorial Sign-In
         </h2>
-        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="font-body text-body-sm text-light-on-surface-variant">
           Protected by HMAC-SHA256 HttpOnly sessions and D1 rate limiting.
         </p>
         {authError && (
@@ -467,7 +467,7 @@ export function AdminConsoleClient() {
             value={secretInput}
             onChange={(e) => setSecretInput(e.target.value)}
             placeholder="Enter ADMIN_SECRET"
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
+            className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
           />
         </div>
         <button
@@ -483,7 +483,7 @@ export function AdminConsoleClient() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Top Status & Quick Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -530,13 +530,13 @@ export function AdminConsoleClient() {
       </div>
 
       {/* One-Click AI Site Review Generator (Gemini Free API) */}
-      <section className="p-gutter-md lg:p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm">
+      <section className="p-gutter-md lg:p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">
               auto_awesome
             </span>
-            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
               One-Click AI Site Review Generator
             </h2>
           </div>
@@ -545,7 +545,7 @@ export function AdminConsoleClient() {
           </span>
         </div>
 
-        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="font-body text-body-sm text-light-on-surface-variant">
           Enter any product or website URL. Verdicta fetches live page metadata + pricing, generates editorial ratings, benchmarks, pros/cons, and FAQs with Gemini AI, and publishes it to its wildcard review subdomain immediately.
         </p>
 
@@ -562,7 +562,7 @@ export function AdminConsoleClient() {
             onChange={(e) => setAiUrl(e.target.value)}
             placeholder="https://figma.com or stripe.com"
             disabled={aiLoading}
-            className="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-3.5 py-2 text-body-md font-mono text-light-on-surface dark:text-dark-on-surface disabled:opacity-60"
+            className="flex-1 rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 text-body-md font-mono text-light-on-surface disabled:opacity-60"
           />
           <button
             type="submit"
@@ -648,12 +648,12 @@ export function AdminConsoleClient() {
                 key={stat.label}
                 type="button"
                 onClick={() => setActiveTab(stat.tab)}
-                className="text-left p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary transition-colors flex flex-col gap-1"
+                className="text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors flex flex-col gap-1"
               >
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
                   {stat.label}
                 </span>
-                <span className="font-mono text-mono-lg text-light-primary dark:text-dark-primary tabular-nums">
+                <span className="font-mono text-mono-lg text-light-primary tabular-nums">
                   {stat.value}
                 </span>
               </button>
@@ -661,7 +661,7 @@ export function AdminConsoleClient() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex flex-wrap gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto">
+          <div className="flex flex-wrap gap-gutter-md border-b border-light-outline-variant overflow-x-auto">
             {(
               [
                 { id: 'overview', label: 'Overview' },
@@ -681,7 +681,7 @@ export function AdminConsoleClient() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`pb-2.5 border-b-2 font-label text-label-lg whitespace-nowrap transition-colors ${
                   activeTab === tab.id
-                    ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
+                    ? 'border-light-primary text-light-primary'
                     : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
                 }`}
               >
@@ -707,7 +707,7 @@ export function AdminConsoleClient() {
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
-              <div className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+              <div className="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
                 <h2 className="font-headline text-headline-sm">Catalog &amp; Score Breakdown by Category</h2>
                 <div className="flex flex-col gap-gutter-md">
                   {categoryBreakdown.map((c) => (
@@ -718,9 +718,9 @@ export function AdminConsoleClient() {
                           {c.count} live reviews · Avg {c.avgEditorial.toFixed(1)} / 10
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+                      <div className="h-2 rounded-full bg-light-surface-container overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
+                          className="h-full rounded-full bg-light-primary"
                           style={{ width: `${Math.min(100, Math.round((c.avgEditorial / 10) * 100))}%` }}
                         />
                       </div>
@@ -729,7 +729,7 @@ export function AdminConsoleClient() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
+              <div className="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
                 <h2 className="font-headline text-headline-sm">SEO &amp; System Endpoints</h2>
                 <div className="flex flex-col gap-2">
                   {[
@@ -765,12 +765,12 @@ export function AdminConsoleClient() {
                     value={productQuery}
                     onChange={(e) => setProductQuery(e.target.value)}
                     placeholder="Search products..."
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
                   />
                   <select
                     value={productCatFilter}
                     onChange={(e) => setProductCatFilter(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
                   >
                     <option value="all">All categories</option>
                     {CATEGORIES.map((c) => (
@@ -789,9 +789,9 @@ export function AdminConsoleClient() {
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
                 <table className="w-full min-w-[720px] text-left border-collapse">
-                  <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant">
+                  <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                     <tr>
                       <th className="px-4 py-3 font-label text-label-sm">Product</th>
                       <th className="px-4 py-3 font-label text-label-sm">Category</th>
@@ -802,7 +802,7 @@ export function AdminConsoleClient() {
                       <th className="px-4 py-3 font-label text-label-sm text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                  <tbody className="divide-y divide-light-outline-variant">
                     {paginateItems(filteredProducts, getTabPage('products'), 12).items.map((p) => (
                       <tr key={p.slug} className="hover:bg-light-surface-container-low/40">
                         <td className="px-4 py-3">
@@ -830,7 +830,7 @@ export function AdminConsoleClient() {
                                 value={affiliateDraft}
                                 onChange={(e) => setAffiliateDraft(e.target.value)}
                                 placeholder="https://partner.link/?ref=..."
-                                className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-2 py-1 text-mono-sm font-mono"
+                                className="w-full rounded border border-light-outline-variant bg-light-surface px-2 py-1 text-mono-sm font-mono"
                               />
                               <div className="flex flex-wrap gap-1.5">
                                 <button
@@ -972,7 +972,7 @@ export function AdminConsoleClient() {
                   value={reviewQuery}
                   onChange={(e) => setReviewQuery(e.target.value)}
                   placeholder="Search reviews or author..."
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
                 />
                 {(['all', 'published', 'hidden', 'flagged'] as const).map((st) => (
                   <button
@@ -998,7 +998,7 @@ export function AdminConsoleClient() {
                 return (
                   <div
                     key={r.id}
-                    className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-3"
+                    className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-3"
                   >
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-gutter-md">
                       <div className="flex flex-col gap-1.5">
@@ -1020,11 +1020,11 @@ export function AdminConsoleClient() {
                           )}
                         </div>
                         {r.title && (
-                          <p className="font-headline text-title-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                          <p className="font-headline text-title-sm font-semibold text-light-on-surface">
                             {r.title}
                           </p>
                         )}
-                        <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                        <p className="font-body text-body-sm text-light-on-surface">
                           <strong>{r.author}</strong> ({r.role}): {r.comment}
                         </p>
                         <div className="flex flex-wrap items-center gap-3 font-mono text-mono-sm text-light-outline">
@@ -1365,7 +1365,7 @@ export function AdminConsoleClient() {
                   {paginateItems(filteredSubmissions, getTabPage('submissions'), 12).items.map((s) => (
                   <div
                     key={s.id}
-                    className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
+                    className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
                   >
                     <div className="flex flex-col gap-1">
                       <span className="font-headline text-headline-sm">{s.product_name}</span>
@@ -1385,7 +1385,7 @@ export function AdminConsoleClient() {
                               websiteUrl: s.website_url,
                               category: (CATEGORIES.some((c) => c.slug === s.category)
                                 ? s.category
-                                : 'saas') as CategorySlug,
+                                : 'electronics-technology') as CategorySlug,
                               notes: s.notes || '',
                             },
                           })
@@ -1442,7 +1442,7 @@ export function AdminConsoleClient() {
                   value={subscriberQuery}
                   onChange={(e) => setSubscriberQuery(e.target.value)}
                   placeholder="Search subscriber email..."
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
                 />
                 <button
                   type="button"
