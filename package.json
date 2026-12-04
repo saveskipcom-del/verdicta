@@ -29,5 +29,12 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "wrangler": "^4.170.0"
-  }
+  },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 113",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ]
 }

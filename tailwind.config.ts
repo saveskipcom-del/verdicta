@@ -19,7 +19,7 @@ const config: Config = {
         'light-on-primary': '#FFFFFF',
         'light-primary-container': '#1B38B8',
         'light-on-primary-container': '#DBEAFE',
-        'light-secondary': '#059669',
+        'light-secondary': '#047857',
         'light-on-secondary': '#FFFFFF',
         'light-secondary-container': '#ECFDF5',
         'light-on-secondary-container': '#047857',

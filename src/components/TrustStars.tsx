@@ -29,11 +29,12 @@ export function TrustStars({
   const dims = SIZE_CLASSES[size];
 
   return (
-    <div
-      className="inline-flex items-center gap-1.5"
-      aria-label={`TrustScore ${safeRating.toFixed(1)} out of 5 (${meta.label})`}
-    >
-      <div className="inline-flex items-center gap-0.5">
+    <div className="inline-flex items-center gap-1.5">
+      <div
+        role="img"
+        aria-label={`TrustScore ${safeRating.toFixed(1)} out of 5 (${meta.label})`}
+        className="inline-flex items-center gap-0.5"
+      >
         {[0, 1, 2, 3, 4].map((idx) => {
           const active = idx < fullStars;
           return (

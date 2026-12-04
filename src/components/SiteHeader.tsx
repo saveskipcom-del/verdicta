@@ -80,17 +80,30 @@ export function SiteHeader() {
     className: string,
     children: React.ReactNode,
     ariaCurrent?: 'page',
-    onClick?: () => void
+    onClick?: () => void,
+    ariaLabel?: string
   ) {
     if (isSubdomain) {
       return (
-        <a href={resolveHref(href)} aria-current={ariaCurrent} onClick={onClick} className={className}>
+        <a
+          href={resolveHref(href)}
+          aria-current={ariaCurrent}
+          aria-label={ariaLabel}
+          onClick={onClick}
+          className={className}
+        >
           {children}
         </a>
       );
     }
     return (
-      <Link href={href} aria-current={ariaCurrent} onClick={onClick} className={className}>
+      <Link
+        href={href}
+        aria-current={ariaCurrent}
+        aria-label={ariaLabel}
+        onClick={onClick}
+        className={className}
+      >
         {children}
       </Link>
     );
@@ -234,7 +247,8 @@ export function SiteHeader() {
             () => {
               setMobileOpen(false);
               setMobileSearchOpen(false);
-            }
+            },
+            'Home'
           )}
           <button
             type="button"
