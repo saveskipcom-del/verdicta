@@ -173,14 +173,14 @@ export function AdminProductModal({
       longFormSections,
       faqs,
       readTime,
-      heroImageAlt: heroImageAlt || `${name} product overview`,
+      heroImageAlt: heroImageAlt || `${name} profile overview`,
       schemaCategory,
       primaryCompetitorSlug,
       heroImageUrl,
     };
 
     try {
-      const endpoint = isEdit ? `/api/admin/products/${p!.slug}` : '/api/admin/products';
+      const endpoint = isEdit ? `/api/admin/profiles/${p!.slug}` : '/api/admin/profiles';
       const method = isEdit ? 'PUT' : 'POST';
       const res = await fetch(endpoint, {
         method,
@@ -189,13 +189,13 @@ export function AdminProductModal({
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error || 'Failed to save product.');
+        setError(json.error || 'Failed to save profile.');
         return;
       }
       await onSaved();
       onClose();
     } catch {
-      setError('Network error while saving product.');
+      setError('Network error while saving profile.');
     } finally {
       setSaving(false);
     }
@@ -265,13 +265,13 @@ export function AdminProductModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isEdit ? `Edit ${p?.name}` : 'Create Product Review'}
+      aria-label={isEdit ? `Edit ${p?.name}` : 'Create Profile Review'}
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between border-b border-light-outline-variant pb-3">
           <h2 className="font-headline text-headline-md text-light-on-surface">
-            {isEdit ? `Edit ${p?.name}` : 'Publish New Product Review'}
+            {isEdit ? `Edit ${p?.name}` : 'Publish New Profile Review'}
           </h2>
           <button
             type="button"
@@ -294,7 +294,7 @@ export function AdminProductModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
             <div className="flex flex-col gap-1">
-              <label className="font-label text-label-sm">Product Name *</label>
+              <label className="font-label text-label-sm">Profile Name *</label>
               <input
                 type="text"
                 required
@@ -511,7 +511,7 @@ export function AdminProductModal({
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
-              placeholder={`${name || 'Product'} Review: ...`}
+              placeholder={`${name || 'Profile'} Review: ...`}
               className="rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 text-body-sm"
             />
           </div>

@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const mode = body?.mode === 'product' ? 'product' : 'review';
+    const mode = body?.mode === 'product' || body?.mode === 'profile' ? 'product' : 'review';
 
     if (mode === 'review') {
       const authUser = await getAuthenticatedUser(request);
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const productSlug = sanitizeText(body.productSlug, 80).toLowerCase();
+      const productSlug = sanitizeText(body.profileSlug ?? body.productSlug, 80).toLowerCase();
       const title = sanitizeText(body.title, 120);
       const authorName = sanitizeText(body.authorName, 80) || authUser.name;
       const authorRole =
@@ -138,15 +138,15 @@ export async function POST(request: Request) {
       return response;
     }
 
-    const productName = sanitizeText(body.productName, 100);
+    const productName = sanitizeText(body.profileName ?? body.productName, 100);
     const rawUrl = sanitizeText(body.websiteUrl, 512);
     const normalizedSubmissionUrl =
       rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
-    const category = sanitizeText(body.category, 40).toLowerCase();
+    const category = sanitizeText(body.category, 48).toLowerCase();
     const notes = sanitizeText(body.notes, 1500);
 
     if (productName.length < 2) {
-      return NextResponse.json({ error: 'Product name must be at least 2 characters.' }, { status: 400 });
+      return NextResponse.json({ error: 'Profile name must be at least 2 characters.' }, { status: 400 });
     }
 
     const urlCheck = validateSafeHttpUrl(normalizedSubmissionUrl);
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
     }
 
     if (!CATEGORIES.some((c) => c.slug === category)) {
-      return NextResponse.json({ error: 'Invalid product category.' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid profile category.' }, { status: 400 });
     }
 
     const { id, persisted } = await insertProductSubmissionInD1({

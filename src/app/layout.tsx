@@ -29,11 +29,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    default: 'Verdicta — Independent Reviews for Websites, Services & Verified Profiles',
     template: '%s | Verdicta',
   },
   description:
-    'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
+    'Independent lab-tested reviews, benchmarks, and verified user ratings for companies, websites, services, SaaS tools, AI apps, and verified profiles.',
   applicationName: 'Verdicta',
   authors: [{ name: 'Verdicta Editorial Lab' }],
   creator: 'Verdicta',
@@ -47,23 +47,23 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: 'Verdicta',
-    title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    title: 'Verdicta — Independent Reviews for Websites, Services & Verified Profiles',
     description:
-      'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
+      'Independent lab-tested reviews, benchmarks, and verified user ratings for companies, websites, services, SaaS tools, AI apps, and verified profiles.',
     images: [
       {
         url: `${SITE_URL}/og-default.png`,
         width: 1200,
         height: 630,
-        alt: 'Verdicta — Independent Web & Product Review Index',
+        alt: 'Verdicta — Independent Web & Profile Review Index',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Verdicta — Independent Reviews for Websites, SaaS & Web Products',
+    title: 'Verdicta — Independent Reviews for Websites, Services & Verified Profiles',
     description:
-      'Independent lab-tested reviews, benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products.',
+      'Independent lab-tested reviews, benchmarks, and verified user ratings for companies, websites, services, SaaS tools, AI apps, and verified profiles.',
     images: [`${SITE_URL}/og-default.png`],
   },
 };

@@ -191,7 +191,7 @@ export function MyReviewsClient() {
         )
       );
       setEditingId(null);
-      setNotice('Review updated and product TrustScore recalculated.');
+      setNotice('Review updated and profile TrustScore recalculated.');
     } catch {
       setError('Network error while saving review.');
     } finally {
@@ -499,7 +499,7 @@ export function MyReviewsClient() {
                 No reviews published from this browser yet
               </h3>
               <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
-                Whenever you publish a review on Verdicta or any product subdomain, it automatically appears here so you can track helpful votes, read company replies, edit, or remove it anytime.
+                Whenever you publish a review on Verdicta or any profile subdomain, it automatically appears here so you can track helpful votes, read company replies, edit, or remove it anytime.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">

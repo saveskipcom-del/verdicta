@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getReviewPublicUrl } from '@/data/reviews';
+import { getCategoryMeta, getReviewPublicUrl } from '@/data/reviews';
 import { getAllProductSummariesFromD1, getPlatformStatsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const category = (searchParams.get('category') || '').trim().toLowerCase();
+  const rawCategory = (searchParams.get('category') || '').trim().toLowerCase();
+  const resolvedCat = rawCategory && rawCategory !== 'all' ? getCategoryMeta(rawCategory)?.slug || rawCategory : '';
   const q = (searchParams.get('q') || '').trim().toLowerCase();
   const freeTier = searchParams.get('freeTier') === 'true';
   const openSource = searchParams.get('openSource') === 'true';
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   ]);
 
   const filtered = reviews.filter((r) => {
-    if (category && category !== 'all' && r.category !== category) return false;
+    if (resolvedCat && r.category !== resolvedCat) return false;
     if (freeTier && !r.hasFreeTier) return false;
     if (openSource && !r.isOpenSource) return false;
     if (q) {
@@ -27,25 +28,28 @@ export async function GET(request: Request) {
     return true;
   });
 
+  const items = filtered.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    category: p.category,
+    subCategory: p.subCategory,
+    editorialScore: p.editorialScore,
+    userRating: p.userRating,
+    userReviewCount: p.userReviewCount,
+    startingPrice: p.startingPrice,
+    hasFreeTier: p.hasFreeTier,
+    isOpenSource: p.isOpenSource,
+    updatedIso: p.updatedIso,
+    url: getReviewPublicUrl(p),
+  }));
+
   return NextResponse.json(
     {
       ok: true,
-      count: filtered.length,
+      count: items.length,
       stats,
-      products: filtered.map((p) => ({
-        slug: p.slug,
-        name: p.name,
-        category: p.category,
-        subCategory: p.subCategory,
-        editorialScore: p.editorialScore,
-        userRating: p.userRating,
-        userReviewCount: p.userReviewCount,
-        startingPrice: p.startingPrice,
-        hasFreeTier: p.hasFreeTier,
-        isOpenSource: p.isOpenSource,
-        updatedIso: p.updatedIso,
-        url: getReviewPublicUrl(p),
-      })),
+      profiles: items,
+      products: items,
     },
     {
       headers: {

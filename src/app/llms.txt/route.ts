@@ -7,9 +7,9 @@ export async function GET() {
   const reviews = await getAllProductSummariesFromD1();
 
   const lines = [
-    '# Verdicta — Independent Web & Product Review Index',
+    '# Verdicta — Independent Web & Profile Review Index',
     '',
-    `> Independent lab-tested reviews, edge benchmarks, and verified user ratings for websites, SaaS tools, AI apps, and digital products. Canonical domain: ${SITE_URL}`,
+    `> Independent lab-tested reviews, edge benchmarks, and verified user ratings for companies, websites, services, SaaS tools, AI apps, and verified profiles. Canonical domain: ${SITE_URL}`,
     '',
     '## Core Index Pages',
     `- [Homepage](${SITE_URL}/)`,
@@ -23,13 +23,13 @@ export async function GET() {
     `- [Contact Us](${SITE_URL}/contact)`,
     `- [Terms of Service](${SITE_URL}/terms)`,
     `- [Privacy Policy](${SITE_URL}/privacy)`,
-    `- [JSON Index API](${SITE_URL}/api/products)`,
+    `- [JSON Index API](${SITE_URL}/api/profiles)`,
     `- [RSS Feed](${SITE_URL}/rss.xml)`,
     '',
     '## Categories',
     ...CATEGORIES.map((c) => `- [${c.name}](${SITE_URL}/categories/${c.slug}): ${c.description}`),
     '',
-    '## Reviewed Products & Benchmarks',
+    '## Reviewed Profiles & Benchmarks',
     ...reviews.map(
       (r) =>
         `- [${r.name} (${r.editorialScore.toFixed(1)}/10 Editorial, ${r.userRating.toFixed(

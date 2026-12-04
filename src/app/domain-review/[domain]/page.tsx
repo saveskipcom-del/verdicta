@@ -19,7 +19,7 @@ export async function generateMetadata({
   if (!review) {
     return buildPageMetadata({
       title: 'Review Not Found',
-      description: 'Requested product review was not found on Verdicta.',
+      description: 'Requested profile review was not found on Verdicta.',
       path: '/',
       noindex: true,
     });

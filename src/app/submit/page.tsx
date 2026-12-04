@@ -17,9 +17,9 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function SubmitPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; product?: string; slug?: string }>;
+  searchParams: Promise<{ mode?: string; profile?: string; product?: string; slug?: string }>;
 }) {
-  const [{ mode, product, slug }, products] = await Promise.all([
+  const [{ mode, profile, product, slug }, products] = await Promise.all([
     searchParams,
     getAllProductSummariesFromD1(),
   ]);
@@ -52,13 +52,13 @@ export default async function SubmitPage({
             Contribute to the Verdicta Index
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
-            Publish a practitioner review based on real production usage, or nominate a web product for our next quarterly lab benchmark cycle.
+            Publish a practitioner review based on real production usage, or nominate a business or web profile for our next quarterly lab benchmark cycle.
           </p>
         </div>
 
         <SubmitFormClient
           initialMode={initialMode}
-          initialProductSlug={product || slug}
+          initialProductSlug={profile || product || slug}
           products={products}
         />
       </main>

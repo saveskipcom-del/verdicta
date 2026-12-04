@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as Record<string, unknown>;
-    const productSlug = sanitizeText(body.productSlug, 80).toLowerCase();
+    const productSlug = sanitizeText(body.profileSlug ?? body.productSlug, 80).toLowerCase();
     const workEmail = sanitizeText(body.workEmail, 160).toLowerCase();
     const companyRole = sanitizeText(body.companyRole, 80);
     const verificationMethod = body.verificationMethod === 'editorial' ? 'editorial' : 'dns';

@@ -207,7 +207,7 @@ export function AdminConsoleClient() {
   }
 
   async function toggleFeatured(slug: string, currentFeatured: boolean) {
-    const res = await fetch(`/api/admin/products/${slug}`, {
+    const res = await fetch(`/api/admin/profiles/${slug}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ featured: !currentFeatured }),
@@ -219,7 +219,7 @@ export function AdminConsoleClient() {
   }
 
   async function toggleClaimed(slug: string, currentClaimed: boolean) {
-    const res = await fetch(`/api/admin/products/${slug}`, {
+    const res = await fetch(`/api/admin/profiles/${slug}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ claimed: !currentClaimed }),
@@ -233,7 +233,7 @@ export function AdminConsoleClient() {
   async function saveAffiliateLink(slug: string, nextUrl: string | null) {
     setSavingAffiliateSlug(slug);
     try {
-      const res = await fetch(`/api/admin/products/${slug}`, {
+      const res = await fetch(`/api/admin/profiles/${slug}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ affiliateUrl: nextUrl || '' }),
@@ -260,7 +260,7 @@ export function AdminConsoleClient() {
     if (!window.confirm(`Delete "${name}" (${slug}) and all its community reviews from D1?`)) {
       return;
     }
-    const res = await fetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
+    const res = await fetch(`/api/admin/profiles/${slug}`, { method: 'DELETE' });
     if (res.ok) {
       showToast(`Deleted ${name} from Cloudflare D1.`);
       await loadAdminData();
@@ -507,7 +507,7 @@ export function AdminConsoleClient() {
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               add
             </span>
-            Add Product
+            Add Profile
           </button>
           <button
             type="button"
@@ -546,7 +546,7 @@ export function AdminConsoleClient() {
         </div>
 
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          Enter any product or website URL. Verdicta fetches live page metadata + pricing, generates editorial ratings, benchmarks, pros/cons, and FAQs with Gemini AI, and publishes it to its wildcard review subdomain immediately.
+          Enter any business, website, or profile URL. Verdicta fetches live page metadata + pricing, generates editorial ratings, benchmarks, pros/cons, and FAQs with Gemini AI, and publishes it to its wildcard review subdomain immediately.
         </p>
 
         <form
@@ -637,7 +637,7 @@ export function AdminConsoleClient() {
           {/* KPI Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
             {[
-              { label: 'Products', value: data.stats.productsCount, tab: 'products' as AdminTab },
+              { label: 'Profiles', value: data.stats.productsCount, tab: 'products' as AdminTab },
               { label: 'User Reviews', value: data.stats.userReviewsCount, tab: 'reviews' as AdminTab },
               { label: 'Submissions', value: data.stats.submissionsCount, tab: 'submissions' as AdminTab },
               { label: 'Subscribers', value: data.stats.subscribersCount, tab: 'subscribers' as AdminTab },
@@ -666,7 +666,7 @@ export function AdminConsoleClient() {
               [
                 { id: 'overview', label: 'Overview' },
                 { id: 'radar', label: 'Radar (Trends AI)' },
-                { id: 'products', label: `Products (${data.products.length})` },
+                { id: 'products', label: `Profiles (${data.products.length})` },
                 { id: 'reviews', label: `Reviews (${data.recentReviews.length})` },
                 { id: 'claims', label: `Claims (${(data.profileClaims || []).length})` },
                 { id: 'users', label: `Users (${(data.users || []).length})` },
@@ -734,7 +734,7 @@ export function AdminConsoleClient() {
                 <div className="flex flex-col gap-2">
                   {[
                     { label: 'D1 Health Check', href: '/api/health' },
-                    { label: 'Public Products JSON API', href: '/api/products' },
+                    { label: 'Public Profiles JSON API', href: '/api/profiles' },
                     { label: 'XML Sitemap', href: '/sitemap.xml' },
                     { label: 'RSS 2.0 Feed', href: '/rss.xml' },
                     { label: 'AI Search Index (llms.txt)', href: '/llms.txt' },
@@ -764,7 +764,7 @@ export function AdminConsoleClient() {
                     type="search"
                     value={productQuery}
                     onChange={(e) => setProductQuery(e.target.value)}
-                    placeholder="Search products..."
+                    placeholder="Search profiles..."
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
                   />
                   <select
@@ -785,7 +785,7 @@ export function AdminConsoleClient() {
                   onClick={() => setProductModal({ mode: 'create' })}
                   className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md"
                 >
-                  + New Product Review
+                  + New Profile Review
                 </button>
               </div>
 
@@ -793,7 +793,7 @@ export function AdminConsoleClient() {
                 <table className="w-full min-w-[720px] text-left border-collapse">
                   <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                     <tr>
-                      <th className="px-4 py-3 font-label text-label-sm">Product</th>
+                      <th className="px-4 py-3 font-label text-label-sm">Profile</th>
                       <th className="px-4 py-3 font-label text-label-sm">Category</th>
                       <th className="px-4 py-3 font-label text-label-sm">Editorial</th>
                       <th className="px-4 py-3 font-label text-label-sm">User Rating</th>
@@ -1392,7 +1392,7 @@ export function AdminConsoleClient() {
                         }
                         className="px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
                       >
-                        Promote to Product
+                        Promote to Profile
                       </button>
                       {(['queued', 'in_review', 'published', 'rejected'] as const).map((st) => (
                         <button
@@ -1578,7 +1578,7 @@ export function AdminConsoleClient() {
           allSlugs={data.products.map((p) => p.slug)}
           onClose={() => setProductModal(null)}
           onSaved={async () => {
-            showToast('Product review saved to Cloudflare D1.');
+            showToast('Profile review saved to Cloudflare D1.');
             await loadAdminData();
           }}
         />

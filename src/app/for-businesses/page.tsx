@@ -104,7 +104,7 @@ export default function ForBusinessesPage() {
             </p>
           </div>
           <Link
-            href="/submit?mode=product"
+            href="/submit?mode=profile"
             className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md shrink-0 hover:bg-light-primary-container"
           >
             Submit New Profile →

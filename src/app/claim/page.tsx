@@ -17,9 +17,9 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function ClaimPage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; slug?: string }>;
+  searchParams: Promise<{ profile?: string; product?: string; slug?: string }>;
 }) {
-  const [{ product, slug }, products] = await Promise.all([
+  const [{ profile, product, slug }, products] = await Promise.all([
     searchParams,
     getAllProductSummariesFromD1(),
   ]);
@@ -59,7 +59,7 @@ export default async function ClaimPage({
           </p>
         </div>
 
-        <ClaimProfileClient initialProductSlug={product || slug} products={products} />
+        <ClaimProfileClient initialProductSlug={profile || product || slug} products={products} />
       </main>
     </>
   );

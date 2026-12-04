@@ -90,7 +90,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   </span>
                 ) : (
                   <a
-                    href={portalHref(`/claim?product=${review.slug}`)}
+                    href={portalHref(`/claim?profile=${review.slug}`)}
                     className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
@@ -396,7 +396,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               </ul>
               {!review.claimed && (
                 <a
-                  href={portalHref(`/claim?product=${review.slug}`)}
+                  href={portalHref(`/claim?profile=${review.slug}`)}
                   className="font-label text-label-sm text-light-primary hover:underline pt-1"
                 >
                   Represent {review.name}? Claim or verify profile →

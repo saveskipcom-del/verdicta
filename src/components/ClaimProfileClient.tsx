@@ -335,7 +335,7 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
             <span className="font-body text-body-sm text-light-on-surface-variant">
               Missing your site completely?{' '}
-              <Link href="/submit?mode=product" className="text-light-primary hover:underline">
+              <Link href="/submit?mode=profile" className="text-light-primary hover:underline">
                 Submit a new site for lab review →
               </Link>
             </span>

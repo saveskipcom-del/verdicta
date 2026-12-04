@@ -437,13 +437,13 @@ export function SubmitFormClient({
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
-                  href={`/auth?mode=signin&redirect=${encodeURIComponent(`/submit?mode=review&product=${productSlug}`)}`}
+                  href={`/auth?mode=signin&redirect=${encodeURIComponent(`/submit?mode=review&profile=${productSlug}`)}`}
                   className="px-4 py-2 rounded-lg border border-light-outline-variant hover:border-light-primary font-label text-label-md"
                 >
                   Sign In
                 </Link>
                 <Link
-                  href={`/auth?mode=signup&redirect=${encodeURIComponent(`/submit?mode=review&product=${productSlug}`)}`}
+                  href={`/auth?mode=signup&redirect=${encodeURIComponent(`/submit?mode=review&profile=${productSlug}`)}`}
                   className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
                 >
                   Create Free Account

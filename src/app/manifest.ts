@@ -2,14 +2,14 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Verdicta — Independent Web & Product Review Index',
+    name: 'Verdicta — Independent Web & Profile Review Index',
     short_name: 'Verdicta',
     description:
-      'Independent lab-tested reviews, verified user ratings, and side-by-side comparisons for websites, SaaS tools, AI apps, and digital products.',
+      'Independent lab-tested reviews and verified user ratings for companies, websites, services, SaaS tools, AI apps, and verified profiles.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FAF8FF',
-    theme_color: '#0037B0',
+    background_color: '#F8FAFC',
+    theme_color: '#2244D8',
     icons: [
       {
         src: '/icon-512.png',

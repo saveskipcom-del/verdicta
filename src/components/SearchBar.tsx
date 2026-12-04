@@ -63,9 +63,17 @@ export function SearchBar({
     if (fetchedRemote) return;
     setFetchedRemote(true);
     try {
-      const res = await fetch('/api/products');
+      const res = await fetch('/api/profiles');
       if (!res.ok) return;
       const data = (await res.json()) as {
+        profiles?: Array<{
+          slug: string;
+          name: string;
+          subCategory: string;
+          startingPrice: string;
+          editorialScore: number;
+          url?: string;
+        }>;
         products?: Array<{
           slug: string;
           name: string;
@@ -75,8 +83,9 @@ export function SearchBar({
           url?: string;
         }>;
       };
-      if (Array.isArray(data.products) && data.products.length > 0) {
-        setCatalog(data.products);
+      const items = data.profiles || data.products;
+      if (Array.isArray(items) && items.length > 0) {
+        setCatalog(items);
       }
     } catch {
       // Fall back quietly to static catalog
