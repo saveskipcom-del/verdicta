@@ -259,14 +259,6 @@ export function MyReviewsClient() {
               >
                 Claim a Profile
               </Link>
-              {authUser.role === 'admin' && (
-                <Link
-                  href="/admin"
-                  className="px-3 py-1.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-sm"
-                >
-                  Admin Console →
-                </Link>
-              )}
               <Link
                 href="/auth"
                 className="px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-sm"

@@ -200,14 +200,6 @@ export function SiteHeader() {
                     undefined,
                     () => setAccountMenuOpen(false)
                   )}
-                  {authUser.role === 'admin' &&
-                    renderNavLink(
-                      '/admin',
-                      'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-secondary font-medium',
-                      'Editorial Admin Console',
-                      undefined,
-                      () => setAccountMenuOpen(false)
-                    )}
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -356,14 +348,6 @@ export function SiteHeader() {
             )}
             {authUser ? (
               <>
-                {authUser.role === 'admin' &&
-                  renderNavLink(
-                    '/admin',
-                    'w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-secondary text-light-secondary font-label text-label-md',
-                    'Editorial Admin Console',
-                    undefined,
-                    () => setMobileOpen(false)
-                  )}
                 <button
                   type="button"
                   onClick={handleSignOut}

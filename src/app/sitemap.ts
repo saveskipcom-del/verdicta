@@ -33,10 +33,52 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     },
     {
+      url: `${SITE_URL}/about`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
+      url: `${SITE_URL}/for-businesses`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.75,
+    },
+    {
+      url: `${SITE_URL}/claim`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.65,
+    },
+    {
       url: `${SITE_URL}/editorial-policy`,
       lastModified: new Date('2026-12-01'),
       changeFrequency: 'monthly',
       priority: 0.6,
+    },
+    {
+      url: `${SITE_URL}/reviewer-guidelines`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
+      url: `${SITE_URL}/contact`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
+      url: `${SITE_URL}/terms`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
+    {
+      url: `${SITE_URL}/privacy`,
+      lastModified: new Date('2026-12-04'),
+      changeFrequency: 'monthly',
+      priority: 0.5,
     },
     {
       url: `${SITE_URL}/submit`,

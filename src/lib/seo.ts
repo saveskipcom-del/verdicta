@@ -367,7 +367,7 @@ export function buildEditorialPageJsonLd({
   description: string;
   path: string;
   breadcrumbName: string;
-  pageType?: 'WebPage' | 'AboutPage';
+  pageType?: 'WebPage' | 'AboutPage' | 'ContactPage';
   faqs?: ReviewFAQ[];
 }) {
   const url = buildCanonical(path);

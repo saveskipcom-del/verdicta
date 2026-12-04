@@ -202,31 +202,17 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
             </span>
           </Link>
 
-          {currentUser.role === 'admin' ? (
-            <Link
-              href="/admin"
-              className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/20 hover:border-light-primary transition-colors flex flex-col gap-1"
-            >
-              <span className="font-label text-label-lg text-light-secondary">
-                Editorial Admin Console →
-              </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Moderate reviews, approve claims, and manage user roles.
-              </span>
-            </Link>
-          ) : (
-            <Link
-              href="/submit?mode=review"
-              className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
-            >
-              <span className="font-label text-label-lg text-light-primary">
-                Write a Review
-              </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Publish verified practitioner feedback on any software profile.
-              </span>
-            </Link>
-          )}
+          <Link
+            href="/submit?mode=review"
+            className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary transition-colors flex flex-col gap-1"
+          >
+            <span className="font-label text-label-lg text-light-primary">
+              Write a Review
+            </span>
+            <span className="font-body text-body-sm text-light-on-surface-variant">
+              Publish verified practitioner feedback on any software profile.
+            </span>
+          </Link>
         </div>
       </div>
     );
