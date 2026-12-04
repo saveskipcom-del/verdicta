@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 import {
   getD1Database,
   insertProductSubmissionInD1,
@@ -78,7 +79,10 @@ export async function POST(request: Request) {
         );
       }
 
-      const session = await resolveOrCreateReviewerSession(request);
+      const [session, authUser] = await Promise.all([
+        resolveOrCreateReviewerSession(request),
+        getAuthenticatedUser(request),
+      ]);
 
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
@@ -91,6 +95,7 @@ export async function POST(request: Request) {
         cons: cons || undefined,
         recommended,
         reviewerHash: session.reviewerHash || undefined,
+        userId: authUser?.id || undefined,
         comment,
       });
 

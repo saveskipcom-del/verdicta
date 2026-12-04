@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getReviewPublicUrl } from '@/data/reviews';
+import { isAdminRequest } from '@/lib/auth';
 import {
   generateProductReviewWithGemini,
   normalizeInputWebsiteUrl,
@@ -10,23 +11,18 @@ import {
   upsertProductInD1,
 } from '@/lib/d1';
 import {
-  ADMIN_COOKIE_NAME,
   checkD1RateLimit,
-  getAdminSecret,
   getClientIp,
-  getCookieFromRequest,
   getGeminiApiKey,
   recordAuditLog,
   sha256Hex,
-  verifyAdminSession,
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  if (!(await verifyAdminSession(token, secret))) {
+  const auth = await isAdminRequest(request);
+  if (!auth.ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const geminiKey = await getGeminiApiKey();
@@ -34,9 +30,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  if (!(await verifyAdminSession(token, secret))) {
+  const auth = await isAdminRequest(request);
+  if (!auth.ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

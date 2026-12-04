@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
 import {
   deleteProductInD1,
   getD1Database,
@@ -9,23 +10,18 @@ import {
 } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
 import {
-  ADMIN_COOKIE_NAME,
-  getAdminSecret,
   getClientIp,
-  getCookieFromRequest,
   recordAuditLog,
   sanitizeText,
   sha256Hex,
   validateSafeHttpUrl,
-  verifyAdminSession,
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
 async function checkAuth(request: Request) {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  return verifyAdminSession(token, secret);
+  const auth = await isAdminRequest(request);
+  return auth.ok;
 }
 
 export async function PUT(

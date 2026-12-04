@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 import {
   deleteOwnReviewInD1,
   getD1Database,
@@ -22,10 +23,13 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const reviewId = sanitizeText(id, 80);
-    const session = await getExistingReviewerSession(request);
-    if (!session?.reviewerHash) {
+    const [session, authUser] = await Promise.all([
+      getExistingReviewerSession(request),
+      getAuthenticatedUser(request),
+    ]);
+    if (!session?.reviewerHash && !authUser) {
       return NextResponse.json(
-        { error: 'Reviewer session not found. Only the original author browser can edit.' },
+        { error: 'Please sign in or use the original author browser to edit.' },
         { status: 401 }
       );
     }
@@ -64,7 +68,8 @@ export async function PATCH(
 
     const updated = await updateOwnReviewInD1({
       reviewId,
-      reviewerHash: session.reviewerHash,
+      reviewerHash: session?.reviewerHash || null,
+      userId: authUser?.id || null,
       rating,
       title: title || undefined,
       experienceDate: experienceDate || undefined,
@@ -106,10 +111,13 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     const reviewId = sanitizeText(id, 80);
-    const session = await getExistingReviewerSession(request);
-    if (!session?.reviewerHash) {
+    const [session, authUser] = await Promise.all([
+      getExistingReviewerSession(request),
+      getAuthenticatedUser(request),
+    ]);
+    if (!session?.reviewerHash && !authUser) {
       return NextResponse.json(
-        { error: 'Reviewer session not found. Only the original author browser can delete.' },
+        { error: 'Please sign in or use the original author browser to delete.' },
         { status: 401 }
       );
     }
@@ -124,7 +132,10 @@ export async function DELETE(
       );
     }
 
-    const result = await deleteOwnReviewInD1(reviewId, session.reviewerHash);
+    const result = await deleteOwnReviewInD1(reviewId, {
+      reviewerHash: session?.reviewerHash || null,
+      userId: authUser?.id || null,
+    });
 
     await recordAuditLog(db, {
       action: 'user_review.delete_own',

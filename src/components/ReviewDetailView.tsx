@@ -81,18 +81,24 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary px-2.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   {getReviewPublicUrl(review).replace(/^https?:\/\//, '')}
                 </span>
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border ${
-                    review.claimed
-                      ? 'bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8] border-[#00B67A]/40'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                    {review.claimed ? 'verified' : 'domain'}
+                {review.claimed ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-[#00B67A]/10 text-[#008A5C] dark:text-[#4AE3A8] border-[#00B67A]/40">
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      verified
+                    </span>
+                    Claimed profile
                   </span>
-                  {review.claimed ? 'Claimed profile' : 'Unclaimed profile'}
-                </span>
+                ) : (
+                  <a
+                    href={portalHref(`/claim?product=${review.slug}`)}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm border bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary hover:text-light-primary transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      domain
+                    </span>
+                    Unclaimed · Claim profile
+                  </a>
+                )}
                 <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Updated {review.updatedAt}
                 </span>
@@ -390,7 +396,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               </ul>
               {!review.claimed && (
                 <a
-                  href={portalHref('/submit')}
+                  href={portalHref(`/claim?product=${review.slug}`)}
                   className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline pt-1"
                 >
                   Represent {review.name}? Claim or verify profile →

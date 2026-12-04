@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
 import { getD1Database } from '@/lib/d1';
 import {
   ADMIN_COOKIE_NAME,
@@ -6,22 +7,18 @@ import {
   constantTimeEqual,
   getAdminSecret,
   getClientIp,
-  getCookieFromRequest,
   recordAuditLog,
   sanitizeText,
   sha256Hex,
   signAdminSession,
-  verifyAdminSession,
 } from '@/lib/security';
 
 export async function GET(request: Request) {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  const authenticated = await verifyAdminSession(token, secret);
+  const [secret, auth] = await Promise.all([getAdminSecret(), isAdminRequest(request)]);
   return NextResponse.json({
     ok: true,
     configured: Boolean(secret),
-    authenticated,
+    authenticated: auth.ok,
   });
 }
 

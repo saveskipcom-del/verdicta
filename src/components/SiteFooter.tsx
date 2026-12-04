@@ -43,6 +43,12 @@ export function SiteFooter() {
             <Link href="/llms.txt" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
               <span className="font-label text-label-md">llms.txt</span>
             </Link>
+            <Link href="/claim" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
+              <span className="font-label text-label-md">Claim Profile</span>
+            </Link>
+            <Link href="/auth" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
+              <span className="font-label text-label-md">Sign In</span>
+            </Link>
             <Link href="/my-reviews" className="hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
               <span className="font-label text-label-md">My Reviews</span>
             </Link>

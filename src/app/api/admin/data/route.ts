@@ -1,32 +1,26 @@
 import { NextResponse } from 'next/server';
+import { requireAdminResponse } from '@/lib/auth';
 import {
+  approveClaimInD1,
   deleteUserReviewAndRecalcInD1,
   dismissReviewFlagsInD1,
   getAdminDashboardDataFromD1,
   getD1Database,
+  rejectClaimInD1,
   replyToReviewInD1,
+  updateUserRoleOrStatusInD1,
 } from '@/lib/d1';
 import {
-  ADMIN_COOKIE_NAME,
-  getAdminSecret,
   getClientIp,
-  getCookieFromRequest,
   recordAuditLog,
   sanitizeText,
   sha256Hex,
-  verifyAdminSession,
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
 async function requireAdmin(request: Request): Promise<NextResponse | null> {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  const ok = await verifyAdminSession(token, secret);
-  if (!ok) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  return null;
+  return requireAdminResponse(request);
 }
 
 export async function GET(request: Request) {
@@ -102,6 +96,44 @@ export async function PATCH(request: Request) {
         ipHash,
       });
       return NextResponse.json({ ok: true, id });
+    }
+
+    if (type === 'claim_decision' && id && ['approved', 'rejected'].includes(status)) {
+      if (status === 'approved') {
+        await approveClaimInD1(id);
+      } else {
+        await rejectClaimInD1(id);
+      }
+      await recordAuditLog(db, {
+        action: `admin.claim_${status}`,
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+      });
+      return NextResponse.json({ ok: true, id, status });
+    }
+
+    if (type === 'user_role' && id) {
+      const nextRole = sanitizeText(body.role, 20);
+      const nextStatus = sanitizeText(body.status, 20);
+      const validRole = ['user', 'owner', 'admin'].includes(nextRole)
+        ? (nextRole as 'user' | 'owner' | 'admin')
+        : undefined;
+      const validStatus = ['active', 'suspended'].includes(nextStatus)
+        ? (nextStatus as 'active' | 'suspended')
+        : undefined;
+      if (!validRole && !validStatus) {
+        return NextResponse.json({ error: 'Invalid role or status.' }, { status: 400 });
+      }
+      await updateUserRoleOrStatusInD1({ userId: id, role: validRole, status: validStatus });
+      await recordAuditLog(db, {
+        action: 'admin.user_rbac_update',
+        targetId: id,
+        actor: 'editor',
+        ipHash,
+        details: { role: validRole || null, status: validStatus || null },
+      });
+      return NextResponse.json({ ok: true, id, role: validRole, status: validStatus });
     }
 
     if (

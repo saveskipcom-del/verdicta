@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { SITE_URL } from '@/data/reviews';
+import type { PublicUser } from '@/lib/d1';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { SearchBar } from '@/components/SearchBar';
 
@@ -11,7 +12,7 @@ const NAV_LINKS = [
   { href: '/', label: 'Home', icon: 'home', matchPrefixes: ['/'] },
   { href: '/reviews', label: 'Reviews', matchPrefixes: ['/reviews'] },
   { href: '/categories', label: 'Categories', matchPrefixes: ['/categories'] },
-  { href: '/my-reviews', label: 'My Reviews', matchPrefixes: ['/my-reviews'] },
+  { href: '/claim', label: 'Claim Profile', matchPrefixes: ['/claim'] },
   { href: '/methodology', label: 'Methodology', matchPrefixes: ['/methodology'] },
 ];
 
@@ -19,14 +20,47 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isSubdomain, setIsSubdomain] = useState(false);
+  const [authUser, setAuthUser] = useState<PublicUser | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const host = window.location.hostname.toLowerCase();
       setIsSubdomain(host.endsWith('.verdicta.org') && host !== 'verdicta.org');
     }
+
+    function refreshAuth() {
+      fetch('/api/auth/me', { cache: 'no-store' })
+        .then(
+          (res) =>
+            (res.ok ? res.json() : null) as Promise<{
+              authenticated?: boolean;
+              user?: PublicUser | null;
+            } | null>
+        )
+        .then((data) => {
+          setAuthUser(data?.authenticated && data.user ? data.user : null);
+        })
+        .catch(() => {});
+    }
+
+    refreshAuth();
+    window.addEventListener('verdicta-auth-changed', refreshAuth);
+    return () => {
+      window.removeEventListener('verdicta-auth-changed', refreshAuth);
+    };
   }, []);
+
+  async function handleSignOut() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthUser(null);
+    setAccountMenuOpen(false);
+    setMobileOpen(false);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('verdicta-auth-changed'));
+    }
+  }
 
   const isActive = (link: (typeof NAV_LINKS)[number]) => {
     if (link.href === '/') {
@@ -121,6 +155,76 @@ export function SiteHeader() {
           </div>
 
           <ThemeToggle />
+
+          {authUser ? (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((o) => !o)}
+                aria-expanded={accountMenuOpen}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary font-label text-label-md whitespace-nowrap"
+              >
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary text-[11px] font-bold uppercase">
+                  {authUser.name.slice(0, 1)}
+                </span>
+                <span className="max-w-[96px] truncate text-light-on-surface dark:text-dark-on-surface">
+                  {authUser.name}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-light-primary/12 text-light-primary font-mono text-[10px] uppercase">
+                  {authUser.role}
+                </span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  expand_more
+                </span>
+              </button>
+
+              {accountMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-56 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-lg py-1.5 z-50 flex flex-col">
+                  <div className="px-3 py-1.5 border-b border-light-outline-variant/60 text-body-sm">
+                    <div className="font-label text-label-sm truncate">{authUser.email}</div>
+                    <div className="font-mono text-[11px] text-light-on-surface-variant capitalize">
+                      Role: {authUser.role}
+                    </div>
+                  </div>
+                  {renderNavLink(
+                    '/my-reviews',
+                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface',
+                    'My Reviews & Claims',
+                    undefined,
+                    () => setAccountMenuOpen(false)
+                  )}
+                  {renderNavLink(
+                    '/claim',
+                    'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-on-surface dark:text-dark-on-surface',
+                    'Claim / Verify Profile',
+                    undefined,
+                    () => setAccountMenuOpen(false)
+                  )}
+                  {authUser.role === 'admin' &&
+                    renderNavLink(
+                      '/admin',
+                      'px-3 py-2 text-body-sm hover:bg-light-surface-container-low text-light-secondary font-medium',
+                      'Editorial Admin Console',
+                      undefined,
+                      () => setAccountMenuOpen(false)
+                    )}
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="px-3 py-2 text-left text-body-sm text-light-error hover:bg-light-error/10 border-t border-light-outline-variant/60 mt-1"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            renderNavLink(
+              '/auth',
+              'inline-flex items-center justify-center px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary text-light-on-surface dark:text-dark-on-surface font-label text-label-md shrink-0 whitespace-nowrap',
+              'Sign in'
+            )
+          )}
 
           {renderNavLink(
             '/submit?mode=review',
@@ -243,6 +347,40 @@ export function SiteHeader() {
             );
           })}
           <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            {renderNavLink(
+              '/my-reviews',
+              'w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-outline-variant font-label text-label-md',
+              'My Reviews & Claims',
+              undefined,
+              () => setMobileOpen(false)
+            )}
+            {authUser ? (
+              <>
+                {authUser.role === 'admin' &&
+                  renderNavLink(
+                    '/admin',
+                    'w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-secondary text-light-secondary font-label text-label-md',
+                    'Editorial Admin Console',
+                    undefined,
+                    () => setMobileOpen(false)
+                  )}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-error/50 text-light-error font-label text-label-md"
+                >
+                  Sign Out ({authUser.name} · {authUser.role})
+                </button>
+              </>
+            ) : (
+              renderNavLink(
+                '/auth',
+                'w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-outline-variant font-label text-label-lg',
+                'Sign In / Create Account',
+                undefined,
+                () => setMobileOpen(false)
+              )
+            )}
             {renderNavLink(
               '/submit?mode=review',
               'w-full inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg',

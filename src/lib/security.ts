@@ -2,6 +2,9 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const ADMIN_COOKIE_NAME = 'verdicta_admin_session';
 export const REVIEWER_COOKIE_NAME = 'verdicta_reviewer';
+export const USER_COOKIE_NAME = 'verdicta_user_session';
+
+export type UserRole = 'user' | 'owner' | 'admin';
 
 export function getClientIp(request: Request): string {
   const cfIp = request.headers.get('cf-connecting-ip');
@@ -395,27 +398,141 @@ export async function verifyReviewerSession(
   return valid ? reviewerId : null;
 }
 
-export function buildReviewerSetCookieHeader(request: Request, token: string): string {
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array | null {
+  if (!hex || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const iterations = 100000;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return `pbkdf2$${iterations}$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(bits))}`;
+}
+
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  const parts = storedHash.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  const salt = hexToBytes(parts[2]);
+  const expectedHex = parts[3];
+  if (!Number.isFinite(iterations) || iterations < 10000 || !salt || !expectedHex) return false;
+
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: salt.buffer as ArrayBuffer, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return constantTimeEqual(bytesToHex(new Uint8Array(bits)), expectedHex);
+}
+
+function buildSessionSetCookieHeader(
+  request: Request,
+  name: string,
+  value: string,
+  maxAgeSeconds: number
+): string {
   const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
   const isProdVerdicta = host === 'verdicta.org' || host.endsWith('.verdicta.org');
-  const proto = request.headers.get('x-forwarded-proto') || (request.url.startsWith('https://') ? 'https' : 'http');
+  const proto =
+    request.headers.get('x-forwarded-proto') ||
+    (request.url.startsWith('https://') ? 'https' : 'http');
   const attrs = [
-    `${REVIEWER_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    `${name}=${encodeURIComponent(value)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    `Max-Age=${60 * 60 * 24 * 365}`,
+    `Max-Age=${maxAgeSeconds}`,
   ];
   if (isProdVerdicta && !host.startsWith('127.') && host !== 'localhost') {
     attrs.push('Domain=.verdicta.org');
   }
-  if (proto === 'https' || isProdVerdicta) {
-    // Only require Secure over HTTPS so local plain-HTTP `wrangler dev` tests with Host header still retain cookies
-    if (proto === 'https') {
-      attrs.push('Secure');
-    }
+  if (proto === 'https') {
+    attrs.push('Secure');
   }
   return attrs.join('; ');
+}
+
+export function buildReviewerSetCookieHeader(request: Request, token: string): string {
+  return buildSessionSetCookieHeader(request, REVIEWER_COOKIE_NAME, token, 60 * 60 * 24 * 365);
+}
+
+export function buildUserSetCookieHeader(request: Request, token: string): string {
+  return buildSessionSetCookieHeader(request, USER_COOKIE_NAME, token, 60 * 60 * 24 * 7);
+}
+
+export function buildClearUserCookieHeader(request: Request): string {
+  return buildSessionSetCookieHeader(request, USER_COOKIE_NAME, '', 0);
+}
+
+export async function signUserSession(
+  userId: string,
+  role: UserRole,
+  secret: string
+): Promise<string> {
+  const cleanId = sanitizeText(userId, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
+  const payload = `usr.${cleanId}.${role}.${exp}`;
+  const key = await importHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return `${payload}.${bytesToHex(new Uint8Array(sig))}`;
+}
+
+export async function verifyUserSession(
+  token: string | undefined,
+  secret: string | null
+): Promise<{ userId: string; role: UserRole } | null> {
+  if (!token || !secret) return null;
+  const parts = token.split('.');
+  if (parts.length !== 5 || parts[0] !== 'usr') return null;
+  const [, userId, roleRaw, expRaw, sigHex] = parts;
+  if (!userId || !/^[a-zA-Z0-9_-]{8,64}$/.test(userId)) return null;
+  if (roleRaw !== 'user' && roleRaw !== 'owner' && roleRaw !== 'admin') return null;
+  const exp = Number(expRaw);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
+
+  const payload = `usr.${userId}.${roleRaw}.${expRaw}`;
+  const key = await importHmacKey(secret);
+  const expectedSig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const valid = await constantTimeEqual(sigHex, bytesToHex(new Uint8Array(expectedSig)));
+  return valid ? { userId, role: roleRaw } : null;
+}
+
+export async function getUserSessionFromRequest(
+  request: Request
+): Promise<{ userId: string; role: UserRole } | null> {
+  const secret = await getReviewerSigningSecret();
+  if (!secret) return null;
+  const token = getCookieFromRequest(request, USER_COOKIE_NAME);
+  return verifyUserSession(token, secret);
 }
 
 export async function getExistingReviewerSession(

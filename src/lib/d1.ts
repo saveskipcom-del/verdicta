@@ -35,6 +35,7 @@ interface ProductRow {
   badge: string | null;
   featured: number;
   claimed?: number;
+  owner_user_id?: string | null;
   read_time: string;
   author_json: string;
   hero_image_url: string;
@@ -70,8 +71,37 @@ interface UserReviewRow {
   reply_date?: string | null;
   flags_count?: number;
   reviewer_hash?: string | null;
+  user_id?: string | null;
   updated_at?: string | null;
   created_at?: string;
+}
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  name: string;
+  roleTitle: string;
+  role: 'user' | 'owner' | 'admin';
+  status: 'active' | 'suspended';
+  createdAt: string;
+}
+
+export interface ProfileClaimItem {
+  id: string;
+  productSlug: string;
+  productName: string;
+  websiteDomain: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  workEmail: string;
+  companyRole: string;
+  verificationMethod: 'dns' | 'editorial';
+  verificationToken: string;
+  notes: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  reviewedAt: string | null;
 }
 
 export interface ReviewerProfile {
@@ -503,6 +533,7 @@ export async function insertUserReviewInD1(input: {
   cons?: string;
   recommended?: boolean;
   reviewerHash?: string;
+  userId?: string;
   comment: string;
 }): Promise<{ review: UserReview; persisted: boolean }> {
   const id = `rev-${crypto.randomUUID()}`;
@@ -555,7 +586,7 @@ export async function insertUserReviewInD1(input: {
   const statements = [
     db
       .prepare(
-        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, pros, cons, recommended, reviewer_hash, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, 'published', 0)"
+        "INSERT INTO user_reviews (id, product_slug, title, author, role, rating, date, experience_date, verified, comment, pros, cons, recommended, reviewer_hash, user_id, helpful_count, status, flags_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, 0, 'published', 0)"
       )
       .bind(
         review.id,
@@ -570,7 +601,8 @@ export async function insertUserReviewInD1(input: {
         review.pros || null,
         review.cons || null,
         recommendedFlag ? 1 : 0,
-        input.reviewerHash || null
+        input.reviewerHash || null,
+        input.userId || null
       ),
     db
       .prepare('UPDATE products SET user_review_count = ?, user_rating = ? WHERE slug = ?')
@@ -836,6 +868,8 @@ export async function getAdminDashboardDataFromD1(): Promise<{
   subscribers: SubscriberRow[];
   rateLimits: RateLimitRow[];
   auditLogs: AuditLogRow[];
+  users: PublicUser[];
+  profileClaims: ProfileClaimItem[];
 }> {
   const db = await getD1Database();
   if (!db) {
@@ -848,6 +882,8 @@ export async function getAdminDashboardDataFromD1(): Promise<{
       subscribers: [],
       rateLimits: [],
       auditLogs: [],
+      users: [],
+      profileClaims: [],
     };
   }
 
@@ -861,6 +897,8 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     rlRes,
     audRes,
     flagsRes,
+    usersRes,
+    claimsRes,
   ] = await db.batch([
     db.prepare('SELECT * FROM products ORDER BY featured DESC, editorial_score DESC'),
     db.prepare('SELECT * FROM user_reviews ORDER BY flags_count DESC, created_at DESC LIMIT 120'),
@@ -871,6 +909,15 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     db.prepare('SELECT * FROM rate_limits ORDER BY reset_at DESC LIMIT 50'),
     db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60'),
     db.prepare("SELECT * FROM review_flags WHERE status = 'open' ORDER BY created_at DESC LIMIT 100"),
+    db.prepare('SELECT id, email, name, role_title, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
+    db.prepare(
+      `SELECT pc.*, p.name AS product_name, p.website_domain AS website_domain, u.name AS user_name, u.email AS user_email
+       FROM profile_claims pc
+       LEFT JOIN products p ON p.slug = pc.product_slug
+       LEFT JOIN users u ON u.id = pc.user_id
+       ORDER BY CASE WHEN pc.status = 'pending' THEN 0 ELSE 1 END, pc.created_at DESC
+       LIMIT 100`
+    ),
   ]);
 
   const productRows = (productsRes.results || []) as unknown as ProductRow[];
@@ -884,6 +931,56 @@ export async function getAdminDashboardDataFromD1(): Promise<{
   const subscribers = (subsRes.results || []) as unknown as SubscriberRow[];
   const rateLimits = (rlRes.results || []) as unknown as RateLimitRow[];
   const auditLogs = (audRes.results || []) as unknown as AuditLogRow[];
+  const users = ((usersRes.results || []) as unknown as Array<{
+    id: string;
+    email: string;
+    name: string;
+    role_title: string | null;
+    role: string;
+    status: string;
+    created_at: string;
+  }>).map((u) => ({
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    roleTitle: u.role_title || '',
+    role: (u.role === 'admin' || u.role === 'owner' ? u.role : 'user') as PublicUser['role'],
+    status: (u.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+    createdAt: u.created_at,
+  }));
+  const profileClaims = ((claimsRes.results || []) as unknown as Array<{
+    id: string;
+    product_slug: string;
+    product_name: string | null;
+    website_domain: string | null;
+    user_id: string;
+    user_name: string | null;
+    user_email: string | null;
+    work_email: string;
+    company_role: string;
+    verification_method: string;
+    verification_token: string;
+    notes: string | null;
+    status: string;
+    created_at: string;
+    reviewed_at: string | null;
+  }>).map((c) => ({
+    id: c.id,
+    productSlug: c.product_slug,
+    productName: c.product_name || c.product_slug,
+    websiteDomain: c.website_domain || '',
+    userId: c.user_id,
+    userName: c.user_name || 'User',
+    userEmail: c.user_email || c.work_email,
+    workEmail: c.work_email,
+    companyRole: c.company_role,
+    verificationMethod: (c.verification_method === 'editorial' ? 'editorial' : 'dns') as 'dns' | 'editorial',
+    verificationToken: c.verification_token,
+    notes: c.notes || '',
+    status: (c.status === 'approved' || c.status === 'rejected' ? c.status : 'pending') as ProfileClaimItem['status'],
+    createdAt: c.created_at,
+    reviewedAt: c.reviewed_at || null,
+  }));
 
   const stats: PlatformStats = {
     productsCount: products.length,
@@ -903,6 +1000,8 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     subscribers,
     rateLimits,
     auditLogs,
+    users,
+    profileClaims,
   };
 }
 
@@ -1135,6 +1234,7 @@ export async function deleteUserReviewAndRecalcInD1(reviewId: string): Promise<v
 
 export async function getReviewerContextFromD1(params: {
   reviewerHash: string | null;
+  userId?: string | null;
   ipHash: string;
 }): Promise<{
   profile: ReviewerProfile | null;
@@ -1147,33 +1247,45 @@ export async function getReviewerContextFromD1(params: {
     return { profile: null, ownedReviewIds: [], votedReviewIds: [], flaggedReviewIds: [] };
   }
 
-  const voterHashes = params.reviewerHash && params.reviewerHash !== params.ipHash
-    ? [params.reviewerHash, params.ipHash]
-    : [params.ipHash];
+  const voterHashes = Array.from(
+    new Set([params.reviewerHash, params.userId, params.ipHash].filter((v): v is string => Boolean(v)))
+  );
+  const placeholders = voterHashes.map(() => '?').join(', ');
 
-  const votesQuery = voterHashes.length === 2
-    ? db.prepare('SELECT DISTINCT review_id FROM review_votes WHERE voter_hash IN (?, ?)').bind(voterHashes[0], voterHashes[1])
-    : db.prepare('SELECT DISTINCT review_id FROM review_votes WHERE voter_hash = ?').bind(voterHashes[0]);
-
-  const flagsQuery = voterHashes.length === 2
-    ? db.prepare('SELECT DISTINCT review_id FROM review_flags WHERE reporter_hash IN (?, ?)').bind(voterHashes[0], voterHashes[1])
-    : db.prepare('SELECT DISTINCT review_id FROM review_flags WHERE reporter_hash = ?').bind(voterHashes[0]);
+  const ownedQuery =
+    params.userId && params.reviewerHash
+      ? db
+          .prepare('SELECT id FROM user_reviews WHERE user_id = ? OR reviewer_hash = ?')
+          .bind(params.userId, params.reviewerHash)
+          .all<{ id: string }>()
+      : params.userId
+      ? db
+          .prepare('SELECT id FROM user_reviews WHERE user_id = ?')
+          .bind(params.userId)
+          .all<{ id: string }>()
+      : params.reviewerHash
+      ? db
+          .prepare('SELECT id FROM user_reviews WHERE reviewer_hash = ?')
+          .bind(params.reviewerHash)
+          .all<{ id: string }>()
+      : Promise.resolve({ results: [] as { id: string }[] });
 
   const [votesRes, flagsRes, profileRow, ownedRes] = await Promise.all([
-    votesQuery.all<{ review_id: string }>(),
-    flagsQuery.all<{ review_id: string }>(),
+    db
+      .prepare(`SELECT DISTINCT review_id FROM review_votes WHERE voter_hash IN (${placeholders})`)
+      .bind(...voterHashes)
+      .all<{ review_id: string }>(),
+    db
+      .prepare(`SELECT DISTINCT review_id FROM review_flags WHERE reporter_hash IN (${placeholders})`)
+      .bind(...voterHashes)
+      .all<{ review_id: string }>(),
     params.reviewerHash
       ? db
           .prepare('SELECT display_name, role_title FROM reviewer_profiles WHERE reviewer_hash = ? LIMIT 1')
           .bind(params.reviewerHash)
           .first<{ display_name: string | null; role_title: string | null }>()
       : Promise.resolve(null),
-    params.reviewerHash
-      ? db
-          .prepare('SELECT id FROM user_reviews WHERE reviewer_hash = ?')
-          .bind(params.reviewerHash)
-          .all<{ id: string }>()
-      : Promise.resolve({ results: [] as { id: string }[] }),
+    ownedQuery,
   ]);
 
   return {
@@ -1186,19 +1298,33 @@ export async function getReviewerContextFromD1(params: {
   };
 }
 
-export async function getMyReviewsFromD1(reviewerHash: string): Promise<MyReviewItem[]> {
+export async function getMyReviewsFromD1(params: {
+  reviewerHash?: string | null;
+  userId?: string | null;
+}): Promise<MyReviewItem[]> {
   const db = await getD1Database();
-  if (!db || !reviewerHash) return [];
+  if (!db || (!params.reviewerHash && !params.userId)) return [];
+
+  const whereClause =
+    params.userId && params.reviewerHash
+      ? '(ur.user_id = ? OR ur.reviewer_hash = ?)'
+      : params.userId
+      ? 'ur.user_id = ?'
+      : 'ur.reviewer_hash = ?';
+  const bindings =
+    params.userId && params.reviewerHash
+      ? [params.userId, params.reviewerHash]
+      : [params.userId || params.reviewerHash!];
 
   const res = await db
     .prepare(
       `SELECT ur.*, p.name AS product_name, p.website_domain AS website_domain
        FROM user_reviews ur
        LEFT JOIN products p ON p.slug = ur.product_slug
-       WHERE ur.reviewer_hash = ?
+       WHERE ${whereClause}
        ORDER BY ur.created_at DESC`
     )
-    .bind(reviewerHash)
+    .bind(...bindings)
     .all<UserReviewRow & { product_name: string | null; website_domain: string | null }>();
 
   return (res.results || []).map((row) => ({
@@ -1227,9 +1353,21 @@ export async function upsertReviewerProfileInD1(params: {
   return { displayName: params.displayName, roleTitle: params.roleTitle };
 }
 
+function isReviewOwnerRow(
+  existing: { reviewer_hash?: string | null; user_id?: string | null },
+  ownership: { reviewerHash?: string | null; userId?: string | null }
+): boolean {
+  if (ownership.userId && existing.user_id && existing.user_id === ownership.userId) return true;
+  if (ownership.reviewerHash && existing.reviewer_hash && existing.reviewer_hash === ownership.reviewerHash) {
+    return true;
+  }
+  return false;
+}
+
 export async function updateOwnReviewInD1(params: {
   reviewId: string;
-  reviewerHash: string;
+  reviewerHash?: string | null;
+  userId?: string | null;
   rating: number;
   title?: string;
   experienceDate?: string;
@@ -1249,7 +1387,7 @@ export async function updateOwnReviewInD1(params: {
   if (!existing) {
     throw new Error('Review not found');
   }
-  if (!existing.reviewer_hash || existing.reviewer_hash !== params.reviewerHash) {
+  if (!isReviewOwnerRow(existing, params)) {
     throw new Error('Forbidden');
   }
 
@@ -1280,7 +1418,7 @@ export async function updateOwnReviewInD1(params: {
   await db.batch([
     db
       .prepare(
-        'UPDATE user_reviews SET rating = ?, title = ?, experience_date = ?, pros = ?, cons = ?, recommended = ?, comment = ?, updated_at = ? WHERE id = ? AND reviewer_hash = ?'
+        'UPDATE user_reviews SET rating = ?, title = ?, experience_date = ?, pros = ?, cons = ?, recommended = ?, comment = ?, updated_at = ? WHERE id = ?'
       )
       .bind(
         clampedRating,
@@ -1291,8 +1429,7 @@ export async function updateOwnReviewInD1(params: {
         params.recommended ? 1 : 0,
         params.comment,
         updatedDate,
-        params.reviewId,
-        params.reviewerHash
+        params.reviewId
       ),
     db
       .prepare('UPDATE products SET user_rating = ? WHERE slug = ?')
@@ -1314,20 +1451,20 @@ export async function updateOwnReviewInD1(params: {
 
 export async function deleteOwnReviewInD1(
   reviewId: string,
-  reviewerHash: string
+  ownership: { reviewerHash?: string | null; userId?: string | null }
 ): Promise<{ productSlug: string; productRating: number; productReviewCount: number }> {
   const db = await getD1Database();
   if (!db) throw new Error('Cloudflare D1 binding unavailable');
 
   const existing = await db
-    .prepare('SELECT id, product_slug, reviewer_hash FROM user_reviews WHERE id = ? LIMIT 1')
+    .prepare('SELECT id, product_slug, reviewer_hash, user_id FROM user_reviews WHERE id = ? LIMIT 1')
     .bind(reviewId)
-    .first<{ id: string; product_slug: string; reviewer_hash: string | null }>();
+    .first<{ id: string; product_slug: string; reviewer_hash: string | null; user_id: string | null }>();
 
   if (!existing) {
     throw new Error('Review not found');
   }
-  if (!existing.reviewer_hash || existing.reviewer_hash !== reviewerHash) {
+  if (!isReviewOwnerRow(existing, ownership)) {
     throw new Error('Forbidden');
   }
 
@@ -1342,5 +1479,504 @@ export async function deleteOwnReviewInD1(
     productSlug: existing.product_slug,
     productRating: Number(product?.user_rating ?? 5),
     productReviewCount: Number(product?.user_review_count ?? 0),
+  };
+}
+
+// ============================================================================
+// RBAC USERS & PROFILE CLAIMS
+// ============================================================================
+
+export async function createUserInD1(params: {
+  email: string;
+  name: string;
+  roleTitle: string;
+  role: 'user' | 'owner';
+  passwordHash: string;
+}): Promise<PublicUser> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const existing = await db
+    .prepare('SELECT id FROM users WHERE email = ? LIMIT 1')
+    .bind(normalizedEmail)
+    .first<{ id: string }>();
+  if (existing) {
+    throw new Error('An account with this email already exists.');
+  }
+
+  const id = `usr-${crypto.randomUUID()}`;
+  await db
+    .prepare(
+      "INSERT INTO users (id, email, name, role_title, role, password_hash, status) VALUES (?, ?, ?, ?, ?, ?, 'active')"
+    )
+    .bind(id, normalizedEmail, params.name, params.roleTitle || '', params.role, params.passwordHash)
+    .run();
+
+  const row = await db
+    .prepare('SELECT id, email, name, role_title, role, status, created_at FROM users WHERE id = ? LIMIT 1')
+    .bind(id)
+    .first<{
+      id: string;
+      email: string;
+      name: string;
+      role_title: string | null;
+      role: 'user' | 'owner' | 'admin';
+      status: 'active' | 'suspended';
+      created_at: string;
+    }>();
+
+  return {
+    id,
+    email: normalizedEmail,
+    name: params.name,
+    roleTitle: params.roleTitle || '',
+    role: row?.role || params.role,
+    status: row?.status || 'active',
+    createdAt: row?.created_at || new Date().toISOString(),
+  };
+}
+
+export async function getUserByEmailWithPasswordInD1(email: string): Promise<{
+  user: PublicUser;
+  passwordHash: string;
+} | null> {
+  const db = await getD1Database();
+  if (!db) return null;
+
+  const row = await db
+    .prepare('SELECT * FROM users WHERE email = ? LIMIT 1')
+    .bind(email.trim().toLowerCase())
+    .first<{
+      id: string;
+      email: string;
+      name: string;
+      role_title: string | null;
+      role: string;
+      password_hash: string;
+      status: string;
+      created_at: string;
+    }>();
+
+  if (!row) return null;
+
+  return {
+    user: {
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      roleTitle: row.role_title || '',
+      role: (row.role === 'admin' || row.role === 'owner' ? row.role : 'user') as PublicUser['role'],
+      status: (row.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+      createdAt: row.created_at,
+    },
+    passwordHash: row.password_hash,
+  };
+}
+
+export async function getUserByIdInD1(userId: string): Promise<PublicUser | null> {
+  const db = await getD1Database();
+  if (!db || !userId) return null;
+
+  const row = await db
+    .prepare('SELECT id, email, name, role_title, role, status, created_at FROM users WHERE id = ? LIMIT 1')
+    .bind(userId)
+    .first<{
+      id: string;
+      email: string;
+      name: string;
+      role_title: string | null;
+      role: string;
+      status: string;
+      created_at: string;
+    }>();
+
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    roleTitle: row.role_title || '',
+    role: (row.role === 'admin' || row.role === 'owner' ? row.role : 'user') as PublicUser['role'],
+    status: (row.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+    createdAt: row.created_at,
+  };
+}
+
+export async function updateUserProfileInD1(params: {
+  userId: string;
+  name: string;
+  roleTitle: string;
+}): Promise<PublicUser | null> {
+  const db = await getD1Database();
+  if (!db) return null;
+  await db
+    .prepare('UPDATE users SET name = ?, role_title = ? WHERE id = ?')
+    .bind(params.name, params.roleTitle, params.userId)
+    .run();
+  return getUserByIdInD1(params.userId);
+}
+
+export async function updateUserRoleOrStatusInD1(params: {
+  userId: string;
+  role?: 'user' | 'owner' | 'admin';
+  status?: 'active' | 'suspended';
+}): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  if (params.role && params.status) {
+    await db
+      .prepare('UPDATE users SET role = ?, status = ? WHERE id = ?')
+      .bind(params.role, params.status, params.userId)
+      .run();
+  } else if (params.role) {
+    await db.prepare('UPDATE users SET role = ? WHERE id = ?').bind(params.role, params.userId).run();
+  } else if (params.status) {
+    await db
+      .prepare('UPDATE users SET status = ? WHERE id = ?')
+      .bind(params.status, params.userId)
+      .run();
+  }
+}
+
+export async function linkBrowserReviewsToUserInD1(
+  userId: string,
+  reviewerHash: string | null
+): Promise<void> {
+  if (!userId || !reviewerHash) return;
+  const db = await getD1Database();
+  if (!db) return;
+  await db
+    .prepare('UPDATE user_reviews SET user_id = ? WHERE reviewer_hash = ? AND user_id IS NULL')
+    .bind(userId, reviewerHash)
+    .run();
+}
+
+export async function getClaimedSlugsForUserInD1(userId: string): Promise<string[]> {
+  if (!userId) return [];
+  const db = await getD1Database();
+  if (!db) return [];
+  const res = await db
+    .prepare('SELECT slug FROM products WHERE claimed = 1 AND owner_user_id = ?')
+    .bind(userId)
+    .all<{ slug: string }>();
+  return (res.results || []).map((r) => r.slug);
+}
+
+export async function createProfileClaimInD1(params: {
+  productSlug: string;
+  userId: string;
+  workEmail: string;
+  companyRole: string;
+  verificationMethod: 'dns' | 'editorial';
+  notes?: string;
+}): Promise<ProfileClaimItem> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const product = await db
+    .prepare('SELECT slug, name, website_domain, claimed, owner_user_id FROM products WHERE slug = ? LIMIT 1')
+    .bind(params.productSlug)
+    .first<{
+      slug: string;
+      name: string;
+      website_domain: string;
+      claimed: number;
+      owner_user_id: string | null;
+    }>();
+
+  if (!product) {
+    throw new Error('Selected profile does not exist.');
+  }
+  if (product.claimed && product.owner_user_id && product.owner_user_id !== params.userId) {
+    throw new Error(`${product.name} has already been claimed by a verified representative.`);
+  }
+
+  const existingPending = await db
+    .prepare("SELECT * FROM profile_claims WHERE product_slug = ? AND user_id = ? AND status = 'pending' LIMIT 1")
+    .bind(params.productSlug, params.userId)
+    .first<{
+      id: string;
+      verification_token: string;
+      created_at: string;
+    }>();
+
+  const tokenBytes = crypto.getRandomValues(new Uint8Array(8));
+  const tokenHex = Array.from(tokenBytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  const id = existingPending?.id || `clm-${crypto.randomUUID()}`;
+  const verificationToken = existingPending?.verification_token || `verdicta-verify=${tokenHex}`;
+
+  if (existingPending) {
+    await db
+      .prepare(
+        'UPDATE profile_claims SET work_email = ?, company_role = ?, verification_method = ?, notes = ? WHERE id = ?'
+      )
+      .bind(
+        params.workEmail,
+        params.companyRole,
+        params.verificationMethod,
+        params.notes || null,
+        id
+      )
+      .run();
+  } else {
+    await db
+      .prepare(
+        "INSERT INTO profile_claims (id, product_slug, user_id, work_email, company_role, verification_method, verification_token, notes, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')"
+      )
+      .bind(
+        id,
+        params.productSlug,
+        params.userId,
+        params.workEmail,
+        params.companyRole,
+        params.verificationMethod,
+        verificationToken,
+        params.notes || null
+      )
+      .run();
+  }
+
+  const user = await getUserByIdInD1(params.userId);
+  return {
+    id,
+    productSlug: product.slug,
+    productName: product.name,
+    websiteDomain: product.website_domain,
+    userId: params.userId,
+    userName: user?.name || 'User',
+    userEmail: user?.email || params.workEmail,
+    workEmail: params.workEmail,
+    companyRole: params.companyRole,
+    verificationMethod: params.verificationMethod,
+    verificationToken,
+    notes: params.notes || '',
+    status: 'pending',
+    createdAt: existingPending?.created_at || new Date().toISOString(),
+    reviewedAt: null,
+  };
+}
+
+export async function getClaimsForUserInD1(userId: string): Promise<ProfileClaimItem[]> {
+  if (!userId) return [];
+  const db = await getD1Database();
+  if (!db) return [];
+
+  const res = await db
+    .prepare(
+      `SELECT pc.*, p.name AS product_name, p.website_domain AS website_domain, u.name AS user_name, u.email AS user_email
+       FROM profile_claims pc
+       LEFT JOIN products p ON p.slug = pc.product_slug
+       LEFT JOIN users u ON u.id = pc.user_id
+       WHERE pc.user_id = ?
+       ORDER BY pc.created_at DESC`
+    )
+    .bind(userId)
+    .all<{
+      id: string;
+      product_slug: string;
+      product_name: string | null;
+      website_domain: string | null;
+      user_id: string;
+      user_name: string | null;
+      user_email: string | null;
+      work_email: string;
+      company_role: string;
+      verification_method: string;
+      verification_token: string;
+      notes: string | null;
+      status: string;
+      created_at: string;
+      reviewed_at: string | null;
+    }>();
+
+  return (res.results || []).map((c) => ({
+    id: c.id,
+    productSlug: c.product_slug,
+    productName: c.product_name || c.product_slug,
+    websiteDomain: c.website_domain || '',
+    userId: c.user_id,
+    userName: c.user_name || 'User',
+    userEmail: c.user_email || c.work_email,
+    workEmail: c.work_email,
+    companyRole: c.company_role,
+    verificationMethod: (c.verification_method === 'editorial' ? 'editorial' : 'dns') as 'dns' | 'editorial',
+    verificationToken: c.verification_token,
+    notes: c.notes || '',
+    status: (c.status === 'approved' || c.status === 'rejected' ? c.status : 'pending') as ProfileClaimItem['status'],
+    createdAt: c.created_at,
+    reviewedAt: c.reviewed_at || null,
+  }));
+}
+
+export async function approveClaimInD1(claimId: string): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const claim = await db
+    .prepare('SELECT id, product_slug, user_id FROM profile_claims WHERE id = ? LIMIT 1')
+    .bind(claimId)
+    .first<{ id: string; product_slug: string; user_id: string }>();
+  if (!claim) throw new Error('Claim not found');
+
+  const user = await db
+    .prepare('SELECT role FROM users WHERE id = ? LIMIT 1')
+    .bind(claim.user_id)
+    .first<{ role: string }>();
+
+  const statements = [
+    db
+      .prepare("UPDATE profile_claims SET status = 'approved', reviewed_at = datetime('now') WHERE id = ?")
+      .bind(claimId),
+    db
+      .prepare("UPDATE profile_claims SET status = 'rejected', reviewed_at = datetime('now') WHERE product_slug = ? AND id != ? AND status = 'pending'")
+      .bind(claim.product_slug, claimId),
+    db
+      .prepare('UPDATE products SET claimed = 1, owner_user_id = ? WHERE slug = ?')
+      .bind(claim.user_id, claim.product_slug),
+  ];
+
+  if (user && user.role === 'user') {
+    statements.push(db.prepare("UPDATE users SET role = 'owner' WHERE id = ?").bind(claim.user_id));
+  }
+
+  await db.batch(statements);
+}
+
+export async function rejectClaimInD1(claimId: string): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await db
+    .prepare("UPDATE profile_claims SET status = 'rejected', reviewed_at = datetime('now') WHERE id = ?")
+    .bind(claimId)
+    .run();
+}
+
+export async function verifyClaimByDnsInD1(params: {
+  claimId: string;
+  userId: string;
+}): Promise<{ verified: boolean; domain: string; token: string; message: string }> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const row = await db
+    .prepare(
+      `SELECT pc.id, pc.user_id, pc.product_slug, pc.verification_token, pc.status, p.website_domain
+       FROM profile_claims pc
+       JOIN products p ON p.slug = pc.product_slug
+       WHERE pc.id = ? LIMIT 1`
+    )
+    .bind(params.claimId)
+    .first<{
+      id: string;
+      user_id: string;
+      product_slug: string;
+      verification_token: string;
+      status: string;
+      website_domain: string;
+    }>();
+
+  if (!row) throw new Error('Claim not found');
+  if (row.user_id !== params.userId) throw new Error('Forbidden');
+
+  if (row.status === 'approved') {
+    return {
+      verified: true,
+      domain: row.website_domain,
+      token: row.verification_token,
+      message: `${row.website_domain} is already verified and claimed.`,
+    };
+  }
+
+  const dohUrl = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(row.website_domain)}&type=TXT`;
+  const res = await fetch(dohUrl, {
+    headers: { Accept: 'application/dns-json' },
+    signal: AbortSignal.timeout(7000),
+  });
+
+  if (!res.ok) {
+    return {
+      verified: false,
+      domain: row.website_domain,
+      token: row.verification_token,
+      message: 'DNS lookup service temporarily unavailable. Try again in a moment.',
+    };
+  }
+
+  const dnsJson = (await res.json()) as { Answer?: Array<{ type: number; data: string }> };
+  const txtValues = (dnsJson.Answer || [])
+    .filter((a) => a.type === 16)
+    .map((a) => a.data.replace(/^"|"$/g, ''));
+
+  const matched = txtValues.some((txt) => txt.includes(row.verification_token));
+  if (!matched) {
+    return {
+      verified: false,
+      domain: row.website_domain,
+      token: row.verification_token,
+      message: `TXT record "${row.verification_token}" was not found on ${row.website_domain} yet. DNS changes can take a few minutes to propagate.`,
+    };
+  }
+
+  await approveClaimInD1(row.id);
+  return {
+    verified: true,
+    domain: row.website_domain,
+    token: row.verification_token,
+    message: `DNS TXT verified! You are now the official owner of ${row.website_domain}.`,
+  };
+}
+
+export async function ownerReplyToReviewInD1(params: {
+  reviewId: string;
+  actorUserId: string;
+  actorRole: 'user' | 'owner' | 'admin';
+  replyText: string | null;
+  replyAuthor?: string | null;
+}): Promise<{ productSlug: string; review: UserReview }> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  const row = await db
+    .prepare(
+      `SELECT ur.id, ur.product_slug, p.name AS product_name, p.claimed, p.owner_user_id
+       FROM user_reviews ur
+       JOIN products p ON p.slug = ur.product_slug
+       WHERE ur.id = ? LIMIT 1`
+    )
+    .bind(params.reviewId)
+    .first<{
+      id: string;
+      product_slug: string;
+      product_name: string;
+      claimed: number;
+      owner_user_id: string | null;
+    }>();
+
+  if (!row) throw new Error('Review not found');
+
+  const isAdmin = params.actorRole === 'admin';
+  const isOwner = Boolean(row.claimed && row.owner_user_id && row.owner_user_id === params.actorUserId);
+  if (!isAdmin && !isOwner) {
+    throw new Error('Only verified owners of this claimed profile or admins can reply.');
+  }
+
+  await replyToReviewInD1(
+    params.reviewId,
+    params.replyText,
+    params.replyAuthor || `${row.product_name} Team`
+  );
+
+  const updated = await db
+    .prepare('SELECT * FROM user_reviews WHERE id = ? LIMIT 1')
+    .bind(params.reviewId)
+    .first<UserReviewRow>();
+
+  return {
+    productSlug: row.product_slug,
+    review: mapUserReviewRow(updated!),
   };
 }

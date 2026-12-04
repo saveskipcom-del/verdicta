@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { SITE_URL, getReviewPublicUrl, type ProductReview, type UserReview } from '@/data/reviews';
+import type { PublicUser } from '@/lib/d1';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
 
@@ -269,20 +270,30 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Hydrate persistent reviewer votes, flags, owned review IDs & saved profile across domain/subdomains
+  // Verified Profile Owner / Admin Official Reply state
+  const [canOfficialReply, setCanOfficialReply] = useState(false);
+  const [officialReplyingId, setOfficialReplyingId] = useState<string | null>(null);
+  const [officialReplyText, setOfficialReplyText] = useState('');
+  const [savingOfficialReply, setSavingOfficialReply] = useState(false);
+
+  // Hydrate persistent reviewer votes, flags, owned review IDs, RBAC owner status & saved profile
   useEffect(() => {
     let active = true;
-    fetch('/api/reviews/my')
-      .then(
-        (res) =>
-          (res.ok ? res.json() : null) as Promise<{
-            profile?: { displayName?: string; roleTitle?: string } | null;
-            ownedReviewIds?: string[];
-            votedReviewIds?: string[];
-            flaggedReviewIds?: string[];
-          } | null>
-      )
-      .then((data) => {
+
+    function loadContext() {
+      fetch('/api/reviews/my')
+        .then(
+          (res) =>
+            (res.ok ? res.json() : null) as Promise<{
+              user?: PublicUser | null;
+              claimedSlugs?: string[];
+              profile?: { displayName?: string; roleTitle?: string } | null;
+              ownedReviewIds?: string[];
+              votedReviewIds?: string[];
+              flaggedReviewIds?: string[];
+            } | null>
+        )
+        .then((data) => {
           if (!active || !data) return;
           if (data.ownedReviewIds) {
             const map: Record<string, boolean> = {};
@@ -303,9 +314,17 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             setAuthorName((prev) => prev || data.profile?.displayName || '');
             setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
           }
-        }
-      )
-      .catch(() => {});
+          const isAllowedReply = Boolean(
+            data.user &&
+              (data.user.role === 'admin' || (data.claimedSlugs || []).includes(review.slug))
+          );
+          setCanOfficialReply(isAllowedReply);
+        })
+        .catch(() => {});
+    }
+
+    loadContext();
+    window.addEventListener('verdicta-auth-changed', loadContext);
 
     // Highlight linked permalink review if present (#id)
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -325,8 +344,41 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
 
     return () => {
       active = false;
+      window.removeEventListener('verdicta-auth-changed', loadContext);
     };
-  }, [communityReviews.length]);
+  }, [communityReviews.length, review.slug]);
+
+  async function handleSaveOfficialReply(e: React.FormEvent, reviewId: string) {
+    e.preventDefault();
+    if (savingOfficialReply) return;
+    setSavingOfficialReply(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          replyText: officialReplyText.trim(),
+          replyAuthor: `${review.name} Team`,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; review?: UserReview };
+      if (!res.ok || !data.review) {
+        setSubmitError(data.error || 'Could not publish official reply.');
+        return;
+      }
+      setCommunityReviews((prev) =>
+        prev.map((r) => (r.id === reviewId ? { ...r, ...data.review! } : r))
+      );
+      setOfficialReplyingId(null);
+      setOfficialReplyText('');
+      setSubmittedNotice(`Official response published for ${review.name}.`);
+    } catch {
+      setSubmitError('Network error while publishing official reply.');
+    } finally {
+      setSavingOfficialReply(false);
+    }
+  }
 
   const recommendSummary = useMemo(() => {
     if (communityReviews.length === 0) return null;
@@ -1435,6 +1487,26 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                     )}
                   </div>
 
+                  {canOfficialReply && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (officialReplyingId === ur.id) {
+                          setOfficialReplyingId(null);
+                        } else {
+                          setOfficialReplyingId(ur.id);
+                          setOfficialReplyText(ur.replyText || '');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#00B67A]/60 text-[#008A5C] font-label text-label-sm hover:bg-[#00B67A]/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        reply
+                      </span>
+                      <span>{ur.replyText ? 'Edit Official Reply' : `Reply as ${review.name}`}</span>
+                    </button>
+                  )}
+
                   {!isOwner && (
                     <button
                       type="button"
@@ -1449,6 +1521,41 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
                     </button>
                   )}
                 </div>
+
+                {canOfficialReply && officialReplyingId === ur.id && (
+                  <form
+                    onSubmit={(e) => handleSaveOfficialReply(e, ur.id)}
+                    className="mt-1 p-3 rounded border border-[#00B67A]/40 bg-[#00B67A]/5 flex flex-col gap-2"
+                  >
+                    <label className="font-label text-label-sm text-[#008A5C]">
+                      Official Public Response as {review.name} Team
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={1500}
+                      value={officialReplyText}
+                      onChange={(e) => setOfficialReplyText(e.target.value)}
+                      placeholder="Write a helpful public response (leave blank and save to remove reply)..."
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 text-body-sm"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOfficialReplyingId(null)}
+                        className="px-3 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingOfficialReply}
+                        className="px-3 py-1 rounded bg-[#00B67A] text-white font-label text-label-sm disabled:opacity-60"
+                      >
+                        {savingOfficialReply ? 'Saving...' : 'Publish Official Reply'}
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {flaggingId === ur.id && !flagged && (
                   <form

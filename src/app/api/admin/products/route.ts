@@ -1,22 +1,18 @@
 import { NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
 import { getD1Database, upsertProductInD1 } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
 import {
-  ADMIN_COOKIE_NAME,
-  getAdminSecret,
   getClientIp,
-  getCookieFromRequest,
   recordAuditLog,
   sha256Hex,
-  verifyAdminSession,
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const secret = await getAdminSecret();
-  const token = getCookieFromRequest(request, ADMIN_COOKIE_NAME);
-  if (!(await verifyAdminSession(token, secret))) {
+  const auth = await isAdminRequest(request);
+  if (!auth.ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

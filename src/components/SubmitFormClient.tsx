@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker } from '@/components/TrustStars';
+import { ClaimProfileClient } from '@/components/ClaimProfileClient';
 
 interface SubmitFormClientProps {
-  initialMode: 'review' | 'product';
+  initialMode: 'review' | 'product' | 'claim';
   initialProductSlug?: string;
   products?: ProductReview[];
 }
@@ -22,7 +23,7 @@ export function SubmitFormClient({
     initialProductSlug && catalog.some((p) => p.slug === initialProductSlug)
       ? initialProductSlug
       : catalog[0]?.slug || 'linear';
-  const [mode, setMode] = useState<'review' | 'product'>(initialMode);
+  const [mode, setMode] = useState<'review' | 'product' | 'claim'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -174,7 +175,29 @@ export function SubmitFormClient({
         >
           Submit a product for lab testing
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'claim'}
+          onClick={() => {
+            setMode('claim');
+            setResultMessage(null);
+            setErrorMessage(null);
+          }}
+          className={`pb-3 px-1 border-b-2 font-label text-label-lg transition-colors ${
+            mode === 'claim'
+              ? 'border-light-primary text-light-primary'
+              : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+          }`}
+        >
+          Claim a profile
+        </button>
       </div>
+
+      {mode === 'claim' ? (
+        <ClaimProfileClient initialProductSlug={matchedInitial} products={catalog} />
+      ) : (
+        <>
 
       {resultMessage && (
         <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container flex items-center justify-between gap-gutter-md">
@@ -484,6 +507,8 @@ export function SubmitFormClient({
           </button>
         </div>
       </form>
+        </>
+      )}
     </div>
   );
 }

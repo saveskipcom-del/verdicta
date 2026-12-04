@@ -6,6 +6,8 @@ import type {
   AdminProductInput,
   AuditLogRow,
   PlatformStats,
+  ProfileClaimItem,
+  PublicUser,
   RateLimitRow,
   ReviewFlagRow,
   SubmissionRow,
@@ -26,9 +28,19 @@ interface AdminData {
   subscribers: SubscriberRow[];
   rateLimits: RateLimitRow[];
   auditLogs: AuditLogRow[];
+  users?: PublicUser[];
+  profileClaims?: ProfileClaimItem[];
 }
 
-type AdminTab = 'overview' | 'products' | 'reviews' | 'submissions' | 'subscribers' | 'security';
+type AdminTab =
+  | 'overview'
+  | 'products'
+  | 'reviews'
+  | 'claims'
+  | 'users'
+  | 'submissions'
+  | 'subscribers'
+  | 'security';
 
 export function AdminConsoleClient() {
   const [loading, setLoading] = useState(true);
@@ -133,9 +145,22 @@ export function AdminConsoleClient() {
   }
 
   async function moderate(
-    type: 'review' | 'submission' | 'review_verify' | 'review_reply' | 'flag_dismiss',
+    type:
+      | 'review'
+      | 'submission'
+      | 'review_verify'
+      | 'review_reply'
+      | 'flag_dismiss'
+      | 'claim_decision'
+      | 'user_role',
     id: string,
-    payload: { status?: string; verified?: boolean; replyText?: string; replyAuthor?: string }
+    payload: {
+      status?: string;
+      verified?: boolean;
+      replyText?: string;
+      replyAuthor?: string;
+      role?: string;
+    }
   ) {
     const res = await fetch('/api/admin/data', {
       method: 'PATCH',
@@ -633,6 +658,8 @@ export function AdminConsoleClient() {
                 { id: 'overview', label: 'Overview' },
                 { id: 'products', label: `Products (${data.products.length})` },
                 { id: 'reviews', label: `Reviews (${data.recentReviews.length})` },
+                { id: 'claims', label: `Claims (${(data.profileClaims || []).length})` },
+                { id: 'users', label: `Users (${(data.users || []).length})` },
                 { id: 'submissions', label: `Submissions (${data.submissions.length})` },
                 { id: 'subscribers', label: `Subscribers (${data.subscribers.length})` },
                 { id: 'security', label: 'Security & Audit' },
@@ -1088,6 +1115,138 @@ export function AdminConsoleClient() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* TAB: PROFILE CLAIMS QUEUE */}
+          {activeTab === 'claims' && (
+            <div className="flex flex-col gap-gutter-sm">
+              {(data.profileClaims || []).length === 0 ? (
+                <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface-variant">
+                  No profile claims submitted yet.
+                </div>
+              ) : (
+                (data.profileClaims || []).map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-headline text-title-sm">{c.productName}</span>
+                        <span className="font-mono text-mono-sm text-light-primary">{c.websiteDomain}</span>
+                        <span
+                          className={`font-mono text-mono-sm px-2 py-0.5 rounded uppercase ${
+                            c.status === 'approved'
+                              ? 'bg-[#00B67A]/15 text-[#008A5C]'
+                              : c.status === 'rejected'
+                              ? 'bg-light-error-container text-light-on-error-container'
+                              : 'bg-light-primary/12 text-light-primary'
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                      </div>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Claimant: <strong>{c.userName}</strong> ({c.workEmail} · {c.companyRole}) · Method: <code>{c.verificationMethod}</code>
+                      </p>
+                      <span className="font-mono text-[11px] text-light-outline">
+                        Token: {c.verificationToken} {c.notes ? `· Notes: ${c.notes}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => moderate('claim_decision', c.id, { status: 'approved' })}
+                        className="px-3 py-1.5 rounded bg-[#00B67A] text-white font-label text-label-sm"
+                      >
+                        Approve Claim
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moderate('claim_decision', c.id, { status: 'rejected' })}
+                        className="px-3 py-1.5 rounded border border-light-error text-light-error font-label text-label-sm"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* TAB: REGISTERED USERS & RBAC ROLES */}
+          {activeTab === 'users' && (
+            <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+                  <tr>
+                    <th className="px-4 py-2.5 font-label text-label-sm">Name / Title</th>
+                    <th className="px-4 py-2.5 font-label text-label-sm">Email</th>
+                    <th className="px-4 py-2.5 font-label text-label-sm">RBAC Role</th>
+                    <th className="px-4 py-2.5 font-label text-label-sm">Status</th>
+                    <th className="px-4 py-2.5 font-label text-label-sm text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {(data.users || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
+                        No registered users yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    (data.users || []).map((u) => (
+                      <tr key={u.id}>
+                        <td className="px-4 py-2.5">
+                          <div className="font-label text-label-md">{u.name}</div>
+                          <div className="font-body text-body-sm text-light-on-surface-variant">
+                            {u.roleTitle || '—'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-mono-sm">{u.email}</td>
+                        <td className="px-4 py-2.5">
+                          <span className="px-2 py-0.5 rounded bg-light-primary/12 text-light-primary font-mono text-mono-sm uppercase">
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-mono-sm">{u.status}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {(['user', 'owner', 'admin'] as const).map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                disabled={u.role === r}
+                                onClick={() => moderate('user_role', u.id, { role: r })}
+                                className={`px-2 py-0.5 rounded border font-label text-label-sm uppercase ${
+                                  u.role === r
+                                    ? 'bg-light-primary text-light-on-primary border-light-primary'
+                                    : 'border-light-outline-variant hover:border-light-primary'
+                                }`}
+                              >
+                                {r}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                moderate('user_role', u.id, {
+                                  status: u.status === 'active' ? 'suspended' : 'active',
+                                })
+                              }
+                              className="px-2 py-0.5 rounded border border-light-error text-light-error font-label text-label-sm"
+                            >
+                              {u.status === 'active' ? 'Suspend' : 'Activate'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           )}
 

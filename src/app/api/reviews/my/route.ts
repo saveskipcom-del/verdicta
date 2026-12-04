@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 import {
+  getClaimedSlugsForUserInD1,
   getD1Database,
   getMyReviewsFromD1,
   getReviewerContextFromD1,
+  updateUserProfileInD1,
   upsertReviewerProfileInD1,
 } from '@/lib/d1';
 import {
@@ -22,17 +25,32 @@ export async function GET(request: Request) {
     const includeFull = url.searchParams.get('include') === 'reviews';
 
     const ipHash = await sha256Hex(getClientIp(request));
-    const session = await getExistingReviewerSession(request);
+    const [session, authUser] = await Promise.all([
+      getExistingReviewerSession(request),
+      getAuthenticatedUser(request),
+    ]);
     const reviewerHash = session?.reviewerHash || null;
+    const userId = authUser?.id || null;
 
-    const context = await getReviewerContextFromD1({ reviewerHash, ipHash });
+    const [context, claimedSlugs] = await Promise.all([
+      getReviewerContextFromD1({ reviewerHash, userId, ipHash }),
+      userId ? getClaimedSlugsForUserInD1(userId) : Promise.resolve([] as string[]),
+    ]);
     const reviews =
-      includeFull && reviewerHash ? await getMyReviewsFromD1(reviewerHash) : undefined;
+      includeFull && (reviewerHash || userId)
+        ? await getMyReviewsFromD1({ reviewerHash, userId })
+        : undefined;
+
+    const profile =
+      context.profile ||
+      (authUser ? { displayName: authUser.name, roleTitle: authUser.roleTitle } : null);
 
     return NextResponse.json({
       ok: true,
-      hasSession: Boolean(reviewerHash),
-      profile: context.profile,
+      hasSession: Boolean(reviewerHash || userId),
+      user: authUser,
+      claimedSlugs,
+      profile,
       ownedReviewIds: context.ownedReviewIds,
       votedReviewIds: context.votedReviewIds,
       flaggedReviewIds: context.flaggedReviewIds,
@@ -69,19 +87,27 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const session = await resolveOrCreateReviewerSession(request);
-    if (!session.reviewerHash) {
+    const [session, authUser] = await Promise.all([
+      resolveOrCreateReviewerSession(request),
+      getAuthenticatedUser(request),
+    ]);
+    if (!session.reviewerHash && !authUser) {
       return NextResponse.json(
         { error: 'Reviewer session service unavailable.' },
         { status: 503 }
       );
     }
 
-    const profile = await upsertReviewerProfileInD1({
-      reviewerHash: session.reviewerHash,
-      displayName,
-      roleTitle,
-    });
+    if (authUser) {
+      await updateUserProfileInD1({ userId: authUser.id, name: displayName, roleTitle });
+    }
+    const profile = session.reviewerHash
+      ? await upsertReviewerProfileInD1({
+          reviewerHash: session.reviewerHash,
+          displayName,
+          roleTitle,
+        })
+      : { displayName, roleTitle };
 
     const response = NextResponse.json({ ok: true, profile });
     if (session.setCookieHeader) {

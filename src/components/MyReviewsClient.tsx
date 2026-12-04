@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getReviewPublicUrl } from '@/data/reviews';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
-import type { MyReviewItem } from '@/lib/d1';
+import type { MyReviewItem, ProfileClaimItem, PublicUser } from '@/lib/d1';
 
 interface MyReviewsResponse {
   ok: boolean;
   hasSession: boolean;
+  user?: PublicUser | null;
+  claimedSlugs?: string[];
   profile: { displayName: string; roleTitle: string } | null;
   reviews?: MyReviewItem[];
   error?: string;
@@ -16,6 +18,9 @@ interface MyReviewsResponse {
 
 export function MyReviewsClient() {
   const [loading, setLoading] = useState(true);
+  const [authUser, setAuthUser] = useState<PublicUser | null>(null);
+  const [claims, setClaims] = useState<ProfileClaimItem[]>([]);
+  const [verifyingClaimId, setVerifyingClaimId] = useState<string | null>(null);
   const [reviews, setReviews] = useState<MyReviewItem[]>([]);
   const [displayName, setDisplayName] = useState('');
   const [roleTitle, setRoleTitle] = useState('');
@@ -40,13 +45,21 @@ export function MyReviewsClient() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/reviews/my?include=reviews', { cache: 'no-store' });
+      const [res, claimsRes] = await Promise.all([
+        fetch('/api/reviews/my?include=reviews', { cache: 'no-store' }),
+        fetch('/api/claims', { cache: 'no-store' }),
+      ]);
       const data = (await res.json()) as MyReviewsResponse;
       if (!res.ok) {
         setError(data.error || 'Could not load your reviews.');
         return;
       }
+      setAuthUser(data.user || null);
       setReviews(data.reviews || []);
+      if (claimsRes.ok) {
+        const cj = (await claimsRes.json()) as { claims?: ProfileClaimItem[] };
+        setClaims(cj.claims || []);
+      }
       if (data.profile) {
         setDisplayName(data.profile.displayName || '');
         setRoleTitle(data.profile.roleTitle || '');
@@ -58,6 +71,35 @@ export function MyReviewsClient() {
       setError('Network error while loading your reviews.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleVerifyClaimDns(claimId: string) {
+    setVerifyingClaimId(claimId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/claims/${encodeURIComponent(claimId)}/verify-dns`, {
+        method: 'POST',
+      });
+      const json = (await res.json()) as { verified?: boolean; message?: string; error?: string };
+      if (!res.ok) {
+        setError(json.error || 'DNS verification check failed.');
+        return;
+      }
+      if (json.verified) {
+        setNotice(json.message || 'DNS verified!');
+        await loadMyData();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('verdicta-auth-changed'));
+        }
+      } else {
+        setError(json.message || 'TXT record not found yet.');
+      }
+    } catch {
+      setError('Network error while checking DNS.');
+    } finally {
+      setVerifyingClaimId(null);
     }
   }
 
@@ -188,6 +230,149 @@ export function MyReviewsClient() {
         <div className="p-gutter-md rounded-md border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
           {error}
         </div>
+      )}
+
+      {/* Signed-In Account Role Banner */}
+      <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+        {authUser ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                Signed in as <strong>{authUser.name}</strong> ({authUser.email})
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-light-primary/12 text-light-primary font-mono text-mono-sm uppercase">
+                {authUser.role}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/claim"
+                className="px-3 py-1.5 rounded border border-light-primary/60 text-light-primary font-label text-label-sm hover:bg-light-primary/10"
+              >
+                Claim a Profile
+              </Link>
+              {authUser.role === 'admin' && (
+                <Link
+                  href="/admin"
+                  className="px-3 py-1.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-sm"
+                >
+                  Admin Console →
+                </Link>
+              )}
+              <Link
+                href="/auth"
+                className="px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-sm"
+              >
+                Account Settings
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                Browsing as Guest Reviewer
+              </span>
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                Sign in or create an account to sync reviews across devices or claim a company profile.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/auth?mode=signin"
+                className="px-3.5 py-1.5 rounded border border-light-outline-variant font-label text-label-sm hover:border-light-primary"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/auth?mode=signup"
+                className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+              >
+                Create Account
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Owner Claimed Profiles & Verification Queue */}
+      {authUser && (claims.length > 0 || authUser.role === 'owner' || authUser.role === 'admin') && (
+        <section className="p-gutter-lg rounded-md border border-[#00B67A]/35 bg-[#00B67A]/5 flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                Claimed Profiles &amp; Domain Verification ({claims.length})
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Verified profile owners can post official responses directly on customer reviews.
+              </p>
+            </div>
+            <Link
+              href="/claim"
+              className="px-3.5 py-1.5 rounded bg-[#00B67A] text-white font-label text-label-sm"
+            >
+              Claim Another Profile
+            </Link>
+          </div>
+
+          {claims.length > 0 && (
+            <div className="flex flex-col gap-2 pt-1">
+              {claims.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-3 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={getReviewPublicUrl({ slug: c.productSlug, websiteDomain: c.websiteDomain })}
+                        className="font-label text-label-md text-light-primary hover:underline"
+                      >
+                        {c.productName} ({c.websiteDomain})
+                      </a>
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-mono text-[11px] uppercase ${
+                          c.status === 'approved'
+                            ? 'bg-[#00B67A]/15 text-[#008A5C]'
+                            : c.status === 'rejected'
+                            ? 'bg-light-error-container text-light-on-error-container'
+                            : 'bg-light-primary/12 text-light-primary'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+                    {c.status === 'pending' && c.verificationMethod === 'dns' && (
+                      <span className="font-mono text-[11px] text-light-on-surface-variant">
+                        DNS TXT: <code className="select-all text-light-primary">{c.verificationToken}</code>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {c.status === 'pending' && c.verificationMethod === 'dns' && (
+                      <button
+                        type="button"
+                        disabled={verifyingClaimId === c.id}
+                        onClick={() => handleVerifyClaimDns(c.id)}
+                        className="px-3 py-1 rounded bg-[#00B67A] text-white font-label text-label-sm disabled:opacity-60"
+                      >
+                        {verifyingClaimId === c.id ? 'Checking...' : 'Verify DNS Now'}
+                      </button>
+                    )}
+                    {c.status === 'approved' && (
+                      <a
+                        href={`${getReviewPublicUrl({ slug: c.productSlug, websiteDomain: c.websiteDomain })}#user-reviews`}
+                        className="px-3 py-1 rounded border border-[#00B67A] text-[#008A5C] font-label text-label-sm"
+                      >
+                        Reply to Reviews →
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Reviewer Identity + Impact Summary */}

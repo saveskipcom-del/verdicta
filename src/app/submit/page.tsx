@@ -23,7 +23,8 @@ export default async function SubmitPage({
     searchParams,
     getAllProductSummariesFromD1(),
   ]);
-  const initialMode = mode === 'review' ? 'review' : 'product';
+  const initialMode =
+    mode === 'review' ? 'review' : mode === 'claim' ? 'claim' : 'product';
 
   const jsonLd = buildEditorialPageJsonLd({
     name: 'Contribute to the Verdicta Index',
