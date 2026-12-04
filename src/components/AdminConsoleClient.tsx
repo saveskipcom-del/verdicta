@@ -20,6 +20,7 @@ import {
 } from '@/components/AdminProductModal';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
+import { AdminRadarTab } from '@/components/AdminRadarTab';
 
 interface AdminData {
   stats: PlatformStats;
@@ -36,6 +37,7 @@ interface AdminData {
 
 type AdminTab =
   | 'overview'
+  | 'radar'
   | 'products'
   | 'reviews'
   | 'claims'
@@ -663,6 +665,7 @@ export function AdminConsoleClient() {
             {(
               [
                 { id: 'overview', label: 'Overview' },
+                { id: 'radar', label: 'Radar (Trends AI)' },
                 { id: 'products', label: `Products (${data.products.length})` },
                 { id: 'reviews', label: `Reviews (${data.recentReviews.length})` },
                 { id: 'claims', label: `Claims (${(data.profileClaims || []).length})` },
@@ -686,6 +689,20 @@ export function AdminConsoleClient() {
               </button>
             ))}
           </div>
+
+          {/* TAB: GOOGLE TRENDS RADAR */}
+          {activeTab === 'radar' && (
+            <AdminRadarTab
+              onProductAdded={loadAdminData}
+              onOpenDraft={(draft) =>
+                setProductModal({
+                  mode: 'create',
+                  prefillAiDraft: draft,
+                })
+              }
+              onToast={showToast}
+            />
+          )}
 
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (

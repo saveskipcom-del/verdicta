@@ -276,7 +276,7 @@ RULES:
 5. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, and free of marketing hype.`;
 }
 
-async function callGeminiJson(
+export async function callGeminiJson(
   apiKey: string,
   prompt: string
 ): Promise<{ parsed: Record<string, unknown>; modelUsed: string }> {
