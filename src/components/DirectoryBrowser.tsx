@@ -92,8 +92,11 @@ export function DirectoryBrowser({
 
     return [...filtered].sort((a, b) => {
       switch (sortBy) {
-        case 'user-rating':
-          return b.userRating - a.userRating || b.userReviewCount - a.userReviewCount;
+        case 'user-rating': {
+          const aScore = a.userReviewCount > 0 ? a.userRating : 0;
+          const bScore = b.userReviewCount > 0 ? b.userRating : 0;
+          return bScore - aScore || b.userReviewCount - a.userReviewCount || b.editorialScore - a.editorialScore;
+        }
         case 'most-reviewed':
           return b.userReviewCount - a.userReviewCount;
         case 'lowest-price':
@@ -559,12 +562,18 @@ export function DirectoryBrowser({
                               </span>
                             </td>
                             <td className="px-4 py-3.5 text-light-secondary">
-                              <div className="flex items-center gap-2">
-                                <TrustStars rating={item.userRating} size="xs" />
-                                <span className="font-mono text-mono-md tabular-nums">
-                                  {item.userRating.toFixed(1)} ({item.userReviewCount.toLocaleString()})
+                              {item.userReviewCount > 0 ? (
+                                <div className="flex items-center gap-2">
+                                  <TrustStars rating={item.userRating} size="xs" />
+                                  <span className="font-mono text-mono-md tabular-nums">
+                                    {item.userRating.toFixed(1)} ({item.userReviewCount.toLocaleString()})
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                                  First Verdict
                                 </span>
-                              </div>
+                              )}
                             </td>
                             <td className="px-4 py-3.5 text-right text-light-on-surface-variant">
                               <span className="font-mono text-mono-md tabular-nums">{item.startingPrice}</span>
@@ -604,7 +613,10 @@ export function DirectoryBrowser({
 
                         <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
                           <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
-                            {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()}) · {item.startingPrice}
+                            {item.userReviewCount > 0
+                              ? `${item.userRating.toFixed(1)} ★ (${item.userReviewCount.toLocaleString()})`
+                              : 'First Verdict'}{' '}
+                            · {item.startingPrice}
                           </span>
                           <Link
                             href={getReviewPublicUrl(item)}
@@ -640,7 +652,9 @@ export function DirectoryBrowser({
                       </Link>
                       <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant text-light-on-surface-variant">
                         <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
-                          {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
+                          {item.userReviewCount > 0
+                            ? `${item.userRating.toFixed(1)} ★ (${item.userReviewCount.toLocaleString()})`
+                            : 'First Verdict'}
                         </span>
                         <span className="font-mono text-mono-sm tabular-nums">
                           From {item.startingPrice}

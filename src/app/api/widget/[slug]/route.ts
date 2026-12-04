@@ -23,10 +23,15 @@ export async function GET(
     return new Response('Profile not found', { status: 404 });
   }
 
-  const meta = getTrustScoreMeta(review.userRating);
-  const fullStars = Math.round(Math.min(5, Math.max(0, review.userRating)));
-  const countLabel = `${review.userReviewCount.toLocaleString()} reviews`;
-  const ratingLabel = `${meta.label} · ${review.userRating.toFixed(1)} / 5`;
+  const hasUserReviews = review.userReviewCount > 0;
+  const meta = getTrustScoreMeta(hasUserReviews ? review.userRating : Math.min(5, review.editorialScore / 2));
+  const fullStars = hasUserReviews ? Math.round(Math.min(5, Math.max(0, review.userRating))) : 0;
+  const countLabel = hasUserReviews
+    ? `Based on ${review.userReviewCount.toLocaleString()} reviews`
+    : 'Awaiting 1st community review';
+  const ratingLabel = hasUserReviews
+    ? `${meta.label} · ${review.userRating.toFixed(1)} / 5`
+    : `First Verdict · ${review.editorialScore.toFixed(1)} / 10`;
 
   const starBoxes = [0, 1, 2, 3, 4]
     .map((idx) => {
@@ -45,7 +50,7 @@ export async function GET(
   <text x="304" y="27" text-anchor="end" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#00B67A">${review.claimed ? 'Claimed Profile' : 'Verdicta Verified'}</text>
   ${starBoxes}
   <text x="142" y="54" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1A1B23">${escapeXml(ratingLabel)}</text>
-  <text x="16" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5A5D72">Based on ${escapeXml(countLabel)} · verdicta.org</text>
+  <text x="16" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5A5D72">${escapeXml(countLabel)} · verdicta.org</text>
 </svg>`;
 
   return new Response(svg, {

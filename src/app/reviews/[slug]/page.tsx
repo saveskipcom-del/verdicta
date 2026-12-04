@@ -27,12 +27,19 @@ export async function generateMetadata({
     });
   }
   return buildPageMetadata({
-    title: `${review.name} (${review.websiteDomain}) Review (2026) — Editorial Verdict & ${review.userReviewCount.toLocaleString()} User Ratings`,
-    description: `${review.name} (${review.websiteDomain}) independent review: ${review.editorialScore.toFixed(
-      1
-    )}/10 editorial score, ${review.userRating.toFixed(
-      1
-    )}/5 user TrustScore, verified pros & cons, pricing tiers, and real user feedback.`,
+    title: `${review.name} (${review.websiteDomain}) Review (2026) — ${review.editorialScore.toFixed(1)}/10 Verdict${
+      review.userReviewCount > 0 ? ` & ${review.userReviewCount.toLocaleString()} User Ratings` : ''
+    }`,
+    description:
+      review.userReviewCount > 0
+        ? `${review.name} (${review.websiteDomain}) independent review: ${review.editorialScore.toFixed(
+            1
+          )}/10 editorial score, ${review.userRating.toFixed(
+            1
+          )}/5 user TrustScore, verified pros & cons, pricing tiers, and real user feedback.`
+        : `${review.name} (${review.websiteDomain}) First Verdict: ${review.editorialScore.toFixed(
+            1
+          )}/10 rubric score across trust, security, pricing, and utility, plus pros, cons & pricing analysis.`,
     path: getReviewPublicUrl(review),
     type: 'article',
     imageUrl: review.heroImageUrl,

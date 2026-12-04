@@ -61,10 +61,14 @@ export default function EditorialPolicyPage() {
 
           <section className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-headline-sm text-light-on-surface">
-              3. Quarterly re-testing &amp; corrections
+              3. First Verdict transparency &amp; ongoing updates
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              When a vendor ships major pricing changes or architectural upgrades, we re-run our benchmark suite and update the review timestamp and score history publicly.
+              New website profiles launch with a deterministic{' '}
+              <Link href="/methodology" className="text-light-primary hover:underline">
+                Open Rubric v5.0 First Verdict
+              </Link>{' '}
+              combining live edge telemetry (latency, security headers, legal and pricing disclosures) with a weighted 5-pillar review. Community user scores remain strictly separate and update automatically as genuine reviews are submitted and moderated.
             </p>
           </section>
         </div>

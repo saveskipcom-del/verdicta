@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { input, snapshot, modelUsed } = await generateProductReviewWithGemini({
+    const { input, snapshot, breakdown, modelUsed } = await generateProductReviewWithGemini({
       rawUrl: normalizedUrl,
       geminiApiKey,
       existingSlugs: existingReviews.map((r) => r.slug),
@@ -109,6 +109,7 @@ export async function POST(request: Request) {
         ok: true,
         saved: false,
         draft: finalInput,
+        breakdown,
         reviewUrl: getReviewPublicUrl({
           slug: finalInput.slug,
           websiteDomain: snapshot.websiteDomain,
@@ -135,8 +136,10 @@ export async function POST(request: Request) {
       details: {
         name: saved.name,
         websiteDomain: saved.websiteDomain,
+        editorialScore: saved.editorialScore,
         modelUsed,
         fetchSucceeded: snapshot.fetchSucceeded,
+        ttfbMs: snapshot.telemetry.ttfbMs,
       },
     });
 
@@ -145,6 +148,7 @@ export async function POST(request: Request) {
         ok: true,
         saved: true,
         product: saved,
+        breakdown,
         reviewUrl,
         modelUsed,
         fetchNote: snapshot.fetchNote,

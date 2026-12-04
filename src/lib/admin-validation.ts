@@ -165,5 +165,6 @@ export function parseProductPayload(
     faqs,
     primaryCompetitorSlug: sanitizeText(body.primaryCompetitorSlug, 80) || 'linear',
     schemaCategory: sanitizeText(body.schemaCategory, 60) || 'WebApplication',
+    testDuration: sanitizeText(body.testDuration, 80) || undefined,
   };
 }

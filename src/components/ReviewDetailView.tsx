@@ -106,13 +106,24 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
               </div>
 
               <div className="flex flex-wrap items-center gap-gutter-sm">
-                <TrustStars rating={review.userRating} size="md" showLabel showScore />
-                <a
-                  href="#user-reviews"
-                  className="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary hover:underline"
-                >
-                  ({review.userReviewCount.toLocaleString()} reviews)
-                </a>
+                {review.userReviewCount > 0 ? (
+                  <>
+                    <TrustStars rating={review.userRating} size="md" showLabel showScore />
+                    <a
+                      href="#user-reviews"
+                      className="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary hover:underline"
+                    >
+                      ({review.userReviewCount.toLocaleString()} reviews)
+                    </a>
+                  </>
+                ) : (
+                  <a
+                    href="#user-reviews"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant hover:border-light-primary hover:text-light-primary"
+                  >
+                    First Verdict · Be the first to review →
+                  </a>
+                )}
               </div>
 
               <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
@@ -153,7 +164,9 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     User Rating
                   </span>
                   <span className="font-headline text-headline-sm text-light-secondary tabular-nums">
-                    {review.userRating.toFixed(1)} ★ ({review.userReviewCount.toLocaleString()})
+                    {review.userReviewCount > 0
+                      ? `${review.userRating.toFixed(1)} ★ (${review.userReviewCount.toLocaleString()})`
+                      : 'No reviews yet'}
                   </span>
                 </a>
               </div>
@@ -312,10 +325,18 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   <span className="font-label text-label-sm text-light-on-surface-variant">
                     Verdicta TrustScore
                   </span>
-                  <TrustStars rating={review.userRating} size="sm" showLabel showScore />
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums group-hover:text-light-primary">
-                    {review.userReviewCount.toLocaleString()} reviews ↓
-                  </span>
+                  {review.userReviewCount > 0 ? (
+                    <>
+                      <TrustStars rating={review.userRating} size="sm" showLabel showScore />
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums group-hover:text-light-primary">
+                        {review.userReviewCount.toLocaleString()} reviews ↓
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant group-hover:text-light-primary">
+                      Awaiting 1st review ↓
+                    </span>
+                  )}
                 </a>
               </div>
 

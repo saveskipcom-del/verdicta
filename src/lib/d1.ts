@@ -200,6 +200,7 @@ export interface AdminProductInput {
   faqs: ReviewFAQ[];
   primaryCompetitorSlug: string;
   schemaCategory: string;
+  testDuration?: string;
 }
 
 export async function getD1Database(): Promise<D1Database | null> {
@@ -1122,7 +1123,7 @@ export async function upsertProductInD1(
     role: 'Senior Editorial Analyst',
     avatarUrl:
       'https://lh3.googleusercontent.com/aida/ALJJyrDPHFfItXCj8X7nBcw4G21TaALPkX-62n_woG5zarckFEfgMB7BSPOBQRKwjGEI5YNtjHk-J7Nc2Y4_4aVrjd89ji7nk3p26y9wPtXhppQNm2zX3TK46OXljGfw3DLFSU-PGASXNW4FAXnlektHJinMn13I8ic1KA0DlFd0e7RZXA6QtMy5C02Vvt3H7AHvHfPwjv5d1Kc9nhXbpIn0NMmuqV4qtPZQRmMmgM0nA3aoY_YRrUcSmfQn1v-3-1v5',
-    testDuration: '30-day lab verification',
+    testDuration: input.testDuration || 'Editorial Verification · Rubric v5.0',
   };
 
   if (mode === 'create') {
@@ -1155,7 +1156,7 @@ export async function upsertProductInD1(
         input.summary,
         input.editorialVerdict,
         input.editorialScore,
-        5.0,
+        0,
         0,
         input.startingPrice,
         input.startingPriceNumeric,

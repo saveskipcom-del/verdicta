@@ -3,6 +3,42 @@ import type { AdminProductInput } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
 
+export interface SiteTelemetry {
+  httpStatus: number;
+  ttfbMs: number;
+  isHttps: boolean;
+  redirected: boolean;
+  securityHeaders: {
+    hsts: boolean;
+    csp: boolean;
+    frameProtection: boolean;
+    contentTypeOptions: boolean;
+  };
+  disclosures: {
+    hasPrivacyPolicy: boolean;
+    hasTermsOfService: boolean;
+    hasPricingPage: boolean;
+    hasContactOrAbout: boolean;
+    hasStructuredData: boolean;
+    hasCanonical: boolean;
+  };
+  probePerfScore: number;
+  probeDisclosureScore: number | null;
+}
+
+export interface FirstVerdictBreakdown {
+  modelVersion: '5.0';
+  finalScore: number;
+  telemetryApplied: boolean;
+  pillars: Array<{
+    key: 'trust' | 'security' | 'pricing' | 'utility' | 'reputation';
+    label: string;
+    weightPct: number;
+    score: number;
+    measuredResult: string;
+  }>;
+}
+
 export interface FetchedSiteSnapshot {
   normalizedUrl: string;
   websiteDomain: string;
@@ -15,6 +51,7 @@ export interface FetchedSiteSnapshot {
   pricingExcerpt: string;
   fetchSucceeded: boolean;
   fetchNote?: string;
+  telemetry: SiteTelemetry;
 }
 
 const GEMINI_FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'] as const;
@@ -99,7 +136,11 @@ async function fetchHtmlWithTimeout(url: string, timeoutMs = 6000): Promise<{
   finalUrl: string;
   html: string;
   status: number;
+  latencyMs: number;
+  redirected: boolean;
+  headers: Headers | null;
 }> {
+  const startedAt = Date.now();
   try {
     const res = await fetch(url, {
       method: 'GET',
@@ -110,19 +151,130 @@ async function fetchHtmlWithTimeout(url: string, timeoutMs = 6000): Promise<{
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       },
     });
+    const latencyMs = Math.max(1, Date.now() - startedAt);
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
     if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
-      return { ok: false, finalUrl: res.url || url, html: '', status: res.status };
+      return {
+        ok: false,
+        finalUrl: res.url || url,
+        html: '',
+        status: res.status,
+        latencyMs,
+        redirected: res.redirected,
+        headers: res.headers,
+      };
     }
     const text = await res.text();
-    return { ok: res.ok, finalUrl: res.url || url, html: text.slice(0, 250_000), status: res.status };
+    return {
+      ok: res.ok,
+      finalUrl: res.url || url,
+      html: text.slice(0, 250_000),
+      status: res.status,
+      latencyMs,
+      redirected: res.redirected,
+      headers: res.headers,
+    };
   } catch {
-    return { ok: false, finalUrl: url, html: '', status: 0 };
+    return {
+      ok: false,
+      finalUrl: url,
+      html: '',
+      status: 0,
+      latencyMs: Math.max(1, Date.now() - startedAt),
+      redirected: false,
+      headers: null,
+    };
   }
 }
 
+function measureLiveSiteTelemetry(params: {
+  finalUrl: string;
+  html: string;
+  pricingHtml: string;
+  status: number;
+  latencyMs: number;
+  redirected: boolean;
+  headers: Headers | null;
+  fetchSucceeded: boolean;
+}): SiteTelemetry {
+  const isHttps = params.finalUrl.toLowerCase().startsWith('https://');
+  const h = params.headers;
+  const cspHeader = h?.get('content-security-policy') || '';
+  const securityHeaders = {
+    hsts: Boolean(h?.get('strict-transport-security')),
+    csp: Boolean(cspHeader),
+    frameProtection:
+      Boolean(h?.get('x-frame-options')) || /frame-ancestors/i.test(cspHeader),
+    contentTypeOptions: /nosniff/i.test(h?.get('x-content-type-options') || ''),
+  };
+
+  const lowerHtml = params.html.toLowerCase();
+  const hasPrivacyPolicy =
+    /href=["'][^"']*privacy[^"']*["']|privacy policy/i.test(lowerHtml);
+  const hasTermsOfService =
+    /href=["'][^"']*(terms|tos|legal)[^"']*["']|terms of (service|use)/i.test(lowerHtml);
+  const hasPricingPage =
+    params.pricingHtml.length > 200 ||
+    /href=["'][^"']*pricing[^"']*["']/i.test(lowerHtml);
+  const hasContactOrAbout =
+    /href=["'][^"']*(contact|about|support|help|company)[^"']*["']|mailto:/i.test(lowerHtml);
+  const hasStructuredData = /type=["']application\/ld\+json["']/i.test(lowerHtml);
+  const hasCanonical = /rel=["']canonical["']/i.test(lowerHtml);
+
+  const disclosures = {
+    hasPrivacyPolicy,
+    hasTermsOfService,
+    hasPricingPage,
+    hasContactOrAbout,
+    hasStructuredData,
+    hasCanonical,
+  };
+
+  let probePerfScore = 5.0;
+  if (params.fetchSucceeded) {
+    let base = 7.4;
+    if (params.latencyMs < 250) base += 1.9;
+    else if (params.latencyMs < 500) base += 1.4;
+    else if (params.latencyMs < 900) base += 0.9;
+    else if (params.latencyMs < 1500) base += 0.4;
+
+    if (isHttps) base += 0.2;
+    if (securityHeaders.hsts) base += 0.15;
+    if (securityHeaders.csp || securityHeaders.frameProtection) base += 0.15;
+    probePerfScore = Number(Math.min(9.8, Math.max(4.0, base)).toFixed(1));
+  } else if (params.status === 403) {
+    probePerfScore = isHttps ? 6.5 : 4.5;
+  } else if (params.status >= 500 || params.status === 0) {
+    probePerfScore = 3.8;
+  }
+
+  let probeDisclosureScore: number | null = null;
+  if (params.fetchSucceeded && params.html.length > 200) {
+    let dScore = 3.2;
+    if (isHttps) dScore += 1.8;
+    if (hasPrivacyPolicy) dScore += 1.5;
+    if (hasTermsOfService) dScore += 1.2;
+    if (hasContactOrAbout) dScore += 1.0;
+    if (hasPricingPage) dScore += 0.8;
+    if (hasStructuredData || hasCanonical) dScore += 0.5;
+    probeDisclosureScore = Number(Math.min(9.8, Math.max(2.0, dScore)).toFixed(1));
+  }
+
+  return {
+    httpStatus: params.status,
+    ttfbMs: params.latencyMs,
+    isHttps,
+    redirected: params.redirected,
+    securityHeaders,
+    disclosures,
+    probePerfScore,
+    probeDisclosureScore,
+  };
+}
+
 /**
- * Crawls a target URL and optional /pricing page to give Gemini grounded facts.
+ * Crawls a target URL and optional /pricing page plus security/disclosure headers
+ * to provide empirically grounded facts for the First Verdict rubric.
  */
 export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteSnapshot> {
   const normalizedInput = normalizeInputWebsiteUrl(rawUrl);
@@ -130,9 +282,17 @@ export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteS
   const originPricingUrl = `${parsedInput.origin}/pricing`;
 
   const [homeRes, pricingRes] = await Promise.all([
-    fetchHtmlWithTimeout(normalizedInput, 4000),
+    fetchHtmlWithTimeout(normalizedInput, 4500),
     parsedInput.pathname === '/pricing'
-      ? Promise.resolve({ ok: false, finalUrl: originPricingUrl, html: '', status: 0 })
+      ? Promise.resolve({
+          ok: false,
+          finalUrl: originPricingUrl,
+          html: '',
+          status: 0,
+          latencyMs: 0,
+          redirected: false,
+          headers: null,
+        })
       : fetchHtmlWithTimeout(originPricingUrl, 3000),
   ]);
 
@@ -146,6 +306,17 @@ export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteS
   const websiteDomain = new URL(finalUrl).hostname.replace(/^www\./, '').toLowerCase();
 
   const html = homeRes.html;
+  const telemetry = measureLiveSiteTelemetry({
+    finalUrl,
+    html,
+    pricingHtml: pricingRes.html,
+    status: homeRes.status,
+    latencyMs: homeRes.latencyMs,
+    redirected: homeRes.redirected,
+    headers: homeRes.headers,
+    fetchSucceeded: homeRes.ok && Boolean(html),
+  });
+
   if (!html) {
     return {
       normalizedUrl: finalUrl,
@@ -159,8 +330,9 @@ export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteS
       pricingExcerpt: pricingRes.html ? htmlToPlainText(pricingRes.html, 2000) : '',
       fetchSucceeded: false,
       fetchNote: homeRes.status
-        ? `Target returned HTTP ${homeRes.status}; synthesized from domain & URL.`
-        : 'Target blocked direct crawler fetch; synthesized from domain & URL.',
+        ? `Target returned HTTP ${homeRes.status} (${homeRes.latencyMs}ms); First Verdict synthesized from domain identity & analyst rubric.`
+        : 'Target blocked direct edge probe; First Verdict synthesized from domain identity & analyst rubric.',
+      telemetry,
     };
   }
 
@@ -190,6 +362,7 @@ export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteS
     pricingExcerpt: pricingRes.html ? htmlToPlainText(pricingRes.html, 2000) : '',
     fetchSucceeded: homeRes.ok,
     fetchNote: homeRes.ok ? undefined : `HTTP ${homeRes.status} partial HTML read.`,
+    telemetry,
   };
 }
 
@@ -209,10 +382,28 @@ function buildGeminiPrompt(
   const categoryList = CATEGORIES.map(
     (c) => `${c.slug} (${c.name}: ${c.subcategories.slice(0, 6).join(', ')})`
   ).join('; ');
+  const t = snapshot.telemetry;
+  const disclosureSummary = snapshot.fetchSucceeded
+    ? [
+        `HTTPS=${t.isHttps}`,
+        `Privacy=${t.disclosures.hasPrivacyPolicy}`,
+        `Terms=${t.disclosures.hasTermsOfService}`,
+        `PricingLink=${t.disclosures.hasPricingPage}`,
+        `Contact/About=${t.disclosures.hasContactOrAbout}`,
+        `HSTS=${t.securityHeaders.hsts}`,
+        `CSP=${t.securityHeaders.csp}`,
+      ].join(', ')
+    : `Edge probe blocked (HTTP ${t.httpStatus || 0}) — evaluate from verifiable domain reputation & claims quality`;
 
-  return `You are Verdicta's Senior Technical Analyst creating an independent, authoritative product/website review for Verdicta (verdicta.org).
+  return `You are Verdicta's Senior Technical Analyst creating Verdicta's First Verdict (Open Rubric v5.0) for a newly indexed website profile on Verdicta (verdicta.org).
 
-Analyze the website snapshot below and return ONLY valid JSON matching the exact schema. No markdown fences, no commentary outside JSON.
+Analyze the live telemetry and website snapshot below, evaluate all 5 First Verdict scoring pillars objectively, and return ONLY valid JSON matching the exact schema. No markdown fences, no commentary outside JSON.
+
+LIVE EDGE PROBE TELEMETRY:
+- HTTP Status: ${t.httpStatus || 'timeout/blocked'} (${t.ttfbMs}ms response time)
+- Verified Disclosures & Security: ${disclosureSummary}
+- Probe Performance Baseline: ${t.probePerfScore}/10
+- Probe Disclosure Baseline: ${t.probeDisclosureScore !== null ? `${t.probeDisclosureScore}/10` : 'inconclusive (crawler blocked)'}
 
 TARGET WEBSITE SNAPSHOT:
 - Website URL: ${snapshot.normalizedUrl}
@@ -224,33 +415,33 @@ TARGET WEBSITE SNAPSHOT:
 - Homepage Text Excerpt: ${snapshot.bodyExcerpt || '(unavailable)'}
 - Pricing Page Text Excerpt: ${snapshot.pricingExcerpt || '(unavailable)'}
 
-REQUIRED JSON SCHEMA (Optimized for Google Search Rich Snippets & E-E-A-T):
+REQUIRED JSON SCHEMA (Verdicta First Verdict Rubric v5.0):
 {
   "name": "Short canonical brand/business/website name (2-40 chars, e.g. 'Figma', 'Stripe', 'Chewy')",
   "slug": "lowercase hyphenated url slug derived from brand name (e.g. 'figma', 'stripe', 'chewy')",
   "category": "MUST be exactly one of: ${categorySlugs}",
   "subCategory": "Pick the closest official specialty name inside the chosen category (e.g. 'Internet & Software', 'Banking & Money', 'Pet Stores', 'Malls & Marketplaces')",
-  "tagline": "High-CTR SEO H1 headline starting cleanly with '<Name> Review (2026):' (~55-85 chars, e.g. 'Figma Review (2026): Collaborative Design Pricing, Pros & Cons')",
+  "tagline": "High-CTR SEO H1 headline starting cleanly with '<Name> Review (2026):' (~55-85 chars)",
   "summary": "Google SERP meta description sweet spot (135-160 chars) including <Name>, core value proposition, pricing cue, and who it serves",
-  "editorialVerdict": "Concise, authoritative analyst verdict paragraph (max 650 chars)",
-  "editorialScore": 8.8,
-  "startingPrice": "Concise starting price string, e.g. '$0 / mo', '$12 / seat / mo', '$20 / mo', or 'Usage-based'",
+  "editorialVerdict": "Concise, authoritative First Verdict summary explaining strengths, caveats, and who should trust or avoid it (max 650 chars)",
+  "pillarScores": {
+    "trustAndTransparency": { "score": 8.6, "evidence": "Legal policies, ownership identity & factual vs exaggerated claims check (max 90 chars)" },
+    "securityAndPerformance": { "score": 8.9, "evidence": "HTTPS, response latency, technical stability & UI polish (max 90 chars)" },
+    "pricingAndValue": { "score": 8.4, "evidence": "Pricing transparency, free tier/trial, refund & hidden-fee risk (max 90 chars)" },
+    "coreUtilityAndDepth": { "score": 8.8, "evidence": "Core feature depth, workflow speed & onboarding quality (max 90 chars)" },
+    "marketReputation": { "score": 8.7, "evidence": "Brand credibility, documentation/support & competitive moat (max 90 chars)" }
+  },
+  "startingPrice": "Concise starting price string, e.g. '$0 / mo', '$12 / seat / mo', or 'Custom / Quote-based'",
   "startingPriceNumeric": 0,
   "hasFreeTier": true,
   "isOpenSource": false,
   "platforms": "Comma-separated availability, e.g. 'Web, macOS, Windows, iOS, Android'",
   "bestFor": "Short ideal-customer description, e.g. 'Product teams & SaaS builders'",
-  "badge": "Optional short editorial badge like 'Editor Pick' or 'Top Rated' or empty string ''",
+  "badge": "Optional short editorial badge ('Top Rated', 'Editor Pick', or 'High Caution' if < 5.8, else '')",
   "readTime": "e.g. '8 min read'",
   "heroImageAlt": "Descriptive SEO alt text including brand name and offering",
   "pros": ["4-5 specific, concrete strengths for Google Pros snippet"],
-  "cons": ["3-4 balanced, realistic trade-offs for Google Cons snippet"],
-  "benchmarks": [
-    { "criterion": "Metric 1 (e.g. 'Onboarding & Ease of Use')", "measuredResult": "Concrete observation", "score": 9.0 },
-    { "criterion": "Reliability & Support Speed", "measuredResult": "...", "score": 8.8 },
-    { "criterion": "Pricing Transparency", "measuredResult": "...", "score": 8.6 },
-    { "criterion": "Overall Customer Value", "measuredResult": "...", "score": 9.1 }
-  ],
+  "cons": ["3-4 balanced, realistic trade-offs or risks for Google Cons snippet"],
   "pricingTiers": [
     { "name": "Free / Starter", "price": "$0 / mo", "notes": "Key limits and included features" },
     { "name": "Pro / Standard", "price": "$20 / mo", "notes": "Main paid tier highlights" },
@@ -259,7 +450,7 @@ REQUIRED JSON SCHEMA (Optimized for Google Search Rich Snippets & E-E-A-T):
   "longFormSections": [
     { "heading": "Is <Name> Legit, Reliable & Worth It in 2026?", "body": "2 concise, factual paragraphs (~70-100 words total)" },
     { "heading": "<Name> Core Features, Strengths & Real-World Trade-offs", "body": "2 concise, factual paragraphs (~70-100 words total)" },
-    { "heading": "<Name> Pricing Breakdown, Alternatives & Final Verdict", "body": "2 concise, factual paragraphs (~70-90 words total)" }
+    { "heading": "<Name> Pricing Breakdown, Alternatives & First Verdict", "body": "2 concise, factual paragraphs (~70-90 words total)" }
   ],
   "faqs": [
     { "question": "Is <Name> legit and safe to use?", "answer": "Direct factual answer." },
@@ -271,13 +462,15 @@ REQUIRED JSON SCHEMA (Optimized for Google Search Rich Snippets & E-E-A-T):
   "schemaCategory": "Choose appropriate Schema type: SoftwareApplication | WebApplication | FinancialService | Store | LocalBusiness | Organization | EducationalOrganization | MedicalOrganization"
 }
 
-RULES:
+CALIBRATION RULES (STRICT):
 1. Choose "category" strictly from: ${categoryList}.
-2. Replace <Name> placeholders with the actual brand/website name. Make "tagline" an authoritative SEO review H1 title formatted as "<Brand Name> Review (2026): <Clear Value/Verdict Hook>".
-3. Keep "summary" between 135 and 160 characters so Google displays the full meta description cleanly without truncation.
-4. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
-5. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Quote-based" with startingPriceNumeric: 0.
-6. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, high-signal, and free of hype.`;
+2. Score each pillar honestly on 1.0–9.8:
+   - 8.8–9.6: Transparent leader, verifiable company & legal pages, clear public pricing, strong security, zero hype red flags.
+   - 7.4–8.7: Credible tool/website with real utility and minor pricing/learning-curve trade-offs.
+   - 5.5–7.3: Mixed/early-stage — unclear company ownership, missing pricing/refund clarity, or noticeable gaps.
+   - 2.0–5.4: High caution — miracle/get-rich/unverified VSL claims, missing privacy/terms, hidden billing or broken service.
+3. Replace <Name> placeholders with the actual brand/website name. Keep "summary" between 135 and 160 characters for Google SERP snippets.
+4. Base facts on live telemetry & extracted text first; if pricing is unlisted, state "Custom / Quote-based" with startingPriceNumeric: 0.`;
 }
 
 export async function callGeminiJson(
@@ -363,8 +556,117 @@ function buildSeoReviewTagline(name: string, rawTagline: unknown, subCategory: u
   return `${cleanName} Review: ${cleanedHook || fallbackHook}`.slice(0, 140);
 }
 
+function clampScore(raw: unknown, fallback = 7.5): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return fallback;
+  return Number(Math.min(9.8, Math.max(1.0, num)).toFixed(1));
+}
+
+function computeWeightedFirstVerdict(
+  parsed: Record<string, unknown>,
+  snapshot: FetchedSiteSnapshot
+): FirstVerdictBreakdown {
+  const ps = (parsed.pillarScores as Record<string, unknown> | undefined) || {};
+  const readPillar = (key: string, defaultEvidence: string, fallbackScore: number) => {
+    const entry = (ps[key] as Record<string, unknown> | undefined) || {};
+    return {
+      score: clampScore(entry.score, fallbackScore),
+      evidence: sanitizeText(entry.evidence, 90) || defaultEvidence,
+    };
+  };
+
+  const t = snapshot.telemetry;
+  const aiTrust = readPillar('trustAndTransparency', 'Domain disclosures & claims audit', 7.5);
+  const aiSecurity = readPillar('securityAndPerformance', 'Transport security & edge responsiveness', 7.8);
+  const aiPricing = readPillar('pricingAndValue', 'Plan structure & cost transparency', 7.5);
+  const aiUtility = readPillar('coreUtilityAndDepth', 'Workflow capability & ergonomics', 7.8);
+  const aiReputation = readPillar('marketReputation', 'Category standing & support clarity', 7.6);
+
+  // Blend deterministic edge probe signals directly into Pillars 1 & 2 when HTML was reachable
+  const p1Score =
+    t.probeDisclosureScore !== null
+      ? Number((0.4 * t.probeDisclosureScore + 0.6 * aiTrust.score).toFixed(1))
+      : aiTrust.score;
+  const p2Score = snapshot.fetchSucceeded
+    ? Number((0.4 * t.probePerfScore + 0.6 * aiSecurity.score).toFixed(1))
+    : aiSecurity.score;
+
+  const disclosureFlags = [
+    t.isHttps ? 'HTTPS' : 'No HTTPS',
+    t.disclosures.hasPrivacyPolicy ? 'Privacy' : null,
+    t.disclosures.hasTermsOfService ? 'Terms' : null,
+    t.disclosures.hasPricingPage ? 'Pricing' : null,
+  ].filter(Boolean);
+
+  const p1Evidence =
+    t.probeDisclosureScore !== null
+      ? `${disclosureFlags.join(' · ')} — ${aiTrust.evidence}`.slice(0, 100)
+      : aiTrust.evidence;
+
+  const headerFlags = [
+    snapshot.fetchSucceeded ? `${t.ttfbMs}ms TTFB` : `HTTP ${t.httpStatus || 0}`,
+    t.securityHeaders.hsts ? 'HSTS' : null,
+    t.securityHeaders.csp ? 'CSP' : null,
+  ].filter(Boolean);
+
+  const p2Evidence = `${headerFlags.join(' · ')} — ${aiSecurity.evidence}`.slice(0, 100);
+
+  const weighted =
+    0.25 * p1Score +
+    0.2 * p2Score +
+    0.2 * aiPricing.score +
+    0.2 * aiUtility.score +
+    0.15 * aiReputation.score;
+
+  const finalScore = Number(Math.min(9.8, Math.max(1.0, weighted)).toFixed(1));
+
+  return {
+    modelVersion: '5.0',
+    finalScore,
+    telemetryApplied: snapshot.fetchSucceeded,
+    pillars: [
+      {
+        key: 'trust',
+        label: 'Trust & Legal Transparency (25%)',
+        weightPct: 25,
+        score: p1Score,
+        measuredResult: p1Evidence,
+      },
+      {
+        key: 'security',
+        label: 'Security & Performance (20%)',
+        weightPct: 20,
+        score: p2Score,
+        measuredResult: p2Evidence,
+      },
+      {
+        key: 'pricing',
+        label: 'Pricing Clarity & Value (20%)',
+        weightPct: 20,
+        score: aiPricing.score,
+        measuredResult: aiPricing.evidence,
+      },
+      {
+        key: 'utility',
+        label: 'Core Utility & Depth (20%)',
+        weightPct: 20,
+        score: aiUtility.score,
+        measuredResult: aiUtility.evidence,
+      },
+      {
+        key: 'reputation',
+        label: 'Legitimacy & Reputation (15%)',
+        weightPct: 15,
+        score: aiReputation.score,
+        measuredResult: aiReputation.evidence,
+      },
+    ],
+  };
+}
+
 /**
- * Fetches website metadata and generates a validated Verdicta product review payload via Gemini Free API.
+ * Fetches website metadata + live edge telemetry and generates a rubric-weighted
+ * Verdicta First Verdict profile payload via Gemini.
  */
 export async function generateProductReviewWithGemini(params: {
   rawUrl: string;
@@ -373,11 +675,13 @@ export async function generateProductReviewWithGemini(params: {
 }): Promise<{
   input: AdminProductInput;
   snapshot: FetchedSiteSnapshot;
+  breakdown: FirstVerdictBreakdown;
   modelUsed: string;
 }> {
   const snapshot = await fetchWebsiteSnapshot(params.rawUrl);
   const prompt = buildGeminiPrompt(snapshot, params.existingSlugs);
   const { parsed, modelUsed } = await callGeminiJson(params.geminiApiKey, prompt);
+  const breakdown = computeWeightedFirstVerdict(parsed, snapshot);
 
   // Pick a non-colliding slug
   const existingSet = new Set(params.existingSlugs.map((s) => s.toLowerCase()));
@@ -421,6 +725,21 @@ export async function generateProductReviewWithGemini(params: {
   const normalizedPayload = parseProductPayload(
     {
       ...parsed,
+      editorialScore: breakdown.finalScore,
+      benchmarks: breakdown.pillars.map((p) => ({
+        criterion: p.label,
+        measuredResult: p.measuredResult,
+        score: p.score,
+      })),
+      badge:
+        breakdown.finalScore >= 8.9
+          ? sanitizeText(parsed.badge, 60) || 'Top Rated'
+          : breakdown.finalScore < 5.8
+          ? 'High Caution'
+          : sanitizeText(parsed.badge, 60),
+      testDuration: snapshot.fetchSucceeded
+        ? `First Verdict v5.0 · ${snapshot.telemetry.ttfbMs}ms Edge Probe`
+        : 'First Verdict v5.0 · Rubric Baseline',
       name: resolvedName,
       tagline: seoTagline,
       longFormSections: normalizedSections,
@@ -440,6 +759,7 @@ export async function generateProductReviewWithGemini(params: {
   return {
     input: normalizedPayload,
     snapshot,
+    breakdown,
     modelUsed,
   };
 }

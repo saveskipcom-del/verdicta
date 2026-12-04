@@ -112,7 +112,7 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
                   </div>
 
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm font-semibold tabular-nums shrink-0">
-                    {item.userRating.toFixed(1)} ★
+                    {item.userReviewCount > 0 ? `${item.userRating.toFixed(1)} ★` : `${item.editorialScore.toFixed(1)}/10`}
                   </span>
                 </div>
 
@@ -123,10 +123,18 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
 
               <div className="flex items-center justify-between pt-3 border-t border-light-outline-variant/80 text-light-on-surface-variant">
                 <div className="flex items-center gap-1.5">
-                  <TrustStars rating={item.userRating} size="xs" />
-                  <span className="font-mono text-[11px] tabular-nums">
-                    ({item.userReviewCount.toLocaleString()})
-                  </span>
+                  {item.userReviewCount > 0 ? (
+                    <>
+                      <TrustStars rating={item.userRating} size="xs" />
+                      <span className="font-mono text-[11px] tabular-nums">
+                        ({item.userReviewCount.toLocaleString()})
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-mono text-[11px] text-light-on-surface-variant">
+                      First Verdict
+                    </span>
+                  )}
                 </div>
                 <span className="font-label text-label-sm text-light-primary group-hover:underline">
                   View profile →

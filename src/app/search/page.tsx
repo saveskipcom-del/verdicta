@@ -116,7 +116,9 @@ export default async function SearchPage({
 
                     <div className="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant text-light-on-surface-variant">
                       <span className="font-mono text-mono-sm tabular-nums">
-                        {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
+                        {item.userReviewCount > 0
+                          ? `${item.userRating.toFixed(1)} ★ (${item.userReviewCount.toLocaleString()})`
+                          : 'First Verdict'}
                       </span>
                       <span className="font-mono text-mono-sm tabular-nums">{item.startingPrice}</span>
                     </div>
