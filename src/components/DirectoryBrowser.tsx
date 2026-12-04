@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
 import { TrustStars } from '@/components/TrustStars';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 type SortOption = 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
 
@@ -34,6 +36,26 @@ export function DirectoryBrowser({
   const [sortBy, setSortBy] = useState<SortOption>('editorial');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const p = Number(new URLSearchParams(window.location.search).get('page') || '1');
+      if (Number.isFinite(p) && p > 1) setPage(Math.floor(p));
+    }
+  }, []);
+
+  function updatePage(nextPage: number) {
+    setPage(nextPage);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextPage > 1) url.searchParams.set('page', String(nextPage));
+      else url.searchParams.delete('page');
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 
   const toggleCategory = (slug: CategorySlug) => {
     setSelectedCategories((prev) =>
@@ -72,6 +94,18 @@ export function DirectoryBrowser({
     });
   }, [reviews, selectedCategories, freeTierOnly, openSourceOnly, minScore, keyword, sortBy]);
 
+  const pagination = useMemo(
+    () => paginateItems(filteredAndSorted, page, pageSize),
+    [filteredAndSorted, page, pageSize]
+  );
+
+  // Keep page within bounds cleanly when filters narrow the catalog
+  useEffect(() => {
+    if (page > pagination.totalPages) {
+      setPage(1);
+    }
+  }, [page, pagination.totalPages]);
+
   const activeFilterCount =
     selectedCategories.length +
     (freeTierOnly ? 1 : 0) +
@@ -85,6 +119,7 @@ export function DirectoryBrowser({
     setOpenSourceOnly(false);
     setMinScore(0);
     setKeyword('');
+    updatePage(1);
   };
 
   return (
@@ -413,7 +448,7 @@ export function DirectoryBrowser({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                      {filteredAndSorted.map((item) => (
+                      {pagination.items.map((item) => (
                           <tr key={item.slug} className="hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container/50 transition-colors">
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-gutter-sm">
@@ -456,7 +491,7 @@ export function DirectoryBrowser({
                 </div>
               ) : (
                 <div className="hidden md:grid grid-cols-2 gap-gutter-md">
-                  {filteredAndSorted.map((item) => (
+                  {pagination.items.map((item) => (
                       <div
                         key={item.slug}
                         className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col justify-between gap-gutter-sm hover:border-light-primary hover:shadow-hero transition-all"
@@ -500,7 +535,7 @@ export function DirectoryBrowser({
 
               {/* Ranked Mobile Directory Cards */}
               <div className="md:hidden flex flex-col gap-gutter-md">
-                {filteredAndSorted.map((item) => (
+                {pagination.items.map((item) => (
                     <div
                       key={item.slug}
                       className="flex flex-col gap-gutter-sm p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest"
@@ -529,6 +564,22 @@ export function DirectoryBrowser({
                     </div>
                 ))}
               </div>
+
+              <PaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                startIndex={pagination.startIndex}
+                endIndex={pagination.endIndex}
+                itemLabel="profiles"
+                pageSize={pageSize}
+                pageSizeOptions={[12, 24, 48]}
+                onPageSizeChange={(next) => {
+                  setPageSize(next);
+                  updatePage(1);
+                }}
+                onPageChange={updatePage}
+              />
             </>
           )}
         </section>

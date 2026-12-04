@@ -5,6 +5,8 @@ import { SITE_URL, getReviewPublicUrl, type ProductReview, type UserReview } fro
 import type { PublicUser } from '@/lib/d1';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 interface ReviewClientProps {
   review: ProductReview;
@@ -223,7 +225,8 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [onlyWithReply, setOnlyWithReply] = useState(false);
   const [onlyRecommended, setOnlyRecommended] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(8);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [reviewPageSize, setReviewPageSize] = useState(8);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const [ownedIds, setOwnedIds] = useState<Record<string, boolean>>({});
@@ -345,7 +348,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       if (targetId && targetId !== 'user-reviews') {
         const idx = communityReviews.findIndex((r) => r.id === targetId);
         if (idx >= 0) {
-          setVisibleCount((prev) => Math.max(prev, idx + 2));
+          setReviewPage(Math.floor(idx / reviewPageSize) + 1);
           setHighlightedId(targetId);
           setTimeout(() => {
             document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -437,8 +440,17 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     keywordFilter,
   ]);
 
-  const visibleReviews = sortedReviews.slice(0, visibleCount);
-  const hasMoreReviews = sortedReviews.length > visibleReviews.length;
+  const reviewPagination = useMemo(
+    () => paginateItems(sortedReviews, reviewPage, reviewPageSize),
+    [sortedReviews, reviewPage, reviewPageSize]
+  );
+  const visibleReviews = reviewPagination.items;
+
+  useEffect(() => {
+    if (reviewPage > reviewPagination.totalPages) {
+      setReviewPage(1);
+    }
+  }, [reviewPage, reviewPagination.totalPages]);
 
   const ratingHistogram = useMemo(() => {
     const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -1648,15 +1660,24 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             );
           })}
 
-          {hasMoreReviews && (
-            <button
-              type="button"
-              onClick={() => setVisibleCount((prev) => prev + 8)}
-              className="self-center px-5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-light-primary hover:text-light-primary font-label text-label-md transition-colors"
-            >
-              Load more reviews ({sortedReviews.length - visibleReviews.length} remaining)
-            </button>
-          )}
+          <PaginationBar
+            page={reviewPagination.page}
+            totalPages={reviewPagination.totalPages}
+            totalItems={reviewPagination.totalItems}
+            startIndex={reviewPagination.startIndex}
+            endIndex={reviewPagination.endIndex}
+            itemLabel="reviews"
+            pageSize={reviewPageSize}
+            pageSizeOptions={[8, 16, 32]}
+            onPageSizeChange={(nextSize) => {
+              setReviewPageSize(nextSize);
+              setReviewPage(1);
+            }}
+            onPageChange={(nextPage) => {
+              setReviewPage(nextPage);
+              document.getElementById('user-reviews')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
         </div>
       )}
     </section>

@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
 import { TrustStars } from '@/components/TrustStars';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 interface HomeInteractiveSectionProps {
   reviews: ProductReview[];
@@ -11,10 +13,15 @@ interface HomeInteractiveSectionProps {
 
 export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug | 'all'>('all');
+  const [page, setPage] = useState(1);
 
-  const filteredReviews = reviews
-    .filter((r) => (selectedCategory === 'all' ? true : r.category === selectedCategory))
-    .slice(0, 8);
+  const filteredList = useMemo(
+    () =>
+      reviews.filter((r) => (selectedCategory === 'all' ? true : r.category === selectedCategory)),
+    [reviews, selectedCategory]
+  );
+  const pagination = useMemo(() => paginateItems(filteredList, page, 8), [filteredList, page]);
+  const filteredReviews = pagination.items;
 
   return (
     <section id="trust-index" aria-labelledby="trust-index-heading" className="flex flex-col gap-gutter-lg">
@@ -41,7 +48,10 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
           <button
             type="button"
             aria-pressed={selectedCategory === 'all'}
-            onClick={() => setSelectedCategory('all')}
+            onClick={() => {
+              setSelectedCategory('all');
+              setPage(1);
+            }}
             className={`shrink-0 px-3.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
               selectedCategory === 'all'
                 ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary shadow-sm'
@@ -58,7 +68,10 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
                 key={cat.slug}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedCategory(cat.slug)}
+                onClick={() => {
+                setSelectedCategory(cat.slug);
+                setPage(1);
+              }}
                 className={`shrink-0 px-3.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
                   active
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary shadow-sm'
@@ -123,6 +136,17 @@ export function HomeInteractiveSection({ reviews }: HomeInteractiveSectionProps)
           );
         })}
       </div>
+
+      <PaginationBar
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        itemLabel="profiles"
+        onPageChange={(next) => setPage(next)}
+        compact
+      />
 
       <div className="flex justify-center pt-1">
         <Link

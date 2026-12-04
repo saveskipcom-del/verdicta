@@ -18,6 +18,8 @@ import {
   AdminProductModal,
   type ProductModalInitialValues,
 } from '@/components/AdminProductModal';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 interface AdminData {
   stats: PlatformStats;
@@ -64,6 +66,11 @@ export function AdminConsoleClient() {
   const [subFilter, setSubFilter] = useState<string>('all');
   const [subscriberQuery, setSubscriberQuery] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
+  const [tabPages, setTabPages] = useState<Record<string, number>>({});
+
+  const getTabPage = (key: string) => tabPages[key] || 1;
+  const setTabPage = (key: string, next: number) =>
+    setTabPages((prev) => ({ ...prev, [key]: next }));
 
   // Product modal
   const [productModal, setProductModal] = useState<ProductModalInitialValues | null>(null);
@@ -779,7 +786,7 @@ export function AdminConsoleClient() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                    {filteredProducts.map((p) => (
+                    {paginateItems(filteredProducts, getTabPage('products'), 12).items.map((p) => (
                       <tr key={p.slug} className="hover:bg-light-surface-container-low/40">
                         <td className="px-4 py-3">
                           <div className="flex flex-col">
@@ -921,6 +928,21 @@ export function AdminConsoleClient() {
                   </tbody>
                 </table>
               </div>
+
+              {(() => {
+                const pg = paginateItems(filteredProducts, getTabPage('products'), 12);
+                return (
+                  <PaginationBar
+                    page={pg.page}
+                    totalPages={pg.totalPages}
+                    totalItems={pg.totalItems}
+                    startIndex={pg.startIndex}
+                    endIndex={pg.endIndex}
+                    itemLabel="products"
+                    onPageChange={(next) => setTabPage('products', next)}
+                  />
+                );
+              })()}
             </div>
           )}
 
@@ -951,7 +973,7 @@ export function AdminConsoleClient() {
                 ))}
               </div>
 
-              {filteredReviews.map((r) => {
+              {paginateItems(filteredReviews, getTabPage('reviews'), 12).items.map((r) => {
                 const openFlags = (data.reviewFlags || []).filter(
                   (f) => f.review_id === r.id && f.status === 'open'
                 );
@@ -1115,6 +1137,21 @@ export function AdminConsoleClient() {
                   </div>
                 );
               })}
+
+              {(() => {
+                const pg = paginateItems(filteredReviews, getTabPage('reviews'), 12);
+                return (
+                  <PaginationBar
+                    page={pg.page}
+                    totalPages={pg.totalPages}
+                    totalItems={pg.totalItems}
+                    startIndex={pg.startIndex}
+                    endIndex={pg.endIndex}
+                    itemLabel="reviews"
+                    onPageChange={(next) => setTabPage('reviews', next)}
+                  />
+                );
+              })()}
             </div>
           )}
 
@@ -1126,7 +1163,8 @@ export function AdminConsoleClient() {
                   No profile claims submitted yet.
                 </div>
               ) : (
-                (data.profileClaims || []).map((c) => (
+                <>
+                  {paginateItems(data.profileClaims || [], getTabPage('claims'), 10).items.map((c) => (
                   <div
                     key={c.id}
                     className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
@@ -1171,33 +1209,49 @@ export function AdminConsoleClient() {
                       </button>
                     </div>
                   </div>
-                ))
+                ))}
+                  {(() => {
+                    const pg = paginateItems(data.profileClaims || [], getTabPage('claims'), 10);
+                    return (
+                      <PaginationBar
+                        page={pg.page}
+                        totalPages={pg.totalPages}
+                        totalItems={pg.totalItems}
+                        startIndex={pg.startIndex}
+                        endIndex={pg.endIndex}
+                        itemLabel="claims"
+                        onPageChange={(next) => setTabPage('claims', next)}
+                      />
+                    );
+                  })()}
+                </>
               )}
             </div>
           )}
 
           {/* TAB: REGISTERED USERS & RBAC ROLES */}
           {activeTab === 'users' && (
-            <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
-                  <tr>
-                    <th className="px-4 py-2.5 font-label text-label-sm">Name / Title</th>
-                    <th className="px-4 py-2.5 font-label text-label-sm">Email</th>
-                    <th className="px-4 py-2.5 font-label text-label-sm">RBAC Role</th>
-                    <th className="px-4 py-2.5 font-label text-label-sm">Status</th>
-                    <th className="px-4 py-2.5 font-label text-label-sm text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-light-outline-variant">
-                  {(data.users || []).length === 0 ? (
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                     <tr>
-                      <td colSpan={5} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
-                        No registered users yet.
-                      </td>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Name / Title</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Email</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">RBAC Role</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Status</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-right">Actions</th>
                     </tr>
-                  ) : (
-                    (data.users || []).map((u) => (
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant">
+                    {(data.users || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
+                          No registered users yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginateItems(data.users || [], getTabPage('users'), 15).items.map((u) => (
                       <tr key={u.id}>
                         <td className="px-4 py-2.5">
                           <div className="font-label text-label-md">{u.name}</div>
@@ -1245,8 +1299,23 @@ export function AdminConsoleClient() {
                       </tr>
                     ))
                   )}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
+              {(() => {
+                const pg = paginateItems(data.users || [], getTabPage('users'), 15);
+                return (
+                  <PaginationBar
+                    page={pg.page}
+                    totalPages={pg.totalPages}
+                    totalItems={pg.totalItems}
+                    startIndex={pg.startIndex}
+                    endIndex={pg.endIndex}
+                    itemLabel="users"
+                    onPageChange={(next) => setTabPage('users', next)}
+                  />
+                );
+              })()}
             </div>
           )}
 
@@ -1275,7 +1344,8 @@ export function AdminConsoleClient() {
                   No submissions in this status.
                 </p>
               ) : (
-                filteredSubmissions.map((s) => (
+                <>
+                  {paginateItems(filteredSubmissions, getTabPage('submissions'), 12).items.map((s) => (
                   <div
                     key={s.id}
                     className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
@@ -1326,7 +1396,22 @@ export function AdminConsoleClient() {
                       </button>
                     </div>
                   </div>
-                ))
+                ))}
+                  {(() => {
+                    const pg = paginateItems(filteredSubmissions, getTabPage('submissions'), 12);
+                    return (
+                      <PaginationBar
+                        page={pg.page}
+                        totalPages={pg.totalPages}
+                        totalItems={pg.totalItems}
+                        startIndex={pg.startIndex}
+                        endIndex={pg.endIndex}
+                        itemLabel="submissions"
+                        onPageChange={(next) => setTabPage('submissions', next)}
+                      />
+                    );
+                  })()}
+                </>
               )}
             </div>
           )}
@@ -1370,7 +1455,7 @@ export function AdminConsoleClient() {
                         </td>
                       </tr>
                     ) : (
-                      filteredSubscribers.map((sub) => (
+                      paginateItems(filteredSubscribers, getTabPage('subscribers'), 20).items.map((sub) => (
                         <tr key={sub.id}>
                           <td className="px-4 py-2.5 font-mono text-mono-sm">{sub.email}</td>
                           <td className="px-4 py-2.5 font-body text-body-sm">{sub.focus_category}</td>
@@ -1392,6 +1477,20 @@ export function AdminConsoleClient() {
                   </tbody>
                 </table>
               </div>
+              {(() => {
+                const pg = paginateItems(filteredSubscribers, getTabPage('subscribers'), 20);
+                return (
+                  <PaginationBar
+                    page={pg.page}
+                    totalPages={pg.totalPages}
+                    totalItems={pg.totalItems}
+                    startIndex={pg.startIndex}
+                    endIndex={pg.endIndex}
+                    itemLabel="subscribers"
+                    onPageChange={(next) => setTabPage('subscribers', next)}
+                  />
+                );
+              })()}
             </div>
           )}
 

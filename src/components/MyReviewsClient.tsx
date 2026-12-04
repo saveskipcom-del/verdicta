@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getReviewPublicUrl } from '@/data/reviews';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 import type { MyReviewItem, ProfileClaimItem, PublicUser } from '@/lib/d1';
 
 interface MyReviewsResponse {
@@ -40,6 +42,7 @@ export function MyReviewsClient() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reviewsPage, setReviewsPage] = useState(1);
 
   async function loadMyData() {
     setLoading(true);
@@ -218,6 +221,11 @@ export function MyReviewsClient() {
       setDeletingId(null);
     }
   }
+
+  const reviewsPagination = useMemo(
+    () => paginateItems(reviews, reviewsPage, 6),
+    [reviews, reviewsPage]
+  );
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -519,14 +527,19 @@ export function MyReviewsClient() {
           </div>
         ) : (
           <div className="flex flex-col gap-gutter-md">
-            {reviews.map((r) => {
+            {reviewsPagination.items.map((r) => {
               const profileUrl = getReviewPublicUrl({
                 slug: r.productSlug,
                 websiteDomain: r.websiteDomain || undefined,
               });
               const isEditing = editingId === r.id;
 
-              return (
+              const reviewsPagination = useMemo(
+    () => paginateItems(reviews, reviewsPage, 6),
+    [reviews, reviewsPage]
+  );
+
+  return (
                 <article
                   key={r.id}
                   className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-sm"
@@ -723,6 +736,16 @@ export function MyReviewsClient() {
                 </article>
               );
             })}
+
+            <PaginationBar
+              page={reviewsPagination.page}
+              totalPages={reviewsPagination.totalPages}
+              totalItems={reviewsPagination.totalItems}
+              startIndex={reviewsPagination.startIndex}
+              endIndex={reviewsPagination.endIndex}
+              itemLabel="reviews"
+              onPageChange={(next) => setReviewsPage(next)}
+            />
           </div>
         )}
       </section>

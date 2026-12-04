@@ -5,13 +5,15 @@ import { searchReviewsFromD1 } from '@/lib/d1';
 import { buildPageMetadata, buildSearchJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SearchBar } from '@/components/SearchBar';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }): Promise<Metadata> {
   const { q } = await searchParams;
   const query = (q || '').trim();
@@ -28,11 +30,13 @@ export async function generateMetadata({
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, page: rawPage } = await searchParams;
   const query = (q || '').trim();
+  const requestedPage = Number(rawPage || '1');
   const results = await searchReviewsFromD1(query);
+  const pagination = paginateItems(results, requestedPage, 12);
 
   return (
     <>
@@ -83,41 +87,54 @@ export default async function SearchPage({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-              {results.map((item) => (
-                <Link
-                  key={item.slug}
-                  href={getReviewPublicUrl(item)}
-                  className="group flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary transition-colors"
-                >
-                  <div className="flex flex-col gap-gutter-sm">
-                    <div className="flex items-start justify-between gap-gutter-sm">
-                      <div>
-                        <span className="font-label text-label-sm text-light-primary">
-                          {item.subCategory}
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+                {pagination.items.map((item) => (
+                  <Link
+                    key={item.slug}
+                    href={getReviewPublicUrl(item)}
+                    className="group flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card hover:border-light-primary transition-colors"
+                  >
+                    <div className="flex flex-col gap-gutter-sm">
+                      <div className="flex items-start justify-between gap-gutter-sm">
+                        <div>
+                          <span className="font-label text-label-sm text-light-primary">
+                            {item.subCategory}
+                          </span>
+                          <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary">
+                            {item.name}
+                          </h2>
+                        </div>
+                        <span className="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">
+                          {item.editorialScore.toFixed(1)} / 10
                         </span>
-                        <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary">
-                          {item.name}
-                        </h2>
                       </div>
-                      <span className="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">
-                        {item.editorialScore.toFixed(1)} / 10
-                      </span>
+                      <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                        {item.summary}
+                      </p>
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                      {item.summary}
-                    </p>
-                  </div>
 
-                  <div className="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant text-light-on-surface-variant">
-                    <span className="font-mono text-mono-sm tabular-nums">
-                      {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
-                    </span>
-                    <span className="font-mono text-mono-sm tabular-nums">{item.startingPrice}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+                    <div className="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant text-light-on-surface-variant">
+                      <span className="font-mono text-mono-sm tabular-nums">
+                        {item.userRating.toFixed(1)} ★ ({item.userReviewCount.toLocaleString()})
+                      </span>
+                      <span className="font-mono text-mono-sm tabular-nums">{item.startingPrice}</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              <PaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                startIndex={pagination.startIndex}
+                endIndex={pagination.endIndex}
+                itemLabel="profiles"
+                basePath="/search"
+                queryParams={query ? { q: query } : undefined}
+              />
+            </>
           )}
         </section>
       </main>

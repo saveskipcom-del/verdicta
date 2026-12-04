@@ -7,6 +7,8 @@ import type { PublicUser } from '@/lib/d1';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker } from '@/components/TrustStars';
 import { ClaimProfileClient } from '@/components/ClaimProfileClient';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product' | 'claim';
@@ -32,6 +34,7 @@ export function SubmitFormClient({
   );
   const [siteSearchQuery, setSiteSearchQuery] = useState('');
   const [siteSearchCategory, setSiteSearchCategory] = useState<CategorySlug | 'all'>('all');
+  const [sitePickerPage, setSitePickerPage] = useState(1);
   const [authUser, setAuthUser] = useState<PublicUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
@@ -95,18 +98,21 @@ export function SubmitFormClient({
 
   const matchingSites = useMemo(() => {
     const q = siteSearchQuery.trim().toLowerCase();
-    return catalog
-      .filter((item) => {
-        if (siteSearchCategory !== 'all' && item.category !== siteSearchCategory) {
-          return false;
-        }
-        if (!q) return true;
-        return `${item.name} ${item.websiteDomain} ${item.subCategory} ${item.categoryLabel} ${item.slug}`
-          .toLowerCase()
-          .includes(q);
-      })
-      .slice(0, 12);
+    return catalog.filter((item) => {
+      if (siteSearchCategory !== 'all' && item.category !== siteSearchCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return `${item.name} ${item.websiteDomain} ${item.subCategory} ${item.categoryLabel} ${item.slug}`
+        .toLowerCase()
+        .includes(q);
+    });
   }, [catalog, siteSearchQuery, siteSearchCategory]);
+
+  const sitePickerPagination = useMemo(
+    () => paginateItems(matchingSites, sitePickerPage, 9),
+    [matchingSites, sitePickerPage]
+  );
 
   // Product state
   const [productName, setProductName] = useState('');
@@ -273,7 +279,10 @@ export function SubmitFormClient({
               <input
                 type="search"
                 value={siteSearchQuery}
-                onChange={(e) => setSiteSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSiteSearchQuery(e.target.value);
+                  setSitePickerPage(1);
+                }}
                 placeholder="Search by brand name, domain (e.g. linear.app), or category..."
                 aria-label="Search site to review"
                 className="w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-10 pr-4 py-2.5 text-body-md focus:border-light-primary focus:outline-none"
@@ -282,7 +291,10 @@ export function SubmitFormClient({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
-                onClick={() => setSiteSearchCategory('all')}
+                onClick={() => {
+                  setSiteSearchCategory('all');
+                  setSitePickerPage(1);
+                }}
                 className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
                   siteSearchCategory === 'all'
                     ? 'bg-light-primary text-light-on-primary border-light-primary'
@@ -295,7 +307,10 @@ export function SubmitFormClient({
                 <button
                   key={c.slug}
                   type="button"
-                  onClick={() => setSiteSearchCategory(c.slug)}
+                  onClick={() => {
+                    setSiteSearchCategory(c.slug);
+                    setSitePickerPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
                     siteSearchCategory === c.slug
                       ? 'bg-light-primary text-light-on-primary border-light-primary'
@@ -328,38 +343,50 @@ export function SubmitFormClient({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
-              {matchingSites.map((item) => (
-                <button
-                  key={item.slug}
-                  type="button"
-                  onClick={() => {
-                    setProductSlug(item.slug);
-                    setReviewStep('write');
-                    setResultMessage(null);
-                    setErrorMessage(null);
-                  }}
-                  className="text-left p-4 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-variant text-light-primary font-headline font-bold shrink-0">
-                      {item.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary truncate">
-                        {item.name}
-                      </div>
-                      <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
-                        {item.websiteDomain} · {item.categoryLabel}
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+                {sitePickerPagination.items.map((item) => (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    onClick={() => {
+                      setProductSlug(item.slug);
+                      setReviewStep('write');
+                      setResultMessage(null);
+                      setErrorMessage(null);
+                    }}
+                    className="text-left p-4 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-variant text-light-primary font-headline font-bold shrink-0">
+                        {item.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary truncate">
+                          {item.name}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                          {item.websiteDomain} · {item.categoryLabel}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
-                    {item.userRating.toFixed(1)} ★
-                  </span>
-                </button>
-              ))}
-            </div>
+                    <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
+                      {item.userRating.toFixed(1)} ★
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <PaginationBar
+                page={sitePickerPagination.page}
+                totalPages={sitePickerPagination.totalPages}
+                totalItems={sitePickerPagination.totalItems}
+                startIndex={sitePickerPagination.startIndex}
+                endIndex={sitePickerPagination.endIndex}
+                itemLabel="sites"
+                onPageChange={(next) => setSitePickerPage(next)}
+                compact
+              />
+            </>
           )}
         </div>
       ) : (
