@@ -56,11 +56,8 @@ export async function GET(request: Request) {
       flaggedReviewIds: context.flaggedReviewIds,
       ...(reviews !== undefined ? { reviews } : {}),
     });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to load reviewer session.' },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to load reviewer session.' }, { status: 500 });
   }
 }
 
@@ -114,10 +111,7 @@ export async function PATCH(request: Request) {
       response.headers.set('Set-Cookie', session.setCookieHeader);
     }
     return response;
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to save reviewer profile.' },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to save reviewer profile.' }, { status: 500 });
   }
 }

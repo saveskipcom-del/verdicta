@@ -26,10 +26,7 @@ export async function POST(request: Request) {
   const secret = await getAdminSecret();
   if (!secret) {
     return NextResponse.json(
-      {
-        error:
-          'ADMIN_SECRET is not configured yet. Set it via `npx wrangler secret put ADMIN_SECRET`.',
-      },
+      { error: 'Admin authentication service is not configured.' },
       { status: 503 }
     );
   }
@@ -70,7 +67,7 @@ export async function POST(request: Request) {
       name: ADMIN_COOKIE_NAME,
       value: sessionToken,
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: 'strict',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
       maxAge: 60 * 60 * 8,
@@ -87,7 +84,7 @@ export async function DELETE() {
     name: ADMIN_COOKIE_NAME,
     value: '',
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: 0,

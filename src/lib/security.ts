@@ -45,6 +45,67 @@ export function sanitizeText(value: unknown, maxLength: number): string {
     .slice(0, maxLength);
 }
 
+function isPrivateOrReservedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+
+  if (
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '::' ||
+    host === '::1' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.arpa')
+  ) {
+    return true;
+  }
+
+  // Reject pure integer, hex (0x7f000001), or octal IP obfuscations
+  if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host) || /^0[0-7]+\./.test(host)) {
+    return true;
+  }
+
+  // IPv4 dotted quad check including CGNAT (100.64.0.0/10) and multicast/reserved (224+)
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const [, a, b, c, d] = ipv4Match.map(Number);
+    if (a > 255 || b > 255 || c > 255 || d > 255) return true;
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      a >= 224
+    ) {
+      return true;
+    }
+  }
+
+  // IPv6 ULA (fc00::/7), link-local (fe80::/10), and IPv4-mapped (::ffff:...)
+  if (host.includes(':')) {
+    if (
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe8') ||
+      host.startsWith('fe9') ||
+      host.startsWith('fea') ||
+      host.startsWith('feb') ||
+      host.includes('::ffff:') ||
+      /^::1$/.test(host)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function validateSafeHttpUrl(raw: string): { ok: true; url: string } | { ok: false; error: string } {
   const cleaned = sanitizeText(raw, 512);
   let parsed: URL;
@@ -58,19 +119,15 @@ export function validateSafeHttpUrl(raw: string): { ok: true; url: string } | { 
     return { ok: false, error: 'Only HTTP/HTTPS URLs are permitted.' };
   }
 
-  const host = parsed.hostname.toLowerCase();
-  if (
-    host === 'localhost' ||
-    host === '0.0.0.0' ||
-    host === '[::1]' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    /^127\./.test(host) ||
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
-  ) {
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: 'Embedded URL credentials are not allowed.' };
+  }
+
+  if (parsed.port && parsed.port !== '80' && parsed.port !== '443') {
+    return { ok: false, error: 'Only standard web ports (80/443) are permitted.' };
+  }
+
+  if (isPrivateOrReservedHost(parsed.hostname)) {
     return { ok: false, error: 'Private or loopback network URLs are not allowed.' };
   }
 

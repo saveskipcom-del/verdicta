@@ -38,10 +38,7 @@ export async function POST(request: Request) {
   const geminiApiKey = await getGeminiApiKey();
   if (!geminiApiKey) {
     return NextResponse.json(
-      {
-        error:
-          'GEMINI_API_KEY is not configured yet on this Worker. Add it via `npx wrangler secret put GEMINI_API_KEY`.',
-      },
+      { error: 'AI generation service is not configured yet.' },
       { status: 503 }
     );
   }

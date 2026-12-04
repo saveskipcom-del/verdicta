@@ -21,6 +21,9 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const DUMMY_PBKDF2_HASH =
+  'pbkdf2$100000$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+
 export async function POST(request: Request) {
   try {
     const db = await getD1Database();
@@ -37,18 +40,29 @@ export async function POST(request: Request) {
     const email = sanitizeText(body.email, 160).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
 
-    if (!isValidEmail(email) || !password) {
+    if (!isValidEmail(email) || !password || password.length > 128) {
       return NextResponse.json(
-        { error: 'Please enter both email and password.' },
+        { error: 'Please enter a valid email and password.' },
         { status: 400 }
       );
     }
 
+    const emailHash = await sha256Hex(email);
+    const emailRate = await checkD1RateLimit(db, 'auth_login_email', emailHash, 8, 900);
+    if (!emailRate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many login attempts for this account. Please wait 15 minutes.' },
+        { status: 429, headers: { 'Retry-After': String(emailRate.retryAfterSeconds) } }
+      );
+    }
+
     const record = await getUserByEmailWithPasswordInD1(email);
-    if (!record || !(await verifyPassword(password, record.passwordHash))) {
+    const hashToCheck = record?.passwordHash || DUMMY_PBKDF2_HASH;
+    const passwordMatches = await verifyPassword(password, hashToCheck);
+    if (!record || !passwordMatches) {
       await recordAuditLog(db, {
         action: 'auth.login_failed',
-        actor: email,
+        actor: emailHash.slice(0, 16),
         ipHash,
       });
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
@@ -92,10 +106,7 @@ export async function POST(request: Request) {
     });
     response.headers.set('Set-Cookie', buildUserSetCookieHeader(request, sessionToken));
     return response;
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Login failed.' },
-      { status: 400 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Login failed.' }, { status: 400 });
   }
 }

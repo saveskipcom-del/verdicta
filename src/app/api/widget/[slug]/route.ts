@@ -56,6 +56,9 @@ export async function GET(
   return new Response(svg, {
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
       'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
       'Access-Control-Allow-Origin': '*',
     },

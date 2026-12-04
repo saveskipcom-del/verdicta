@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -90,6 +91,16 @@ export default function RootLayout({
         <SiteHeader />
         {children}
         <SiteFooter />
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-E9HXBXKHG8"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics-ga4" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-E9HXBXKHG8');`}
+        </Script>
       </body>
     </html>
   );
