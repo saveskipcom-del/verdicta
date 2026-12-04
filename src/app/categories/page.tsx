@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { CATEGORIES, getReviewPublicUrl, type CategorySlug } from '@/data/reviews';
+import { CATEGORIES, CATEGORY_VISUALS, getReviewPublicUrl } from '@/data/reviews';
 import { getAllProductSummariesFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
@@ -11,36 +11,16 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Browse Software & Website Categories',
   description:
-    'Explore software, AI, cloud hosting, and design categories with top-ranked profiles and verified customer TrustScores.',
+    'Explore SaaS, AI, Fintech, E-Commerce, Cybersecurity, Cloud Hosting, Design, and Developer Tools categories with top-ranked profiles and verified TrustScores.',
   path: '/categories',
-  keywords: ['software categories', 'SaaS sectors', 'AI tools category', 'web hosting index'],
+  keywords: [
+    'software categories',
+    'SaaS sectors',
+    'fintech reviews',
+    'cybersecurity reviews',
+    'AI tools category',
+  ],
 });
-
-const CATEGORY_CARDS_STYLE: Record<
-  CategorySlug,
-  { icon: string; badgeClass: string; highlight: string }
-> = {
-  saas: {
-    icon: 'workspaces',
-    badgeClass: 'bg-blue-50 dark:bg-blue-950/60 border-blue-100 dark:border-blue-900 text-light-primary',
-    highlight: 'Project Management, CRM & Team Ops',
-  },
-  ai: {
-    icon: 'auto_awesome',
-    badgeClass: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-100 dark:border-emerald-900 text-light-secondary',
-    highlight: 'AI Assistants, Code Copilots & Search',
-  },
-  hosting: {
-    icon: 'dns',
-    badgeClass: 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-100 dark:border-indigo-900 text-indigo-600 dark:text-indigo-400',
-    highlight: 'Edge Compute, Domains & Cloud Platforms',
-  },
-  design: {
-    icon: 'palette',
-    badgeClass: 'bg-amber-50 dark:bg-amber-950/60 border-amber-100 dark:border-amber-900 text-amber-600 dark:text-amber-400',
-    highlight: 'UI Prototyping, Brand & Media Creation',
-  },
-};
 
 export default async function CategoriesPage() {
   const reviews = await getAllProductSummariesFromD1();
@@ -54,13 +34,18 @@ export default async function CategoriesPage() {
       items.length > 0
         ? items.reduce((sum, r) => sum + r.userRating, 0) / items.length
         : 4.7;
+    const vis = CATEGORY_VISUALS[cat.slug];
     return {
       ...cat,
       items,
       topThree: items.slice(0, 3),
       totalSectorReviews,
       avgRating,
-      style: CATEGORY_CARDS_STYLE[cat.slug],
+      style: {
+        icon: vis.icon,
+        badgeClass: `${vis.boxBg} ${vis.iconColor}`,
+        highlight: vis.highlight,
+      },
     };
   });
 

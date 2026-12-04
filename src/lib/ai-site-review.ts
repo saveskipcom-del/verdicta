@@ -205,6 +205,7 @@ function buildGeminiPrompt(
   snapshot: FetchedSiteSnapshot,
   existingSlugs: string[]
 ): string {
+  const categorySlugs = CATEGORIES.map((c) => c.slug).join(' | ');
   const categoryList = CATEGORIES.map((c) => `${c.slug} (${c.name})`).join(', ');
 
   return `You are Verdicta's Senior Technical Analyst creating an independent, authoritative product/website review for Verdicta (verdicta.org).
@@ -225,7 +226,7 @@ REQUIRED JSON SCHEMA:
 {
   "name": "Short canonical brand/product name (2-40 chars, e.g. 'Figma', 'Stripe', 'Raycast')",
   "slug": "lowercase hyphenated url slug derived from product name (e.g. 'figma', 'stripe', 'vercel-v0')",
-  "category": "MUST be exactly one of: saas | ai | hosting | design",
+  "category": "MUST be exactly one of: ${categorySlugs}",
   "subCategory": "2-4 word sub-category (e.g. 'Collaborative UI Design', 'Developer Payments API', 'Edge Deployment')",
   "tagline": "SEO-friendly H1 review headline starting cleanly with '<Name> Review:' (e.g. 'Figma Review: Collaborative UI Design Put to the Test' or 'Stripe Review: The Gold Standard for Payment APIs', max 115 chars)",
   "summary": "Balanced 2-sentence overview of what the product does and who it serves (max 340 chars)",

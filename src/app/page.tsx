@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { CATEGORIES, getReviewPublicUrl, type CategorySlug } from '@/data/reviews';
+import { CATEGORIES, CATEGORY_VISUALS, getReviewPublicUrl } from '@/data/reviews';
 import {
   getAllProductSummariesFromD1,
   getRecentVerifiedUserReviewsFromD1,
@@ -16,42 +16,17 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Verdicta — Find Brands & Software You Can Actually Trust',
   description:
-    'Real-time TrustScores, independent lab benchmarks, and verified practitioner reviews across SaaS, AI apps, web hosting, and design platforms.',
+    'Real-time TrustScores, independent lab benchmarks, and verified practitioner reviews across SaaS, AI, Fintech, E-Commerce, Security, Hosting, Design, and DevTools.',
   path: '/',
   keywords: [
     'SaaS reviews',
+    'fintech reviews',
     'web product reviews',
     'software benchmarks',
     'AI tools reviews',
-    'web hosting benchmarks',
+    'developer tools reviews',
   ],
 });
-
-const CATEGORY_STYLE_MAP: Record<
-  CategorySlug,
-  { icon: string; boxBg: string; iconColor: string }
-> = {
-  saas: {
-    icon: 'workspaces',
-    boxBg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900',
-    iconColor: 'text-light-primary dark:text-dark-primary',
-  },
-  ai: {
-    icon: 'auto_awesome',
-    boxBg: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-100 dark:border-emerald-900',
-    iconColor: 'text-light-secondary dark:text-dark-secondary',
-  },
-  hosting: {
-    icon: 'dns',
-    boxBg: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-100 dark:border-indigo-900',
-    iconColor: 'text-indigo-600 dark:text-indigo-400',
-  },
-  design: {
-    icon: 'palette',
-    boxBg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-100 dark:border-amber-900',
-    iconColor: 'text-amber-600 dark:text-amber-400',
-  },
-};
 
 export default async function HomePage() {
   const [reviews, recentUserReviews] = await Promise.all([
@@ -73,7 +48,7 @@ export default async function HomePage() {
       ...cat,
       count: items.length,
       avgRating: avg,
-      style: CATEGORY_STYLE_MAP[cat.slug],
+      style: CATEGORY_VISUALS[cat.slug],
     };
   });
 
