@@ -1,9 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { getReviewPublicUrl, PRODUCT_REVIEWS, type ProductReview } from '@/data/reviews';
+import {
+  CATEGORIES,
+  getReviewPublicUrl,
+  PRODUCT_REVIEWS,
+  type CategorySlug,
+  type ProductReview,
+} from '@/data/reviews';
 import type { ProfileClaimItem, PublicUser } from '@/lib/d1';
+import { PaginationBar } from '@/components/PaginationBar';
+import { paginateItems } from '@/lib/pagination';
 
 interface ClaimProfileClientProps {
   initialProductSlug?: string;
@@ -12,10 +20,19 @@ interface ClaimProfileClientProps {
 
 export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfileClientProps) {
   const catalog = products && products.length > 0 ? products : PRODUCT_REVIEWS;
-  const matchedInitial =
+  const hasExplicitProfile = Boolean(
     initialProductSlug && catalog.some((p) => p.slug === initialProductSlug)
-      ? initialProductSlug
-      : catalog[0]?.slug || 'linear';
+  );
+  const matchedInitial = hasExplicitProfile
+    ? initialProductSlug!
+    : catalog[0]?.slug || 'linear';
+
+  const [claimStep, setClaimStep] = useState<'search' | 'verify'>(
+    hasExplicitProfile ? 'verify' : 'search'
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchCategory, setSearchCategory] = useState<CategorySlug | 'all'>('all');
+  const [pickerPage, setPickerPage] = useState(1);
 
   const [productSlug, setProductSlug] = useState(matchedInitial);
   const [workEmail, setWorkEmail] = useState('');
@@ -31,7 +48,25 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedProduct = catalog.find((p) => p.slug === productSlug) || catalog[0];
+  const selectedProfile = catalog.find((p) => p.slug === productSlug) || catalog[0];
+
+  const matchingProfiles = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return catalog.filter((item) => {
+      if (searchCategory !== 'all' && item.category !== searchCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return `${item.name} ${item.websiteDomain} ${item.subCategory} ${item.categoryLabel} ${item.slug}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [catalog, searchQuery, searchCategory]);
+
+  const pickerPagination = useMemo(
+    () => paginateItems(matchingProfiles, pickerPage, 9),
+    [matchingProfiles, pickerPage]
+  );
 
   async function loadClaimsAndAuth() {
     setLoadingAuth(true);
@@ -51,7 +86,13 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
       if (me?.authenticated && me.user) {
         setUser(me.user);
         setWorkEmail((prev) => prev || me.user?.email || '');
-        setCompanyRole((prev) => prev || me.user?.roleTitle || '');
+        const storedRole = me.user?.roleTitle || '';
+        const safeCompanyRole = /^(community member|verified reviewer|verified user)$/i.test(
+          storedRole
+        )
+          ? ''
+          : storedRole;
+        setCompanyRole((prev) => prev || safeCompanyRole);
       } else {
         setUser(null);
       }
@@ -70,7 +111,7 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
   }, []);
 
   const emailDomain = workEmail.includes('@') ? workEmail.split('@')[1]?.toLowerCase() || '' : '';
-  const targetDomain = (selectedProduct?.websiteDomain || '').toLowerCase();
+  const targetDomain = (selectedProfile?.websiteDomain || '').toLowerCase();
   const domainMatches = Boolean(
     emailDomain &&
       targetDomain &&
@@ -89,6 +130,7 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          profileSlug: productSlug,
           productSlug,
           workEmail: workEmail.trim(),
           companyRole: companyRole.trim(),
@@ -105,8 +147,8 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
       setNotes('');
       setNotice(
         data.claim.verificationMethod === 'dns'
-          ? `Claim created for ${selectedProduct?.name}. Add the DNS TXT token below and click "Verify DNS Now" for instant owner activation.`
-          : `Claim submitted for ${selectedProduct?.name} editorial review.`
+          ? `Claim created for ${selectedProfile?.name}. Add the DNS TXT token below and click "Verify DNS Now" for instant owner activation.`
+          : `Claim submitted for ${selectedProfile?.name} editorial review.`
       );
     } catch {
       setError('Network error while submitting claim.');
@@ -161,193 +203,341 @@ export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfil
         </div>
       )}
 
-      {/* Selected Profile Preview Card */}
-      {selectedProduct && (
-        <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Profile to Claim
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-headline text-headline-sm text-light-on-surface">
-                {selectedProduct.name}
+      {claimStep === 'search' ? (
+        <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-mono text-mono-sm text-light-primary uppercase">
+                Step 1 of 2 · Find Profile to Claim
               </span>
-              <span className="font-mono text-mono-sm text-light-primary">
-                {selectedProduct.websiteDomain}
-              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Which website or company profile do you represent?
+              </h2>
+            </div>
+            <Link
+              href="/submit?mode=profile"
+              className="font-label text-label-sm text-light-primary hover:underline"
+            >
+              Profile missing? Submit new profile →
+            </Link>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-gutter-sm">
+            <div className="relative flex-1">
               <span
-                className={`px-2 py-0.5 rounded-full font-label text-label-sm ${
-                  selectedProduct.claimed
-                    ? 'bg-[#00B67A]/15 text-[#008A5C]'
-                    : 'bg-light-surface-container-highest text-light-on-surface-variant'
+                className="material-symbols-outlined text-[20px] text-light-outline absolute left-3 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPickerPage(1);
+                }}
+                placeholder="Search by brand name, domain (e.g. stripe.com), or category..."
+                aria-label="Search profile to claim"
+                className="w-full rounded-xl border border-light-outline-variant bg-light-surface-container-low pl-10 pr-4 py-2.5 text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCategory('all');
+                  setPickerPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
+                  searchCategory === 'all'
+                    ? 'bg-light-primary text-light-on-primary border-light-primary'
+                    : 'border-light-outline-variant text-light-on-surface-variant'
                 }`}
               >
-                {selectedProduct.claimed ? 'Already Claimed' : 'Unclaimed Profile'}
-              </span>
+                All
+              </button>
+              {CATEGORIES.filter((c) => catalog.some((item) => item.category === c.slug)).map((c) => (
+                <button
+                  key={c.slug}
+                  type="button"
+                  onClick={() => {
+                    setSearchCategory(c.slug);
+                    setPickerPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
+                    searchCategory === c.slug
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'border-light-outline-variant text-light-on-surface-variant'
+                  }`}
+                >
+                  {c.shortName}
+                </button>
+              ))}
             </div>
           </div>
-          <a
-            href={getReviewPublicUrl(selectedProduct)}
-            className="font-label text-label-md text-light-primary hover:underline"
-          >
-            View public profile →
-          </a>
-        </div>
-      )}
 
-      {loadingAuth ? (
-        <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface-variant">
-          Checking session...
-        </div>
-      ) : !user ? (
-        <div className="p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-sm text-light-on-surface">
-              Sign in or create a Business Owner account to claim {selectedProduct?.name}
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
-              Claiming a profile requires an authenticated account so we can verify your organization and unlock official owner replies and your TrustBadge widget.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            <Link
-              href={`/auth?mode=signup&role=owner&redirect=${encodeURIComponent(`/claim?product=${productSlug}`)}`}
-              className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
-            >
-              Create Business Owner Account
-            </Link>
-            <Link
-              href={`/auth?mode=signin&redirect=${encodeURIComponent(`/claim?product=${productSlug}`)}`}
-              className="px-4 py-2 rounded border border-light-outline-variant hover:border-light-primary font-label text-label-md"
-            >
-              Sign In with Existing Account
-            </Link>
-          </div>
+          {matchingProfiles.length === 0 ? (
+            <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div>
+                <p className="font-headline text-headline-sm">
+                  No matching profile found for &ldquo;{searchQuery}&rdquo;
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Submit your website first so Verdicta can index and verify its profile page before claiming.
+                </p>
+              </div>
+              <Link
+                href="/submit?mode=profile"
+                className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+              >
+                Submit &ldquo;{searchQuery || 'website'}&rdquo; →
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+                {pickerPagination.items.map((item) => (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    onClick={() => {
+                      setProductSlug(item.slug);
+                      setClaimStep('verify');
+                      setNotice(null);
+                      setError(null);
+                    }}
+                    className="text-left p-4 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-variant text-light-primary font-headline font-bold shrink-0">
+                        {item.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-label text-label-lg text-light-on-surface group-hover:text-light-primary truncate">
+                          {item.name}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                          {item.websiteDomain} · {item.categoryLabel}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                        item.claimed
+                          ? 'bg-[#00B67A]/15 text-[#008A5C]'
+                          : 'bg-light-surface-container-high text-light-on-surface-variant'
+                      }`}
+                    >
+                      {item.claimed ? 'Claimed' : 'Unclaimed'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <PaginationBar
+                page={pickerPagination.page}
+                totalPages={pickerPagination.totalPages}
+                totalItems={pickerPagination.totalItems}
+                startIndex={pickerPagination.startIndex}
+                endIndex={pickerPagination.endIndex}
+                itemLabel="profiles"
+                onPageChange={(next) => setPickerPage(next)}
+                compact
+              />
+            </>
+          )}
         </div>
       ) : (
-        <form
-          onSubmit={handleSubmitClaim}
-          className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/70">
-            <span className="font-body text-body-sm text-light-on-surface-variant">
-              Claiming as <strong>{user.name}</strong> ({user.email} · role: <code>{user.role}</code>)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="claim-profile" className="font-label text-label-md">
-                Profile to Claim *
-              </label>
-              <select
-                id="claim-profile"
-                value={productSlug}
-                onChange={(e) => setProductSlug(e.target.value)}
-                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
-              >
-                {catalog.map((p) => (
-                  <option key={p.slug} value={p.slug}>
-                    {p.name} ({p.websiteDomain}) {p.claimed ? '— Claimed' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="claim-role" className="font-label text-label-md">
-                Your Role at Company *
-              </label>
-              <input
-                id="claim-role"
-                type="text"
-                required
-                minLength={2}
-                maxLength={80}
-                value={companyRole}
-                onChange={(e) => setCompanyRole(e.target.value)}
-                placeholder="e.g. Founder, VP Support, DevRel"
-                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="claim-email" className="font-label text-label-md">
-                  Work Email *
-                </label>
-                {workEmail.includes('@') && (
-                  <span
-                    className={`font-mono text-[11px] ${
-                      domainMatches ? 'text-[#008A5C]' : 'text-light-tertiary'
-                    }`}
-                  >
-                    {domainMatches
-                      ? `Matches @${targetDomain}`
-                      : `Does not match @${targetDomain} (DNS recommended)`}
+        <>
+          {/* Selected Profile Header Bar (Step 2 of 2) */}
+          {selectedProfile && (
+            <div className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-primary text-white font-headline font-bold shrink-0">
+                  {selectedProfile.name.slice(0, 1).toUpperCase()}
+                </span>
+                <div>
+                  <span className="font-mono text-[11px] text-light-primary uppercase block">
+                    Step 2 of 2 · Verify Ownership
                   </span>
-                )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-headline text-headline-sm text-light-on-surface">
+                      {selectedProfile.name}
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                      ({selectedProfile.websiteDomain})
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-label text-label-sm ${
+                        selectedProfile.claimed
+                          ? 'bg-[#00B67A]/15 text-[#008A5C]'
+                          : 'bg-light-surface-container-highest text-light-on-surface-variant'
+                      }`}
+                    >
+                      {selectedProfile.claimed ? 'Already Claimed' : 'Unclaimed Profile'}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <input
-                id="claim-email"
-                type="email"
-                required
-                value={workEmail}
-                onChange={(e) => setWorkEmail(e.target.value)}
-                placeholder={`you@${targetDomain || 'company.com'}`}
-                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={getReviewPublicUrl(selectedProfile)}
+                  className="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary font-label text-label-sm text-light-primary"
+                >
+                  View profile →
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClaimStep('search');
+                    setError(null);
+                    setNotice(null);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary font-label text-label-sm"
+                >
+                  Change profile
+                </button>
+              </div>
             </div>
+          )}
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="claim-method" className="font-label text-label-md">
-                Verification Method
-              </label>
-              <select
-                id="claim-method"
-                value={verificationMethod}
-                onChange={(e) => setVerificationMethod(e.target.value as 'dns' | 'editorial')}
-                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
-              >
-                <option value="dns">DNS TXT Record (Instant self-verification)</option>
-                <option value="editorial">Editorial Team Manual Review</option>
-              </select>
+          {loadingAuth ? (
+            <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface-variant">
+              Checking session...
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="claim-notes" className="font-label text-label-md">
-              Verification Notes (Optional)
-            </label>
-            <textarea
-              id="claim-notes"
-              rows={2}
-              maxLength={800}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Official LinkedIn / support portal link or billing verification contact..."
-              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
-            <span className="font-body text-body-sm text-light-on-surface-variant">
-              Missing your site completely?{' '}
-              <Link href="/submit?mode=profile" className="text-light-primary hover:underline">
-                Submit a new site for lab review →
-              </Link>
-            </span>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md disabled:opacity-60"
+          ) : !user ? (
+            <div className="p-gutter-lg rounded-md border border-light-primary/40 bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-headline-sm text-light-on-surface">
+                  Sign in or create a Business Owner account to claim {selectedProfile?.name}
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
+                  Claiming a profile requires an authenticated account so we can verify your organization and unlock official owner replies and your TrustBadge widget.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <Link
+                  href={`/auth?mode=signup&role=owner&redirect=${encodeURIComponent(`/claim?profile=${productSlug}`)}`}
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
+                >
+                  Create Business Owner Account
+                </Link>
+                <Link
+                  href={`/auth?mode=signin&redirect=${encodeURIComponent(`/claim?profile=${productSlug}`)}`}
+                  className="px-4 py-2 rounded border border-light-outline-variant hover:border-light-primary font-label text-label-md"
+                >
+                  Sign In with Existing Account
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleSubmitClaim}
+              className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
             >
-              {submitting ? 'Submitting Claim...' : 'Request Profile Ownership'}
-            </button>
-          </div>
-        </form>
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/70">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Claiming as <strong>{user.name}</strong> ({user.email} · role: <code>{user.role}</code>)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="claim-role" className="font-label text-label-md">
+                    Your Role at Company *
+                  </label>
+                  <input
+                    id="claim-role"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={companyRole}
+                    onChange={(e) => setCompanyRole(e.target.value)}
+                    placeholder="e.g. Founder, VP Support, DevRel"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="claim-email" className="font-label text-label-md">
+                      Work Email *
+                    </label>
+                    {workEmail.includes('@') && (
+                      <span
+                        className={`font-mono text-[11px] ${
+                          domainMatches ? 'text-[#008A5C]' : 'text-light-tertiary'
+                        }`}
+                      >
+                        {domainMatches
+                          ? `Matches @${targetDomain}`
+                          : `Does not match @${targetDomain} (DNS recommended)`}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="claim-email"
+                    type="email"
+                    required
+                    value={workEmail}
+                    onChange={(e) => setWorkEmail(e.target.value)}
+                    placeholder={`you@${targetDomain || 'company.com'}`}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="claim-method" className="font-label text-label-md">
+                    Verification Method
+                  </label>
+                  <select
+                    id="claim-method"
+                    value={verificationMethod}
+                    onChange={(e) => setVerificationMethod(e.target.value as 'dns' | 'editorial')}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
+                  >
+                    <option value="dns">DNS TXT Record (Instant self-verification)</option>
+                    <option value="editorial">Editorial Team Manual Review</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="claim-notes" className="font-label text-label-md">
+                    Verification Notes (Optional)
+                  </label>
+                  <input
+                    id="claim-notes"
+                    type="text"
+                    maxLength={800}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Official LinkedIn / support portal link or company registration ref..."
+                    className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Missing your site completely?{' '}
+                  <Link href="/submit?mode=profile" className="text-light-primary hover:underline">
+                    Submit a new profile for review →
+                  </Link>
+                </span>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md disabled:opacity-60"
+                >
+                  {submitting ? 'Submitting Claim...' : 'Request Profile Ownership'}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
       )}
 
       {/* User's Active & Pending Claims */}

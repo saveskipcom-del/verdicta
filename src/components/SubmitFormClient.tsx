@@ -252,7 +252,10 @@ export function SubmitFormClient({
       </div>
 
       {mode === 'claim' ? (
-        <ClaimProfileClient initialProductSlug={matchedInitial} products={catalog} />
+        <ClaimProfileClient
+          initialProductSlug={hasExplicitProduct ? initialProductSlug : undefined}
+          products={catalog}
+        />
       ) : mode === 'review' && reviewStep === 'search' ? (
         <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,7 +379,7 @@ export function SubmitFormClient({
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
-                      {item.userRating.toFixed(1)} ★
+                      {item.userReviewCount > 0 ? `${item.userRating.toFixed(1)} ★` : 'First Verdict'}
                     </span>
                   </button>
                 ))}
