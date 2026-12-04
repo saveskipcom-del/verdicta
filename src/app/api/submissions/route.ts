@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       );
       if (!captchaResult.ok) {
         return NextResponse.json(
-          { error: captchaResult.error || 'Please complete Google reCAPTCHA verification.' },
+          { error: captchaResult.error || 'Please complete the security verification check.' },
           { status: 400 }
         );
       }
@@ -127,8 +127,8 @@ export async function POST(request: Request) {
           review,
           persisted,
           message: persisted
-            ? 'Your verified review has been saved to Cloudflare D1.'
-            : 'Your community review has been recorded.',
+            ? 'Thank you! Your verified review has been published.'
+            : 'Thank you! Your review has been recorded.',
         },
         { status: 201 }
       );
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
         id,
         persisted,
         message: persisted
-          ? `${productName} has been saved to Cloudflare D1 and queued for Verdicta Lab evaluation.`
+          ? `${productName} has been submitted and queued for Verdicta Lab evaluation.`
           : `${productName} has been queued for Verdicta Lab evaluation.`,
       },
       { status: 201 }

@@ -6,7 +6,7 @@ import { JsonLd } from '@/components/JsonLd';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Privacy Policy',
   description:
-    'Verdicta Privacy Policy: how we store account credentials, community reviews, HttpOnly cookies, anti-spam hashes, and your data deletion rights.',
+    'Verdicta Privacy Policy: how we protect account credentials, community reviews, essential security cookies, anti-abuse checks, and data deletion rights.',
   path: '/privacy',
 });
 
@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
   const jsonLd = buildEditorialPageJsonLd({
     name: 'Privacy Policy | Verdicta',
     description:
-      'Verdicta Privacy Policy covering account security, PBKDF2 password hashing, Google reCAPTCHA v2, HttpOnly cookies, and data deletion controls.',
+      'Verdicta Privacy Policy covering account security, essential cookies, anti-abuse protection, and data deletion controls.',
     path: '/privacy',
     breadcrumbName: 'Privacy Policy',
     pageType: 'WebPage',
@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-5 flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant">
               <li>
-                <strong>Account &amp; Profile Details:</strong> Full name, email address, account role (<code className="font-mono text-mono-sm">user</code> or <code className="font-mono text-mono-sm">owner</code>), optional job title, and PBKDF2-SHA256 salted password hashes (plaintext passwords are never stored).
+                <strong>Account &amp; Profile Details:</strong> Full name, email address, account role (<code className="font-mono text-mono-sm">user</code> or <code className="font-mono text-mono-sm">owner</code>), optional job title, and securely encrypted credentials (plaintext passwords are never stored).
               </li>
               <li>
                 <strong>Published Reviews &amp; Claims:</strong> Star ratings, review text, pros/cons, experience month, official company replies, and work emails submitted when claiming a business profile via{' '}
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
                 .
               </li>
               <li>
-                <strong>Anti-Abuse Telemetry:</strong> One-way SHA-256 IP hashes used strictly for rate-limiting, deduplicating helpful votes/flags, and audit logging.
+                <strong>Anti-Abuse Telemetry:</strong> Anonymized network identifiers used strictly for rate-limiting, preventing duplicate votes or flags, and platform security.
               </li>
               <li>
                 <strong>Contact &amp; Newsletter Submissions:</strong> Inquiries sent through{' '}
@@ -80,16 +80,16 @@ export default function PrivacyPolicyPage() {
               2. Cookies &amp; Session Security
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              We use essential <code className="font-mono text-mono-sm">HttpOnly</code>, <code className="font-mono text-mono-sm">Secure</code>, <code className="font-mono text-mono-sm">SameSite=Lax</code> HMAC-signed cookies (<code className="font-mono text-mono-sm">verdicta_user_session</code> and <code className="font-mono text-mono-sm">verdicta_reviewer</code>) across <code className="font-mono text-mono-sm">.verdicta.org</code> solely to maintain authenticated sessions and prevent duplicate voting. We do not use third-party advertising trackers or cross-site behavioral ad networks.
+              We use strictly necessary security session cookies across <code className="font-mono text-mono-sm">.verdicta.org</code> solely to maintain authenticated sessions and prevent duplicate voting. We do not use third-party advertising trackers or cross-site behavioral ad networks.
             </p>
           </section>
 
           <section className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-headline-sm text-light-on-surface">
-              3. Google reCAPTCHA v2 Protection
+              3. Automated Security &amp; Anti-Abuse Verification
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Community review submission forms use Google reCAPTCHA v2 to block automated spam and coordinated review manipulation. Your interaction with the reCAPTCHA widget is subject to the Google Privacy Policy and Terms of Service.
+              Community review submission forms use automated human-verification checks to block spam bots and coordinated review manipulation while preserving authentic user feedback.
             </p>
           </section>
 

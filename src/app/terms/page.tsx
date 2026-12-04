@@ -75,7 +75,7 @@ export default function TermsOfServicePage() {
               <Link href="/reviewer-guidelines" className="text-light-primary hover:underline">
                 Reviewer Guidelines
               </Link>
-              . Strictly prohibited activities include: posting paid, coerced, or undisclosed affiliate/employee self-reviews; submitting defamatory falsehoods, doxxing, or malware links; attempting to bypass Google reCAPTCHA or rate limits; and coordinating review bombing campaigns.
+              . Strictly prohibited activities include: posting paid, coerced, or undisclosed affiliate/employee self-reviews; submitting defamatory falsehoods, doxxing, or malware links; attempting to bypass security verification or submission rate limits; and coordinating review bombing campaigns.
             </p>
           </section>
 

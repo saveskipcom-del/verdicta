@@ -346,10 +346,10 @@ export default async function HomePage() {
               </span>
             </span>
             <h3 className="font-headline text-headline-sm text-light-on-surface">
-              Benchmark &amp; CAPTCHA-backed
+              Account &amp; Experience Verified
             </h3>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Every review submission is protected by Google reCAPTCHA v2, D1 rate limits, and real practitioner experience dates.
+              Every review is tied to a signed-in account, verified against automated abuse, and linked to real experience dates.
             </p>
           </div>
 
@@ -363,7 +363,7 @@ export default async function HomePage() {
               Zero pay-to-remove
             </h3>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Companies cannot pay to hide critical feedback. Claimed owners can verify via DNS TXT and post public responses transparently.
+              Companies cannot pay to remove critical feedback. Verified businesses can claim their profile and post official public responses.
             </p>
           </div>
 

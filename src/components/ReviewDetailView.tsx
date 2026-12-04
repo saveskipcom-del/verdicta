@@ -14,6 +14,7 @@ import {
   UserReviewsSection,
 } from '@/components/ReviewDetailClient';
 import { TrustStars } from '@/components/TrustStars';
+import { ShareProfileBar } from '@/components/ShareProfileBar';
 
 interface ReviewDetailViewProps {
   review: ProductReview;
@@ -392,7 +393,7 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                     {review.userReviews.filter((r) => Boolean(r.replyText)).length} posted
                   </strong>
                 </li>
-                <li>• Spam protection: Google reCAPTCHA v2 &amp; community flagging active</li>
+                <li>• Review integrity: Automated abuse detection &amp; community moderation active</li>
               </ul>
               {!review.claimed && (
                 <a
@@ -403,6 +404,12 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                 </a>
               )}
             </div>
+
+            <ShareProfileBar
+              name={review.name}
+              title={seoHeadline}
+              url={getReviewPublicUrl(review)}
+            />
           </aside>
         </div>
 

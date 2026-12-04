@@ -177,7 +177,7 @@ export function AdminConsoleClient() {
       body: JSON.stringify({ type, id, ...payload }),
     });
     if (res.ok) {
-      showToast('Updated in Cloudflare D1.');
+      showToast('Updated successfully.');
       await loadAdminData();
     }
   }
@@ -201,7 +201,7 @@ export function AdminConsoleClient() {
     const qs = id ? `?type=${type}&id=${encodeURIComponent(id)}` : `?type=${type}`;
     const res = await fetch(`/api/admin/data${qs}`, { method: 'DELETE' });
     if (res.ok) {
-      showToast(type === 'rate_limits' ? 'Rate limits cleared.' : 'Deleted from Cloudflare D1.');
+      showToast(type === 'rate_limits' ? 'Rate limits cleared.' : 'Deleted successfully.');
       await loadAdminData();
     }
   }
@@ -262,7 +262,7 @@ export function AdminConsoleClient() {
     }
     const res = await fetch(`/api/admin/profiles/${slug}`, { method: 'DELETE' });
     if (res.ok) {
-      showToast(`Deleted ${name} from Cloudflare D1.`);
+      showToast(`Deleted ${name} from catalog.`);
       await loadAdminData();
     }
   }
@@ -449,7 +449,7 @@ export function AdminConsoleClient() {
           Editorial Sign-In
         </h2>
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          Protected by HMAC-SHA256 HttpOnly sessions and D1 rate limiting.
+          Protected by signed security sessions and automated rate limiting.
         </p>
         {authError && (
           <div className="p-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
@@ -618,7 +618,7 @@ export function AdminConsoleClient() {
           <div className="p-gutter-sm rounded border border-light-secondary bg-light-secondary-container/40 text-light-on-secondary-container flex flex-wrap items-center justify-between gap-gutter-sm">
             <span className="font-body text-body-sm">
               <strong>{aiSuccess.name}</strong> ({aiSuccess.editorialScore.toFixed(1)}/10) generated via{' '}
-              <code>{aiSuccess.modelUsed}</code> and saved to Cloudflare D1.
+              <code>{aiSuccess.modelUsed}</code> and published live.
             </span>
             <a
               href={aiSuccess.reviewUrl}
@@ -1578,7 +1578,7 @@ export function AdminConsoleClient() {
           allSlugs={data.products.map((p) => p.slug)}
           onClose={() => setProductModal(null)}
           onSaved={async () => {
-            showToast('Profile review saved to Cloudflare D1.');
+            showToast('Profile review published.');
             await loadAdminData();
           }}
         />

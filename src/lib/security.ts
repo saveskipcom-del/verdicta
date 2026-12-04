@@ -243,7 +243,7 @@ export async function verifyRecaptchaV2Token(
   if (!secret) {
     return {
       ok: false,
-      error: 'reCAPTCHA verification is not configured on the server.',
+      error: 'Human verification service is temporarily unavailable.',
     };
   }
 
@@ -251,7 +251,7 @@ export async function verifyRecaptchaV2Token(
   if (!cleanedToken || cleanedToken.length > 4096) {
     return {
       ok: false,
-      error: 'Please verify that you are not a robot using Google reCAPTCHA.',
+      error: 'Please complete the human verification check before submitting.',
     };
   }
 
@@ -274,7 +274,7 @@ export async function verifyRecaptchaV2Token(
     });
 
     if (!res.ok) {
-      return { ok: false, error: 'reCAPTCHA verification service unavailable. Please try again.' };
+      return { ok: false, error: 'Verification service temporarily unavailable. Please try again.' };
     }
 
     const data = (await res.json()) as {
@@ -286,7 +286,7 @@ export async function verifyRecaptchaV2Token(
     if (!data.success) {
       return {
         ok: false,
-        error: 'Google reCAPTCHA verification failed. Please check the box and try again.',
+        error: 'Security verification failed. Please complete the check and try again.',
       };
     }
 
@@ -298,7 +298,7 @@ export async function verifyRecaptchaV2Token(
         h === 'localhost' ||
         h === '127.0.0.1';
       if (!allowedHost) {
-        return { ok: false, error: 'reCAPTCHA token hostname mismatch.' };
+        return { ok: false, error: 'Security verification check could not be validated. Please refresh and try again.' };
       }
     }
 
@@ -306,7 +306,7 @@ export async function verifyRecaptchaV2Token(
   } catch {
     return {
       ok: false,
-      error: 'Timed out verifying Google reCAPTCHA. Please try again.',
+      error: 'Security verification timed out. Please try again.',
     };
   }
 }

@@ -75,7 +75,7 @@ export default async function AboutPage() {
               {totalUserRatings.toLocaleString()}+
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-              Account-verified community scores protected by reCAPTCHA v2 anti-bot checks.
+              Account-verified community scores backed by real experience validation.
             </p>
           </div>
           <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card">
@@ -124,7 +124,7 @@ export default async function AboutPage() {
               3. Account &amp; Anti-Abuse Accountability
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Anonymous throwaway spam is blocked: reviewers must register a Verdicta account and pass Google reCAPTCHA v2 verification, ensuring honest reviewers retain full control to edit or remove their reviews inside{' '}
+              Anonymous throwaway spam is blocked: reviewers must register a Verdicta account and complete automated security verification, ensuring honest reviewers retain full control to edit or remove their reviews inside{' '}
               <Link href="/my-reviews" className="text-light-primary hover:underline">
                 My Reviews
               </Link>
@@ -134,10 +134,10 @@ export default async function AboutPage() {
 
           <article className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-2">
             <h2 className="font-headline text-headline-sm text-light-on-surface">
-              4. Open Edge Architecture
+              4. Global Real-Time Reliability
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Verdicta runs natively on global Cloudflare Workers &amp; D1 with instant live{' '}
+              Verdicta is engineered for fast global availability with instant live{' '}
               <Link href="/reviews" className="text-light-primary hover:underline">
                 Trust Index queries
               </Link>{' '}

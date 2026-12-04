@@ -470,7 +470,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
     e.preventDefault();
     if (!authorName.trim() || !comment.trim() || submitting) return;
     if (!recaptchaToken) {
-      setSubmitError('Please check "I\'m not a robot" (Google reCAPTCHA) before publishing.');
+      setSubmitError('Please complete the verification checkbox before publishing.');
       return;
     }
     setSubmitting(true);

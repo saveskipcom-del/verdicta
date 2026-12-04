@@ -224,58 +224,60 @@ TARGET WEBSITE SNAPSHOT:
 - Homepage Text Excerpt: ${snapshot.bodyExcerpt || '(unavailable)'}
 - Pricing Page Text Excerpt: ${snapshot.pricingExcerpt || '(unavailable)'}
 
-REQUIRED JSON SCHEMA:
+REQUIRED JSON SCHEMA (Optimized for Google Search Rich Snippets & E-E-A-T):
 {
-  "name": "Short canonical brand/product name (2-40 chars, e.g. 'Figma', 'Stripe', 'Raycast')",
-  "slug": "lowercase hyphenated url slug derived from product name (e.g. 'figma', 'stripe', 'vercel-v0')",
+  "name": "Short canonical brand/business/website name (2-40 chars, e.g. 'Figma', 'Stripe', 'Chewy')",
+  "slug": "lowercase hyphenated url slug derived from brand name (e.g. 'figma', 'stripe', 'chewy')",
   "category": "MUST be exactly one of: ${categorySlugs}",
-  "subCategory": "2-4 word sub-category (e.g. 'Collaborative UI Design', 'Developer Payments API', 'Edge Deployment')",
-  "tagline": "SEO-friendly H1 review headline starting cleanly with '<Name> Review:' (e.g. 'Figma Review: Collaborative UI Design Put to the Test' or 'Stripe Review: The Gold Standard for Payment APIs', max 115 chars)",
-  "summary": "Balanced 2-sentence overview of what the product does and who it serves (max 340 chars)",
-  "editorialVerdict": "Concise analyst verdict paragraph (max 650 chars)",
+  "subCategory": "Pick the closest official specialty name inside the chosen category (e.g. 'Internet & Software', 'Banking & Money', 'Pet Stores', 'Malls & Marketplaces')",
+  "tagline": "High-CTR SEO H1 headline starting cleanly with '<Name> Review (2026):' (~55-85 chars, e.g. 'Figma Review (2026): Collaborative Design Pricing, Pros & Cons')",
+  "summary": "Google SERP meta description sweet spot (135-160 chars) including <Name>, core value proposition, pricing cue, and who it serves",
+  "editorialVerdict": "Concise, authoritative analyst verdict paragraph (max 650 chars)",
   "editorialScore": 8.8,
   "startingPrice": "Concise starting price string, e.g. '$0 / mo', '$12 / seat / mo', '$20 / mo', or 'Usage-based'",
   "startingPriceNumeric": 0,
   "hasFreeTier": true,
   "isOpenSource": false,
-  "platforms": "Comma-separated platforms, e.g. 'Web, macOS, Windows, API'",
+  "platforms": "Comma-separated availability, e.g. 'Web, macOS, Windows, iOS, Android'",
   "bestFor": "Short ideal-customer description, e.g. 'Product teams & SaaS builders'",
   "badge": "Optional short editorial badge like 'Editor Pick' or 'Top Rated' or empty string ''",
   "readTime": "e.g. '8 min read'",
-  "heroImageAlt": "Descriptive alt text for the product review hero",
-  "pros": ["4-5 specific concrete strengths"],
-  "cons": ["3-4 realistic trade-offs or limitations"],
+  "heroImageAlt": "Descriptive SEO alt text including brand name and offering",
+  "pros": ["4-5 specific, concrete strengths for Google Pros snippet"],
+  "cons": ["3-4 balanced, realistic trade-offs for Google Cons snippet"],
   "benchmarks": [
-    { "criterion": "Metric name (e.g. 'Time to First Value')", "measuredResult": "Concrete result (e.g. '< 5 min onboarding')", "score": 9.0 },
-    { "criterion": "API & Integration Ecosystem", "measuredResult": "...", "score": 8.8 },
+    { "criterion": "Metric 1 (e.g. 'Onboarding & Ease of Use')", "measuredResult": "Concrete observation", "score": 9.0 },
+    { "criterion": "Reliability & Support Speed", "measuredResult": "...", "score": 8.8 },
     { "criterion": "Pricing Transparency", "measuredResult": "...", "score": 8.6 },
-    { "criterion": "Documentation & UX Polish", "measuredResult": "...", "score": 9.1 }
+    { "criterion": "Overall Customer Value", "measuredResult": "...", "score": 9.1 }
   ],
   "pricingTiers": [
     { "name": "Free / Starter", "price": "$0 / mo", "notes": "Key limits and included features" },
-    { "name": "Pro", "price": "$20 / mo", "notes": "Main paid tier highlights" },
-    { "name": "Enterprise", "price": "Custom", "notes": "SSO, SLA, compliance & dedicated support" }
+    { "name": "Pro / Standard", "price": "$20 / mo", "notes": "Main paid tier highlights" },
+    { "name": "Enterprise / Custom", "price": "Custom", "notes": "Dedicated SLA, security & volume terms" }
   ],
   "longFormSections": [
-    { "heading": "<Name> Core Capabilities & Architecture", "body": "2 concise paragraphs (~60-90 words total)" },
-    { "heading": "<Name> Strengths, Trade-offs & Real-World Fit", "body": "2 concise paragraphs (~60-90 words total)" },
-    { "heading": "<Name> Pricing Breakdown & Final Verdict", "body": "2 concise paragraphs (~60-80 words total)" }
+    { "heading": "Is <Name> Legit, Reliable & Worth It in 2026?", "body": "2 concise, factual paragraphs (~70-100 words total)" },
+    { "heading": "<Name> Core Features, Strengths & Real-World Trade-offs", "body": "2 concise, factual paragraphs (~70-100 words total)" },
+    { "heading": "<Name> Pricing Breakdown, Alternatives & Final Verdict", "body": "2 concise, factual paragraphs (~70-90 words total)" }
   ],
   "faqs": [
-    { "question": "Does <Name> offer a free plan?", "answer": "Direct factual answer." },
-    { "question": "Who is <Name> best suited for?", "answer": "Direct factual answer." },
-    { "question": "Is <Name> worth it for growing teams in 2026?", "answer": "Direct factual answer." }
+    { "question": "Is <Name> legit and safe to use?", "answer": "Direct factual answer." },
+    { "question": "How much does <Name> cost? Does it have a free plan?", "answer": "Direct factual answer." },
+    { "question": "What are the main pros and cons of <Name>?", "answer": "Direct factual answer." },
+    { "question": "What are the best alternatives to <Name>?", "answer": "Direct factual answer." }
   ],
   "primaryCompetitorSlug": "Pick the single closest slug from: ${existingSlugs.join(', ') || 'linear'}",
-  "schemaCategory": "One of: WebApplication | SoftwareApplication | DeveloperApplication | DesignApplication"
+  "schemaCategory": "Choose appropriate Schema type: SoftwareApplication | WebApplication | FinancialService | Store | LocalBusiness | Organization | EducationalOrganization | MedicalOrganization"
 }
 
 RULES:
 1. Choose "category" strictly from: ${categoryList}.
-2. Replace <Name> placeholders with the actual product name. Make "tagline" an authoritative SEO review title formatted as "<Product Name> Review: <Strong Value/Verdict Hook>".
-3. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
-4. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Usage-based" with startingPriceNumeric: 0.
-5. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, and free of marketing hype.`;
+2. Replace <Name> placeholders with the actual brand/website name. Make "tagline" an authoritative SEO review H1 title formatted as "<Brand Name> Review (2026): <Clear Value/Verdict Hook>".
+3. Keep "summary" between 135 and 160 characters so Google displays the full meta description cleanly without truncation.
+4. Keep "editorialScore" realistic between 7.2 and 9.6 (one decimal place).
+5. Base facts on the extracted website text first; if pricing is unlisted, estimate clearly or state "Custom / Quote-based" with startingPriceNumeric: 0.
+6. Keep pros, cons, benchmarks, tiers, and FAQs factual, balanced, high-signal, and free of hype.`;
 }
 
 export async function callGeminiJson(

@@ -126,7 +126,7 @@ export function SubmitFormClient({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (mode === 'review' && !recaptchaToken) {
-      setErrorMessage('Please complete the Google reCAPTCHA verification before submitting.');
+      setErrorMessage('Please complete the verification checkbox before submitting.');
       return;
     }
     setSubmitting(true);

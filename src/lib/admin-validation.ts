@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategorySlug } from '@/data/reviews';
+import { CATEGORIES, SITE_URL, type CategorySlug } from '@/data/reviews';
 import type { AdminProductInput } from '@/lib/d1';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
 
@@ -103,8 +103,7 @@ export function parseProductPayload(
         .filter((s) => s.heading && s.body)
     : [];
 
-  const defaultHero =
-    'https://lh3.googleusercontent.com/aida/ALJJyrAQG1s29_bpfVptWEirMoaNvGIegs42Dg1G3yTqoltijyE4iQyR3vn0mc9sMcoQxa39tnLpJwLp-B3Syb0QQo36MjH4uIGVnbSxuzKV766VYIz_VrvVMef-GIko15Saih1_o-ciJL-Zqivfz0DHloCAgiyetIZu9HNnGsDKbgX_1coHJObdD2BR-GMu6ekum7t1keZaRFi_YqhDY55e9cuJD31sTOCbfH8TetDlxuS-56_WU1ZXq6urnlOHBQM';
+  const defaultHero = `${SITE_URL}/og-default.png`;
 
   const rawHero = sanitizeText(body.heroImageUrl, 512);
   const heroCheck = rawHero ? validateSafeHttpUrl(rawHero) : null;
@@ -116,18 +115,18 @@ export function parseProductPayload(
     subCategory: sanitizeText(body.subCategory, 80) || catMeta.shortName,
     category,
     categoryLabel: catMeta.name,
-    tagline: sanitizeText(body.tagline, 180) || `${name} Review: Lab benchmarks and verdict`,
-    summary: sanitizeText(body.summary, 400) || `Independent evaluation of ${name}.`,
+    tagline: sanitizeText(body.tagline, 180) || `${name} Review (2026): Pricing, Pros, Cons & Verdict`,
+    summary: sanitizeText(body.summary, 400) || `Independent evaluation, pricing, and verified user ratings for ${name}.`,
     editorialVerdict:
       sanitizeText(body.editorialVerdict, 1000) ||
-      `${name} delivers strong performance in its category after Verdicta lab testing.`,
+      `${name} delivers solid capabilities in ${catMeta.name} based on Verdicta analysis.`,
     editorialScore: Number(editorialScore.toFixed(1)),
     startingPrice: sanitizeText(body.startingPrice, 40) || `$${startingPriceNumeric} / mo`,
     startingPriceNumeric,
     hasFreeTier: Boolean(body.hasFreeTier),
     isOpenSource: Boolean(body.isOpenSource),
     platforms: sanitizeText(body.platforms, 120) || 'Web',
-    bestFor: sanitizeText(body.bestFor, 120) || 'Teams & builders',
+    bestFor: sanitizeText(body.bestFor, 120) || 'Businesses & everyday users',
     websiteUrl: urlCheck.url,
     affiliateUrl,
     badge: sanitizeText(body.badge, 60) || undefined,
@@ -135,7 +134,7 @@ export function parseProductPayload(
     claimed: Boolean(body.claimed),
     readTime: sanitizeText(body.readTime, 30) || '8 min read',
     heroImageUrl,
-    heroImageAlt: sanitizeText(body.heroImageAlt, 160) || `${name} product overview`,
+    heroImageAlt: sanitizeText(body.heroImageAlt, 160) || `${name} verified profile and review overview`,
     pros: pros.length > 0 ? pros : ['Tested for speed and reliability in Verdicta Lab'],
     cons: cons.length > 0 ? cons : ['Pricing scales with advanced team features'],
     benchmarks:

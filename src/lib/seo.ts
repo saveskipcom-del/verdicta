@@ -15,6 +15,14 @@ export function buildCanonical(pathOrUrl: string): string {
   return `${SITE_URL}${normalized === '/' ? '' : normalized}`;
 }
 
+function resolveSafeOgImage(imageUrl?: string): string {
+  const cleaned = typeof imageUrl === 'string' ? imageUrl.trim() : '';
+  if (cleaned.startsWith('https://') || cleaned.startsWith('http://')) {
+    return cleaned;
+  }
+  return `${SITE_URL}/og-default.png`;
+}
+
 export function buildPageMetadata({
   title,
   description,
@@ -22,6 +30,10 @@ export function buildPageMetadata({
   keywords,
   type = 'website',
   imageUrl,
+  publishedTime,
+  modifiedTime,
+  section,
+  authorName,
   noindex = false,
 }: {
   title: string;
@@ -30,10 +42,14 @@ export function buildPageMetadata({
   keywords?: string[];
   type?: 'website' | 'article';
   imageUrl?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+  section?: string;
+  authorName?: string;
   noindex?: boolean;
 }): Metadata {
   const canonical = buildCanonical(path);
-  const ogImage = imageUrl || `${SITE_URL}/og-default.png`;
+  const ogImage = resolveSafeOgImage(imageUrl);
 
   return {
     title,
@@ -49,6 +65,15 @@ export function buildPageMetadata({
       siteName: 'Verdicta',
       type,
       locale: 'en_US',
+      ...(type === 'article'
+        ? {
+            publishedTime,
+            modifiedTime: modifiedTime || publishedTime,
+            section,
+            authors: authorName ? [authorName] : ['Verdicta Editorial Lab'],
+            tags: keywords?.slice(0, 8),
+          }
+        : {}),
       images: [
         {
           url: ogImage,
@@ -60,9 +85,16 @@ export function buildPageMetadata({
     },
     twitter: {
       card: 'summary_large_image',
+      site: '@verdictaindex',
+      creator: '@verdictaindex',
       title,
       description,
-      images: [ogImage],
+      images: [
+        {
+          url: ogImage,
+          alt: title,
+        },
+      ],
     },
     robots: noindex
       ? {
@@ -83,23 +115,60 @@ export function buildPageMetadata({
   };
 }
 
+function resolveSchemaEntityType(r: ProductReview): string {
+  switch (r.category) {
+    case 'electronics-technology':
+      return r.schemaCategory || 'SoftwareApplication';
+    case 'money-insurance':
+      return 'FinancialService';
+    case 'shopping-fashion':
+      return 'Store';
+    case 'restaurants-bars':
+      return 'Restaurant';
+    case 'health-medical':
+      return 'MedicalOrganization';
+    case 'education-training':
+      return 'EducationalOrganization';
+    case 'legal-services-government':
+      return 'LegalService';
+    case 'travel-vacation':
+      return 'TravelAgency';
+    case 'home-services':
+    case 'beauty-well-being':
+    case 'animals-pets':
+    case 'vehicles-transportation':
+    case 'construction-manufacturing':
+      return 'LocalBusiness';
+    default:
+      return 'Organization';
+  }
+}
+
 function buildSoftwareAppNode(r: ProductReview) {
   const reviewUrl = getReviewPublicUrl(r);
+  const entityType = resolveSchemaEntityType(r);
+  const isSoftware =
+    entityType.includes('Application') || r.category === 'electronics-technology';
+
   return {
-    '@type': 'SoftwareApplication',
-    '@id': `${reviewUrl}/#software`,
+    '@type': entityType,
+    '@id': `${reviewUrl}/#entity`,
     name: r.name,
     description: r.summary,
-    image: r.heroImageUrl,
-    applicationCategory: r.schemaCategory,
-    operatingSystem: r.platforms,
+    image: resolveSafeOgImage(r.heroImageUrl),
     url: r.websiteUrl,
-    offers: {
-      '@type': 'Offer',
-      price: String(r.startingPriceNumeric),
-      priceCurrency: 'USD',
-      availability: 'https://schema.org/OnlineOnly',
-    },
+    ...(isSoftware
+      ? {
+          applicationCategory: r.schemaCategory || 'WebApplication',
+          operatingSystem: r.platforms,
+          offers: {
+            '@type': 'Offer',
+            price: String(r.startingPriceNumeric),
+            priceCurrency: 'USD',
+            availability: 'https://schema.org/OnlineOnly',
+          },
+        }
+      : {}),
     ...(r.userReviewCount > 0
       ? {
           aggregateRating: {
@@ -110,6 +179,23 @@ function buildSoftwareAppNode(r: ProductReview) {
             ratingCount: r.userReviewCount,
             reviewCount: r.userReviewCount,
           },
+        }
+      : {}),
+    ...(r.userReviews && r.userReviews.length > 0
+      ? {
+          review: r.userReviews.slice(0, 5).map((ur) => ({
+            '@type': 'Review',
+            author: { '@type': 'Person', name: ur.author },
+            name: ur.title || `${ur.author}'s review of ${r.name}`,
+            reviewBody: ur.comment,
+            datePublished: ur.date,
+            reviewRating: {
+              '@type': 'Rating',
+              ratingValue: String(ur.rating),
+              bestRating: '5',
+              worstRating: '1',
+            },
+          })),
         }
       : {}),
   };
@@ -129,6 +215,12 @@ export function buildOrganizationNode() {
       height: 512,
     },
     publishingPrinciples: `${SITE_URL}/editorial-policy`,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      url: `${SITE_URL}/contact`,
+      availableLanguage: ['English'],
+    },
   };
 }
 

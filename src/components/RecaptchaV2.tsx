@@ -114,7 +114,7 @@ export function RecaptchaV2({ onVerify, resetTrigger = 0 }: RecaptchaV2Props) {
       <div ref={containerRef} className="min-h-[78px]" />
       <noscript>
         <p className="font-body text-body-sm text-light-error">
-          JavaScript is required to complete Google reCAPTCHA verification.
+          JavaScript is required to complete human security verification.
         </p>
       </noscript>
     </div>

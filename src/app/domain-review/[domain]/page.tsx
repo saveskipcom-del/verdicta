@@ -26,23 +26,30 @@ export async function generateMetadata({
   }
 
   return buildPageMetadata({
-    title: `${review.name} (${review.websiteDomain}) Review — ${review.editorialScore.toFixed(
+    title: `${review.name} (${review.websiteDomain}) Review (2026) — ${review.editorialScore.toFixed(
       1
     )}/10 Verdict & ${review.userReviewCount.toLocaleString()} User Ratings`,
-    description: `In-depth ${review.name} (${review.websiteDomain}) review: ${review.editorialScore.toFixed(
+    description: `${review.name} (${review.websiteDomain}) independent review: ${review.editorialScore.toFixed(
       1
     )}/10 editorial score, ${review.userRating.toFixed(
       1
-    )}/5 user rating, pros and cons, pricing breakdown, and lab benchmarks.`,
+    )}/5 user TrustScore, verified pros & cons, pricing tiers, and real user feedback.`,
     path: getReviewPublicUrl(review),
     type: 'article',
     imageUrl: review.heroImageUrl,
+    publishedTime: review.updatedIso,
+    modifiedTime: review.updatedIso,
+    section: review.categoryLabel,
+    authorName: review.author.name,
     keywords: [
       `${review.name} review`,
+      `${review.name} reviews 2026`,
+      `is ${review.name} legit`,
       `${review.websiteDomain} review`,
       `${review.name} pricing`,
       `${review.name} alternatives`,
       review.categoryLabel,
+      review.subCategory,
     ],
   });
 }
