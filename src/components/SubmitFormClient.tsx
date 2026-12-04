@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type ProductReview } from '@/data/reviews';
+import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
+import type { PublicUser } from '@/lib/d1';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker } from '@/components/TrustStars';
 import { ClaimProfileClient } from '@/components/ClaimProfileClient';
@@ -19,11 +20,21 @@ export function SubmitFormClient({
   products,
 }: SubmitFormClientProps) {
   const catalog = products && products.length > 0 ? products : PRODUCT_REVIEWS;
-  const matchedInitial =
+  const hasExplicitProduct = Boolean(
     initialProductSlug && catalog.some((p) => p.slug === initialProductSlug)
-      ? initialProductSlug
-      : catalog[0]?.slug || 'linear';
+  );
+  const matchedInitial = hasExplicitProduct
+    ? initialProductSlug!
+    : catalog[0]?.slug || 'linear';
   const [mode, setMode] = useState<'review' | 'product' | 'claim'>(initialMode);
+  const [reviewStep, setReviewStep] = useState<'search' | 'write'>(
+    hasExplicitProduct ? 'write' : 'search'
+  );
+  const [siteSearchQuery, setSiteSearchQuery] = useState('');
+  const [siteSearchCategory, setSiteSearchCategory] = useState<CategorySlug | 'all'>('all');
+  const [authUser, setAuthUser] = useState<PublicUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -44,23 +55,58 @@ export function SubmitFormClient({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/reviews/my')
-      .then(
-        (res) =>
-          (res.ok ? res.json() : null) as Promise<{
-            profile?: { displayName?: string; roleTitle?: string } | null;
-          } | null>
-      )
-      .then((data) => {
-        if (!active || !data?.profile?.displayName) return;
-        setAuthorName((prev) => prev || data.profile?.displayName || '');
-        setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
-      })
-      .catch(() => {});
+    function loadSession() {
+      fetch('/api/reviews/my', { cache: 'no-store' })
+        .then(
+          (res) =>
+            (res.ok ? res.json() : null) as Promise<{
+              user?: PublicUser | null;
+              profile?: { displayName?: string; roleTitle?: string } | null;
+            } | null>
+        )
+        .then((data) => {
+          if (!active) return;
+          setAuthUser(data?.user || null);
+          setAuthChecked(true);
+          if (data?.user) {
+            setAuthorName((prev) => prev || data.user?.name || '');
+            setAuthorRole((prev) => prev || data.user?.roleTitle || '');
+          } else if (data?.profile?.displayName) {
+            setAuthorName((prev) => prev || data.profile?.displayName || '');
+            setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
+          }
+        })
+        .catch(() => {
+          if (active) setAuthChecked(true);
+        });
+    }
+    loadSession();
+    window.addEventListener('verdicta-auth-changed', loadSession);
     return () => {
       active = false;
+      window.removeEventListener('verdicta-auth-changed', loadSession);
     };
   }, []);
+
+  const selectedProfile = useMemo(
+    () => catalog.find((p) => p.slug === productSlug) || catalog[0],
+    [catalog, productSlug]
+  );
+
+  const matchingSites = useMemo(() => {
+    const q = siteSearchQuery.trim().toLowerCase();
+    return catalog
+      .filter((item) => {
+        if (siteSearchCategory !== 'all' && item.category !== siteSearchCategory) {
+          return false;
+        }
+        if (!q) return true;
+        return `${item.name} ${item.websiteDomain} ${item.subCategory} ${item.categoryLabel} ${item.slug}`
+          .toLowerCase()
+          .includes(q);
+      })
+      .slice(0, 12);
+  }, [catalog, siteSearchQuery, siteSearchCategory]);
 
   // Product state
   const [productName, setProductName] = useState('');
@@ -196,8 +242,188 @@ export function SubmitFormClient({
 
       {mode === 'claim' ? (
         <ClaimProfileClient initialProductSlug={matchedInitial} products={catalog} />
+      ) : mode === 'review' && reviewStep === 'search' ? (
+        <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-mono text-mono-sm text-light-primary uppercase">
+                Step 1 of 2 · Find Site or Tool
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Which website or software are you reviewing?
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMode('product')}
+              className="font-label text-label-sm text-light-primary hover:underline"
+            >
+              Site missing? Submit new site →
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-gutter-sm">
+            <div className="relative flex-1">
+              <span
+                className="material-symbols-outlined text-[20px] text-light-outline absolute left-3 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                value={siteSearchQuery}
+                onChange={(e) => setSiteSearchQuery(e.target.value)}
+                placeholder="Search by brand name, domain (e.g. linear.app), or category..."
+                aria-label="Search site to review"
+                className="w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-10 pr-4 py-2.5 text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSiteSearchCategory('all')}
+                className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
+                  siteSearchCategory === 'all'
+                    ? 'bg-light-primary text-light-on-primary border-light-primary'
+                    : 'border-light-outline-variant text-light-on-surface-variant'
+                }`}
+              >
+                All
+              </button>
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.slug}
+                  type="button"
+                  onClick={() => setSiteSearchCategory(c.slug)}
+                  className={`px-3 py-1.5 rounded-full border font-label text-label-sm shrink-0 ${
+                    siteSearchCategory === c.slug
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'border-light-outline-variant text-light-on-surface-variant'
+                  }`}
+                >
+                  {c.shortName}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {matchingSites.length === 0 ? (
+            <div className="p-gutter-lg rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div>
+                <p className="font-headline text-headline-sm">No matching site found for &ldquo;{siteSearchQuery}&rdquo;</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Add it to our index first so Verdicta Lab can verify and create its wildcard review page.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProductName(siteSearchQuery);
+                  setMode('product');
+                }}
+                className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+              >
+                Add &ldquo;{siteSearchQuery || 'site'}&rdquo; →
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+              {matchingSites.map((item) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  onClick={() => {
+                    setProductSlug(item.slug);
+                    setReviewStep('write');
+                    setResultMessage(null);
+                    setErrorMessage(null);
+                  }}
+                  className="text-left p-4 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-primary hover:shadow-card transition-all flex items-center justify-between gap-3 group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-variant text-light-primary font-headline font-bold shrink-0">
+                      {item.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary truncate">
+                        {item.name}
+                      </div>
+                      <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                        {item.websiteDomain} · {item.categoryLabel}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold shrink-0">
+                    {item.userRating.toFixed(1)} ★
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <>
+          {mode === 'review' && selectedProfile && (
+            <div className="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-primary text-white font-headline font-bold shrink-0">
+                  {selectedProfile.name.slice(0, 1).toUpperCase()}
+                </span>
+                <div>
+                  <span className="font-mono text-[11px] text-light-primary uppercase block">
+                    Step 2 of 2 · Writing Review For
+                  </span>
+                  <div className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                    {selectedProfile.name}{' '}
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                      ({selectedProfile.websiteDomain})
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewStep('search')}
+                className="px-3.5 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary font-label text-label-sm"
+              >
+                ← Change site
+              </button>
+            </div>
+          )}
+
+          {mode === 'review' && !authChecked && (
+            <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface-variant">
+              Checking your account session...
+            </div>
+          )}
+
+          {mode === 'review' && authChecked && !authUser && (
+            <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                  Sign in required to publish your {selectedProfile?.name} review
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
+                  Every Verdicta community review is tied to an authenticated account so readers can trust real reviewers and you can edit or delete your review anytime.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  href={`/auth?mode=signin&redirect=${encodeURIComponent(`/submit?mode=review&product=${productSlug}`)}`}
+                  className="px-4 py-2 rounded-lg border border-light-outline-variant hover:border-light-primary font-label text-label-md"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href={`/auth?mode=signup&redirect=${encodeURIComponent(`/submit?mode=review&product=${productSlug}`)}`}
+                  className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
+                >
+                  Create Free Account
+                </Link>
+              </div>
+            </div>
+          )}
 
       {resultMessage && (
         <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container flex items-center justify-between gap-gutter-md">
@@ -227,9 +453,10 @@ export function SubmitFormClient({
         </div>
       )}
 
+      {(mode === 'product' || (mode === 'review' && authChecked && Boolean(authUser))) && (
       <form
         onSubmit={handleSubmit}
-        className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
+        className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-md"
       >
         <input
           type="text"
@@ -242,24 +469,7 @@ export function SubmitFormClient({
         />
         {mode === 'review' ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="sub-product" className="font-label text-label-md text-light-on-surface">
-                  Profile
-                </label>
-                <select
-                  id="sub-product"
-                  value={productSlug}
-                  onChange={(e) => setProductSlug(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
-                >
-                  {catalog.map((r) => (
-                    <option key={r.slug} value={r.slug}>
-                      {r.name} ({r.subCategory})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-1">
                 <label className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
                   TrustRating (1–5 ★)
@@ -268,6 +478,11 @@ export function SubmitFormClient({
                   <InteractiveStarPicker value={rating} onChange={setRating} />
                 </div>
               </div>
+              {authUser && (
+                <div className="px-3 py-1.5 rounded-full bg-light-surface-container-low font-body text-body-sm text-light-on-surface-variant">
+                  Posting as <strong>{authUser.name}</strong> ({authUser.email})
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
@@ -507,6 +722,7 @@ export function SubmitFormClient({
           </button>
         </div>
       </form>
+      )}
         </>
       )}
     </div>

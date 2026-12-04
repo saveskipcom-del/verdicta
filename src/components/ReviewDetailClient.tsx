@@ -270,7 +270,9 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Verified Profile Owner / Admin Official Reply state
+  // Verified Profile Owner / Admin Official Reply state & Sign-in user state
+  const [authUser, setAuthUser] = useState<PublicUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [canOfficialReply, setCanOfficialReply] = useState(false);
   const [officialReplyingId, setOfficialReplyingId] = useState<string | null>(null);
   const [officialReplyText, setOfficialReplyText] = useState('');
@@ -294,7 +296,13 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             } | null>
         )
         .then((data) => {
-          if (!active || !data) return;
+          if (!active) return;
+          if (!data) {
+            setAuthChecked(true);
+            return;
+          }
+          setAuthUser(data.user || null);
+          setAuthChecked(true);
           if (data.ownedReviewIds) {
             const map: Record<string, boolean> = {};
             for (const id of data.ownedReviewIds) map[id] = true;
@@ -310,7 +318,10 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             for (const id of data.flaggedReviewIds) map[id] = true;
             setFlaggedIds(map);
           }
-          if (data.profile?.displayName) {
+          if (data.user) {
+            setAuthorName((prev) => prev || data.user?.name || '');
+            setAuthorRole((prev) => prev || data.user?.roleTitle || '');
+          } else if (data.profile?.displayName) {
             setAuthorName((prev) => prev || data.profile?.displayName || '');
             setAuthorRole((prev) => prev || data.profile?.roleTitle || '');
           }
@@ -320,7 +331,9 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
           );
           setCanOfficialReply(isAllowedReply);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active) setAuthChecked(true);
+        });
     }
 
     loadContext();
@@ -833,7 +846,37 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         </div>
       )}
 
-      {showForm && (
+      {showForm &&
+        (!authChecked ? (
+          <div className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface-variant">
+            Checking your account session...
+          </div>
+        ) : !authUser ? (
+          <div className="p-gutter-lg rounded-md border border-light-primary/35 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                Sign in required to review {review.name}
+              </h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                We require an authenticated Verdicta account to keep reviews genuine and let you edit or delete your review anytime.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={`${SITE_URL}/auth?mode=signin&redirect=${encodeURIComponent(`${getReviewPublicUrl(review)}#user-reviews`)}`}
+                className="px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md hover:border-light-primary"
+              >
+                Sign In
+              </a>
+              <a
+                href={`${SITE_URL}/auth?mode=signup&redirect=${encodeURIComponent(`${getReviewPublicUrl(review)}#user-reviews`)}`}
+                className="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
+              >
+                Create Free Account
+              </a>
+            </div>
+          </div>
+        ) : (
         <form
           onSubmit={handleAddReview}
           className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-md"
@@ -1053,7 +1096,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             </div>
           </div>
         </form>
-      )}
+        ))}
 
       {/* Search + Sort + Filter Chips */}
       <div className="flex flex-col gap-gutter-sm">

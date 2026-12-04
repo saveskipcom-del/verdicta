@@ -105,8 +105,12 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
       );
       router.refresh();
 
-      if (redirectTo && redirectTo.startsWith('/')) {
-        router.push(redirectTo);
+      if (redirectTo) {
+        if (redirectTo.startsWith('/')) {
+          router.push(redirectTo);
+        } else if (typeof window !== 'undefined') {
+          window.location.href = redirectTo;
+        }
       }
     } catch {
       setError('Network error while authenticating.');

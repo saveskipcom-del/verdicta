@@ -21,7 +21,25 @@ export default async function AuthPage({
   const { mode, role, redirect } = await searchParams;
   const initialMode = mode === 'signup' ? 'signup' : 'signin';
   const initialRole = role === 'owner' ? 'owner' : 'user';
-  const redirectTo = typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/my-reviews';
+  let redirectTo = '/my-reviews';
+  if (typeof redirect === 'string') {
+    if (redirect.startsWith('/') && !redirect.startsWith('//')) {
+      redirectTo = redirect;
+    } else {
+      try {
+        const parsed = new URL(redirect);
+        const h = parsed.hostname.toLowerCase();
+        if (
+          (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+          (h === 'verdicta.org' || h.endsWith('.verdicta.org'))
+        ) {
+          redirectTo = parsed.toString();
+        }
+      } catch {
+        // fallback to /my-reviews
+      }
+    }
+  }
 
   const jsonLd = buildEditorialPageJsonLd({
     name: 'Verdicta Account & Role-Based Sign In',

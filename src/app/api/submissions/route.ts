@@ -43,10 +43,19 @@ export async function POST(request: Request) {
     const mode = body?.mode === 'product' ? 'product' : 'review';
 
     if (mode === 'review') {
+      const authUser = await getAuthenticatedUser(request);
+      if (!authUser) {
+        return NextResponse.json(
+          { error: 'Please sign in or create a Verdicta account before submitting a review.' },
+          { status: 401 }
+        );
+      }
+
       const productSlug = sanitizeText(body.productSlug, 80).toLowerCase();
       const title = sanitizeText(body.title, 120);
-      const authorName = sanitizeText(body.authorName, 80);
-      const authorRole = sanitizeText(body.authorRole, 80);
+      const authorName = sanitizeText(body.authorName, 80) || authUser.name;
+      const authorRole =
+        sanitizeText(body.authorRole, 80) || authUser.roleTitle || 'Verified Reviewer';
       const experienceDate = sanitizeText(body.experienceDate, 32);
       const pros = sanitizeText(body.pros, 300);
       const cons = sanitizeText(body.cons, 300);
@@ -79,23 +88,20 @@ export async function POST(request: Request) {
         );
       }
 
-      const [session, authUser] = await Promise.all([
-        resolveOrCreateReviewerSession(request),
-        getAuthenticatedUser(request),
-      ]);
+      const session = await resolveOrCreateReviewerSession(request);
 
       const { review, persisted } = await insertUserReviewInD1({
         productSlug,
         title: title || undefined,
         author: authorName,
-        role: authorRole || 'Verified User',
+        role: authorRole,
         rating,
         experienceDate: experienceDate || undefined,
         pros: pros || undefined,
         cons: cons || undefined,
         recommended,
         reviewerHash: session.reviewerHash || undefined,
-        userId: authUser?.id || undefined,
+        userId: authUser.id,
         comment,
       });
 
