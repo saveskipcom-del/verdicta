@@ -6,7 +6,10 @@ import type { AdminProductInput as DraftProductInput } from '@/lib/d1';
 import {
   RADAR_FOCUSES,
   RADAR_GEOS,
+  RADAR_TIMEFRAMES,
+  resolveRadarTimeframe,
   type LiveTrendSignalStats,
+  type RadarTimeframeId,
   type RadarTrendItem,
 } from '@/lib/trends-radar';
 import { PaginationBar } from '@/components/PaginationBar';
@@ -27,6 +30,7 @@ export function AdminRadarTab({
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [geo, setGeo] = useState('US');
+  const [timeframe, setTimeframe] = useState<RadarTimeframeId>('now 7-d');
   const [focus, setFocus] = useState('all');
   const [customQuery, setCustomQuery] = useState('');
   const [signalStats, setSignalStats] = useState<LiveTrendSignalStats | null>(null);
@@ -73,6 +77,7 @@ export function AdminRadarTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           geo,
+          timeframe,
           focus,
           customQuery: customQuery.trim() || undefined,
         }),
@@ -305,6 +310,24 @@ export function AdminRadarTab({
             </select>
           </div>
 
+          <div className="md:col-span-2 flex flex-col gap-1">
+            <label htmlFor="radar-timeframe" className="font-label text-label-sm text-light-on-surface-variant">
+              Timeframe
+            </label>
+            <select
+              id="radar-timeframe"
+              value={timeframe}
+              onChange={(e) => setTimeframe(e.target.value as RadarTimeframeId)}
+              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm"
+            >
+              {RADAR_TIMEFRAMES.map((tf) => (
+                <option key={tf.id} value={tf.id}>
+                  {tf.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="md:col-span-3 flex flex-col gap-1">
             <label htmlFor="radar-focus" className="font-label text-label-sm text-light-on-surface-variant">
               Category Focus
@@ -323,9 +346,9 @@ export function AdminRadarTab({
             </select>
           </div>
 
-          <div className="md:col-span-4 flex flex-col gap-1">
+          <div className="md:col-span-3 flex flex-col gap-1">
             <label htmlFor="radar-seed" className="font-label text-label-sm text-light-on-surface-variant">
-              Custom Trend Keyword (Optional)
+              Custom Keyword (Optional)
             </label>
             <input
               id="radar-seed"
@@ -333,16 +356,16 @@ export function AdminRadarTab({
               maxLength={80}
               value={customQuery}
               onChange={(e) => setCustomQuery(e.target.value)}
-              placeholder='e.g. "ai video generator" or "shopify apps"'
+              placeholder='e.g. "ai video" or "shopify"'
               className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-body-sm focus:border-light-primary focus:outline-none"
             />
           </div>
 
-          <div className="md:col-span-3 flex items-end">
+          <div className="md:col-span-2 flex items-end">
             <button
               type="submit"
               disabled={scanning}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md shadow-sm transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md shadow-sm transition-colors whitespace-nowrap"
             >
               <span
                 className={`material-symbols-outlined text-[18px] ${scanning ? 'animate-spin' : ''}`}
@@ -350,7 +373,7 @@ export function AdminRadarTab({
               >
                 {scanning ? 'progress_activity' : 'travel_explore'}
               </span>
-              <span>{scanning ? 'Scanning Trends...' : 'Scan Google Trends'}</span>
+              <span>{scanning ? 'Scanning...' : 'Scan Trends'}</span>
             </button>
           </div>
         </form>
@@ -368,6 +391,9 @@ export function AdminRadarTab({
             </span>
             <span className="px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant">
               Tech Launches: {signalStats.hnTrendingCount}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant">
+              Window: {signalStats.timeframeLabel}
             </span>
             <span className="px-2 py-0.5 rounded bg-light-primary/10 text-light-primary">
               Analyzer: {signalStats.modelUsed}
@@ -475,9 +501,10 @@ export function AdminRadarTab({
                   const liveUrl = item.generatedReviewUrl || item.existingReviewUrl;
                   const catLabel =
                     CATEGORIES.find((c) => c.slug === item.category)?.shortName || item.category;
-                  const trendsExploreUrl = `https://trends.google.com/trends/explore?q=${encodeURIComponent(
-                    item.topic
-                  )}&geo=${encodeURIComponent(item.geo)}`;
+                  const tfMeta = resolveRadarTimeframe(item.timeframe);
+                  const trendsExploreUrl = `https://trends.google.com/trends/explore?date=${encodeURIComponent(
+                    tfMeta.id
+                  )}&q=${encodeURIComponent(item.topic)}&geo=${encodeURIComponent(item.geo)}`;
                   const isBusy = addingId === item.id;
 
                   return (
@@ -560,7 +587,7 @@ export function AdminRadarTab({
                             {item.trendVelocity}
                           </span>
                           <span className="font-mono text-[10px] text-light-on-surface-variant">
-                            {item.sourceSignal} · {item.geo}
+                            {item.sourceSignal} · {item.geo} · {tfMeta.shortLabel}
                           </span>
                         </div>
                       </td>

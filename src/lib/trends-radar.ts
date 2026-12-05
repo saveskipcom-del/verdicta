@@ -2,10 +2,31 @@ import { CATEGORIES, type CategorySlug } from '@/data/reviews';
 import { callGeminiJson } from '@/lib/ai-site-review';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
 
+export type RadarTimeframeId = 'now 4-H' | 'now 1-d' | 'now 7-d' | 'today 1-m' | 'today 12-m';
+
+export const RADAR_TIMEFRAMES: ReadonlyArray<{
+  id: RadarTimeframeId;
+  label: string;
+  shortLabel: string;
+  newsWhen: string;
+  windowSeconds: number;
+}> = [
+  { id: 'now 4-H', label: 'Past 4 Hours', shortLabel: '4h', newsWhen: '4h', windowSeconds: 4 * 3600 },
+  { id: 'now 1-d', label: 'Past 24 Hours', shortLabel: '24h', newsWhen: '1d', windowSeconds: 24 * 3600 },
+  { id: 'now 7-d', label: 'Past 7 Days', shortLabel: '7d', newsWhen: '7d', windowSeconds: 7 * 86400 },
+  { id: 'today 1-m', label: 'Past 30 Days', shortLabel: '30d', newsWhen: '30d', windowSeconds: 30 * 86400 },
+  { id: 'today 12-m', label: 'Past 12 Months', shortLabel: '12m', newsWhen: '1y', windowSeconds: 365 * 86400 },
+];
+
+export function resolveRadarTimeframe(raw?: string | null) {
+  return RADAR_TIMEFRAMES.find((t) => t.id === raw) || RADAR_TIMEFRAMES[2];
+}
+
 export interface RadarTrendItem {
   id: string;
   geo: string;
   focus: string;
+  timeframe: RadarTimeframeId;
   topic: string;
   brandName: string;
   targetUrl: string;
@@ -31,6 +52,7 @@ export interface LiveTrendSignalStats {
   googleSuggestCount: number;
   googleNewsCount: number;
   hnTrendingCount: number;
+  timeframeLabel: string;
   modelUsed: string;
 }
 
@@ -123,7 +145,10 @@ interface GoogleTrendRssEntry {
   newsSource: string;
 }
 
-async function fetchGoogleTrendsRss(geo: string): Promise<GoogleTrendRssEntry[]> {
+async function fetchGoogleTrendsRss(
+  geo: string,
+  timeframe: RadarTimeframeId
+): Promise<GoogleTrendRssEntry[]> {
   try {
     const res = await fetch(`https://trends.google.com/trending/rss?geo=${encodeURIComponent(geo)}`, {
       signal: AbortSignal.timeout(4500),
@@ -136,7 +161,15 @@ async function fetchGoogleTrendsRss(geo: string): Promise<GoogleTrendRssEntry[]>
     const xml = await res.text();
     const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
     const parsed: GoogleTrendRssEntry[] = [];
-    for (const block of items.slice(0, 20)) {
+    const nowMs = Date.now();
+    const maxAgeMs =
+      timeframe === 'now 4-H'
+        ? 8 * 3600 * 1000
+        : timeframe === 'now 1-d'
+        ? 30 * 3600 * 1000
+        : Infinity;
+
+    for (const block of items.slice(0, 25)) {
       const title = sanitizeText(extractXmlTag(block, 'title'), 120);
       if (!title) continue;
       const traffic = sanitizeText(extractXmlTag(block, 'ht:approx_traffic'), 32) || 'Trending';
@@ -146,6 +179,14 @@ async function fetchGoogleTrendsRss(geo: string): Promise<GoogleTrendRssEntry[]>
       const newsTitle = sanitizeText(extractXmlTag(newsBlock, 'ht:news_item_title'), 160);
       const newsUrl = sanitizeText(extractXmlTag(newsBlock, 'ht:news_item_url'), 400);
       const newsSource = sanitizeText(extractXmlTag(newsBlock, 'ht:news_item_source'), 60);
+
+      if (Number.isFinite(maxAgeMs) && pubDate) {
+        const parsedTime = Date.parse(pubDate);
+        if (Number.isFinite(parsedTime) && nowMs - parsedTime > maxAgeMs && parsed.length >= 4) {
+          continue;
+        }
+      }
+
       parsed.push({
         title,
         traffic,
@@ -156,7 +197,7 @@ async function fetchGoogleTrendsRss(geo: string): Promise<GoogleTrendRssEntry[]>
         newsSource,
       });
     }
-    return parsed;
+    return parsed.slice(0, 20);
   } catch {
     return [];
   }
@@ -209,24 +250,25 @@ interface NewsReviewSignal {
 async function fetchGoogleNewsReviewSignals(
   geo: string,
   focus: string,
+  newsWhen: string,
   customQuery?: string
 ): Promise<NewsReviewSignal[]> {
   const qMap: Record<string, string> = {
-    all: '"review" (AI OR SaaS OR software OR service OR platform) when:7d',
-    'electronics-technology': '"review" ("AI tool" OR software OR app OR cloud) when:7d',
-    'money-insurance': '"review" (fintech OR banking OR insurance OR mortgage) when:7d',
-    'shopping-fashion': '"review" (marketplace OR retail OR fashion OR store) when:7d',
-    'business-services': '"review" (B2B OR SaaS OR CRM OR marketing) when:7d',
-    'health-medical': '"review" (telehealth OR clinic OR medical OR wellness) when:7d',
-    'beauty-well-being': '"review" (skincare OR cosmetics OR salon OR spa) when:7d',
-    'travel-vacation': '"review" (airline OR hotel OR resort OR booking) when:7d',
-    'education-training': '"review" (course OR university OR learning app) when:7d',
-    'home-services': '"review" (home service OR moving OR security OR plumbing) when:7d',
-    'events-entertainment': '"review" (gaming OR streaming OR concert OR event) when:7d',
-    'vehicles-transportation': '"review" (car OR EV OR auto rental OR motorcycle) when:7d',
+    all: `"review" (AI OR SaaS OR software OR service OR platform) when:${newsWhen}`,
+    'electronics-technology': `"review" ("AI tool" OR software OR app OR cloud) when:${newsWhen}`,
+    'money-insurance': `"review" (fintech OR banking OR insurance OR mortgage) when:${newsWhen}`,
+    'shopping-fashion': `"review" (marketplace OR retail OR fashion OR store) when:${newsWhen}`,
+    'business-services': `"review" (B2B OR SaaS OR CRM OR marketing) when:${newsWhen}`,
+    'health-medical': `"review" (telehealth OR clinic OR medical OR wellness) when:${newsWhen}`,
+    'beauty-well-being': `"review" (skincare OR cosmetics OR salon OR spa) when:${newsWhen}`,
+    'travel-vacation': `"review" (airline OR hotel OR resort OR booking) when:${newsWhen}`,
+    'education-training': `"review" (course OR university OR learning app) when:${newsWhen}`,
+    'home-services': `"review" (home service OR moving OR security OR plumbing) when:${newsWhen}`,
+    'events-entertainment': `"review" (gaming OR streaming OR concert OR event) when:${newsWhen}`,
+    'vehicles-transportation': `"review" (car OR EV OR auto rental OR motorcycle) when:${newsWhen}`,
   };
   const queryStr = customQuery?.trim()
-    ? `${sanitizeText(customQuery, 60)} review when:14d`
+    ? `${sanitizeText(customQuery, 60)} review when:${newsWhen}`
     : qMap[focus] || qMap.all;
 
   try {
@@ -259,13 +301,19 @@ interface HnTrendHit {
   comments: number;
 }
 
-async function fetchHnTrendingTools(customQuery?: string): Promise<HnTrendHit[]> {
+async function fetchHnTrendingTools(
+  windowSeconds: number,
+  customQuery?: string
+): Promise<HnTrendHit[]> {
   const q = customQuery?.trim() ? sanitizeText(customQuery, 60) : 'review OR Show HN OR AI';
+  const sinceEpoch = Math.floor(Date.now() / 1000) - windowSeconds;
+  const minPoints = windowSeconds <= 86400 ? 5 : 25;
+  const endpoint = windowSeconds <= 86400 ? 'search_by_date' : 'search';
   try {
     const res = await fetch(
-      `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(
+      `https://hn.algolia.com/api/v1/${endpoint}?query=${encodeURIComponent(
         q
-      )}&tags=story&numericFilters=points>25&hitsPerPage=12`,
+      )}&tags=story&numericFilters=points>${minPoints},created_at_i>${sinceEpoch}&hitsPerPage=12`,
       {
         signal: AbortSignal.timeout(3500),
         headers: { 'User-Agent': 'VerdictaRadar/1.0 (+https://verdicta.org)' },
@@ -301,6 +349,7 @@ function normalizeCandidateItem(
   raw: Record<string, unknown>,
   geo: string,
   focus: string,
+  timeframe: RadarTimeframeId,
   scannedAt: string,
   allowedCategories: Set<CategorySlug>
 ): Omit<RadarTrendItem, 'alreadyIndexed' | 'existingReviewUrl'> | null {
@@ -342,6 +391,7 @@ function normalizeCandidateItem(
     id: `rad-${crypto.randomUUID()}`,
     geo,
     focus,
+    timeframe,
     topic: sanitizeText(raw.topic, 120) || `${domain} review`,
     brandName: sanitizeText(raw.brandName, 60) || domain.split('.')[0],
     targetUrl: cleanTargetUrl,
@@ -366,20 +416,22 @@ function normalizeCandidateItem(
 export async function scanGoogleTrendsReviewOpportunities(params: {
   geo: string;
   focus: string;
+  timeframe?: string;
   customQuery?: string;
   geminiApiKey: string | null;
   existingDomains: Array<{ slug: string; websiteDomain: string; reviewUrl: string }>;
 }): Promise<{ items: RadarTrendItem[]; signalStats: LiveTrendSignalStats }> {
   const geo = RADAR_GEOS.some((g) => g.code === params.geo) ? params.geo : 'US';
   const focus = RADAR_FOCUSES.some((f) => f.slug === params.focus) ? params.focus : 'all';
+  const tf = resolveRadarTimeframe(params.timeframe);
   const customQuery = sanitizeText(params.customQuery, 80);
   const scannedAt = new Date().toISOString().replace('T', ' ').slice(0, 19);
 
   const [trendsRss, suggestList, newsSignals, hnHits] = await Promise.all([
-    fetchGoogleTrendsRss(geo),
+    fetchGoogleTrendsRss(geo, tf.id),
     fetchGoogleSuggestReviews(geo, focus, customQuery),
-    fetchGoogleNewsReviewSignals(geo, focus, customQuery),
-    fetchHnTrendingTools(customQuery),
+    fetchGoogleNewsReviewSignals(geo, focus, tf.newsWhen, customQuery),
+    fetchHnTrendingTools(tf.windowSeconds, customQuery),
   ]);
 
   const existingByDomain = new Map<string, { slug: string; reviewUrl: string }>();
@@ -399,7 +451,7 @@ export async function scanGoogleTrendsReviewOpportunities(params: {
       const catSlugs = CATEGORIES.map((c) => `${c.slug} (${c.name})`).join(', ');
       const prompt = `You are Verdicta's SEO & Google Trends Opportunity Analyst (verdicta.org).
 
-Today's date: ${new Date().toISOString().slice(0, 10)}. Target region: ${geo}. Focus sector: ${focus}${
+Today's date: ${new Date().toISOString().slice(0, 10)}. Target region: ${geo}. Timeframe window: ${tf.label} (${tf.id}). Focus sector: ${focus}${
         customQuery ? `. Custom keyword seed: "${customQuery}"` : ''
       }.
 
@@ -426,7 +478,7 @@ ${Array.from(existingByDomain.keys()).slice(0, 45).join(', ')}
 TASK:
 Identify 12 top trending commercial/software/website/AI/SaaS/fintech/e-commerce/security/devtool REVIEW opportunities with real buyer search demand right now.
 - Every "targetUrl" MUST be the clean canonical homepage of the real product, platform, or website being reviewed (e.g. "https://cursor.com", "https://replit.com", "https://elevenlabs.io", "https://klingai.com", "https://beehiiv.com", "https://lovable.dev") — NEVER a news outlet like yahoo.com, nytimes.com, youtube.com, reddit.com, or google.com!
-- Prioritize products matching the live Google Trends / Suggest / HN / News signals above AND rising 2026 review searches in "${focus}" that are NOT yet on Verdicta.
+- Prioritize products matching the live Google Trends / Suggest / HN / News signals above AND rising review searches during the "${tf.label}" window in "${focus}" that are NOT yet on Verdicta.
 - Return ONLY valid JSON (no markdown fences) matching this exact structure:
 {
   "items": [
@@ -456,6 +508,7 @@ Categories: ${catSlugs}.`;
           entry as Record<string, unknown>,
           geo,
           focus,
+          tf.id,
           scannedAt,
           allowedCats
         );
@@ -493,7 +546,7 @@ Categories: ${catSlugs}.`;
         whyTrending: h.title,
         opportunityScore: Math.min(95, 65 + Math.round(h.points / 15)),
       };
-      const norm = normalizeCandidateItem(fallbackRaw, geo, focus, scannedAt, allowedCats);
+      const norm = normalizeCandidateItem(fallbackRaw, geo, focus, tf.id, scannedAt, allowedCats);
       if (norm) candidates.push(norm);
     }
   }
@@ -524,6 +577,7 @@ Categories: ${catSlugs}.`;
       googleSuggestCount: suggestList.length,
       googleNewsCount: newsSignals.length,
       hnTrendingCount: hnHits.length,
+      timeframeLabel: tf.label,
       modelUsed,
     },
   };

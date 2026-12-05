@@ -11,6 +11,7 @@ import {
   sha256Hex,
 } from '@/lib/security';
 import {
+  resolveRadarTimeframe,
   scanGoogleTrendsReviewOpportunities,
   type RadarTrendItem,
 } from '@/lib/trends-radar';
@@ -21,6 +22,7 @@ interface RadarTrendRow {
   id: string;
   geo: string;
   focus: string;
+  timeframe?: string;
   topic: string;
   brand_name: string;
   target_url: string;
@@ -56,6 +58,7 @@ function mapRadarRow(
     id: row.id,
     geo: row.geo,
     focus: row.focus,
+    timeframe: resolveRadarTimeframe(row.timeframe).id,
     topic: row.topic,
     brandName: row.brand_name,
     targetUrl: row.target_url,
@@ -147,10 +150,12 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       geo?: string;
       focus?: string;
+      timeframe?: string;
       customQuery?: string;
     };
     const geo = sanitizeText(body.geo, 8).toUpperCase() || 'US';
     const focus = sanitizeText(body.focus, 32).toLowerCase() || 'all';
+    const timeframe = resolveRadarTimeframe(sanitizeText(body.timeframe, 24)).id;
     const customQuery = sanitizeText(body.customQuery, 80);
 
     const [products, geminiApiKey] = await Promise.all([
@@ -161,6 +166,7 @@ export async function POST(request: Request) {
     const { items, signalStats } = await scanGoogleTrendsReviewOpportunities({
       geo,
       focus,
+      timeframe,
       customQuery,
       geminiApiKey,
       existingDomains: products.map((p) => ({
@@ -180,15 +186,16 @@ export async function POST(request: Request) {
             db
               .prepare(
                 `INSERT INTO radar_trends (
-                  id, geo, focus, topic, brand_name, target_url, domain, category,
+                  id, geo, focus, timeframe, topic, brand_name, target_url, domain, category,
                   search_volume, volume_numeric, trend_velocity, source_signal, source_url,
                   why_trending, opportunity_score, status, generated_slug, generated_review_url, scanned_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
               )
               .bind(
                 item.id,
                 item.geo,
                 item.focus,
+                item.timeframe,
                 item.topic,
                 item.brandName,
                 item.targetUrl,
