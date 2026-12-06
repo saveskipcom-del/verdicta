@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getReviewPublicUrl } from '@/data/reviews';
+import { canonicalizeDomainForDedupe, findDuplicateProfile } from '@/lib/admin-validation';
 import { isAdminRequest } from '@/lib/auth';
 import { getAllProductSummariesFromD1, getD1Database } from '@/lib/d1';
 import {
@@ -43,10 +44,13 @@ interface RadarTrendRow {
 
 function mapRadarRow(
   row: RadarTrendRow,
-  existingByDomain: Map<string, { slug: string; reviewUrl: string }>
+  productsWithUrl: Array<{ slug: string; name: string; websiteDomain: string; reviewUrl: string }>
 ): RadarTrendItem {
   const domain = row.domain.toLowerCase();
-  const match = existingByDomain.get(domain);
+  const match = findDuplicateProfile(productsWithUrl, {
+    domain,
+    name: row.brand_name,
+  });
   const status =
     match || row.status === 'added'
       ? 'added'
@@ -92,13 +96,12 @@ export async function GET(request: Request) {
     getGeminiApiKey(),
   ]);
 
-  const existingByDomain = new Map<string, { slug: string; reviewUrl: string }>();
-  for (const p of products) {
-    existingByDomain.set(p.websiteDomain.toLowerCase().replace(/^www\./, ''), {
-      slug: p.slug,
-      reviewUrl: getReviewPublicUrl(p),
-    });
-  }
+  const productsWithUrl = products.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    websiteDomain: p.websiteDomain,
+    reviewUrl: getReviewPublicUrl(p),
+  }));
 
   if (!db) {
     return NextResponse.json({
@@ -111,11 +114,20 @@ export async function GET(request: Request) {
   try {
     const res = await db
       .prepare(
-        "SELECT * FROM radar_trends WHERE status != 'dismissed' ORDER BY scanned_at DESC, opportunity_score DESC LIMIT 60"
+        "SELECT * FROM radar_trends WHERE status != 'dismissed' ORDER BY scanned_at DESC, opportunity_score DESC LIMIT 120"
       )
       .all<RadarTrendRow>();
 
-    const items = (res.results || []).map((row) => mapRadarRow(row, existingByDomain));
+    const deduped = new Map<string, RadarTrendItem>();
+    for (const row of res.results || []) {
+      const mapped = mapRadarRow(row, productsWithUrl);
+      const key = canonicalizeDomainForDedupe(mapped.domain) || mapped.domain;
+      const existing = deduped.get(key);
+      if (!existing || (existing.status !== 'added' && mapped.status === 'added')) {
+        deduped.set(key, mapped);
+      }
+    }
+    const items = Array.from(deduped.values()).slice(0, 60);
     return NextResponse.json({
       ok: true,
       items,
@@ -171,18 +183,38 @@ export async function POST(request: Request) {
       geminiApiKey,
       existingDomains: products.map((p) => ({
         slug: p.slug,
+        name: p.name,
         websiteDomain: p.websiteDomain,
         reviewUrl: getReviewPublicUrl(p),
       })),
     });
 
+    let finalItems = items;
     if (db && items.length > 0) {
       try {
+        const existingRes = await db
+          .prepare("SELECT domain, status FROM radar_trends WHERE status IN ('added', 'dismissed')")
+          .all<{ domain: string; status: string }>();
+        const dismissedSet = new Set<string>();
+        const addedSet = new Set<string>();
+        for (const r of existingRes.results || []) {
+          const k = canonicalizeDomainForDedupe(r.domain);
+          if (r.status === 'dismissed') dismissedSet.add(k);
+          if (r.status === 'added') addedSet.add(k);
+        }
+
+        finalItems = items.filter((item) => !dismissedSet.has(canonicalizeDomainForDedupe(item.domain)));
+
         const stmts: D1PreparedStatement[] = [
           db.prepare("DELETE FROM radar_trends WHERE status = 'new'"),
         ];
-        for (const item of items) {
+        for (const item of finalItems) {
+          const domKey = canonicalizeDomainForDedupe(item.domain);
+          if (addedSet.has(domKey) && item.status !== 'added') {
+            continue;
+          }
           stmts.push(
+            db.prepare('DELETE FROM radar_trends WHERE LOWER(domain) = ?').bind(item.domain.toLowerCase()),
             db
               .prepare(
                 `INSERT INTO radar_trends (
@@ -231,12 +263,12 @@ export async function POST(request: Request) {
       targetId: `${geo}:${focus}`,
       actor: auth.actor,
       ipHash,
-      details: { ...signalStats, count: items.length, customQuery: customQuery || null },
+      details: { ...signalStats, count: finalItems.length, customQuery: customQuery || null },
     });
 
     return NextResponse.json({
       ok: true,
-      items,
+      items: finalItems,
       signalStats,
       geminiConfigured: Boolean(geminiApiKey),
     });

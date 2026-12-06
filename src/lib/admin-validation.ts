@@ -2,6 +2,46 @@ import { CATEGORIES, SITE_URL, type CategorySlug } from '@/data/reviews';
 import type { AdminProductInput } from '@/lib/d1';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
 
+export function canonicalizeDomainForDedupe(rawHostOrUrl: string): string {
+  let host = rawHostOrUrl.trim().toLowerCase();
+  try {
+    if (host.includes('://')) {
+      host = new URL(host).hostname.toLowerCase();
+    }
+  } catch {
+    // keep raw string
+  }
+  return host
+    .replace(/^(www|app|m|mobile|web|portal|go|my)\./, '')
+    .replace(/\.$/, '');
+}
+
+export function normalizeBrandKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function findDuplicateProfile<
+  T extends { slug: string; name: string; websiteDomain: string }
+>(
+  existing: T[],
+  candidate: { domain?: string; name?: string; slug?: string }
+): T | undefined {
+  const candDomainRaw = (candidate.domain || '').toLowerCase().replace(/^www\./, '');
+  const candDomainCanon = canonicalizeDomainForDedupe(candDomainRaw);
+  const candNameKey = candidate.name ? normalizeBrandKey(candidate.name) : '';
+  const candSlug = (candidate.slug || '').toLowerCase();
+
+  return existing.find((item) => {
+    const itemDomainRaw = item.websiteDomain.toLowerCase().replace(/^www\./, '');
+    const itemDomainCanon = canonicalizeDomainForDedupe(itemDomainRaw);
+    if (candDomainRaw && itemDomainRaw === candDomainRaw) return true;
+    if (candDomainCanon && itemDomainCanon === candDomainCanon) return true;
+    if (candSlug && item.slug.toLowerCase() === candSlug) return true;
+    if (candNameKey.length >= 4 && normalizeBrandKey(item.name) === candNameKey) return true;
+    return false;
+  });
+}
+
 export function parseProductPayload(
   body: Record<string, unknown>,
   forceSlug?: string

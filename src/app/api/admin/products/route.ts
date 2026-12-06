@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdminRequest } from '@/lib/auth';
-import { getD1Database, upsertProductInD1 } from '@/lib/d1';
-import { parseProductPayload } from '@/lib/admin-validation';
+import { getAllProductSummariesFromD1, getD1Database, upsertProductInD1 } from '@/lib/d1';
+import { findDuplicateProfile, parseProductPayload } from '@/lib/admin-validation';
 import {
   getClientIp,
   recordAuditLog,
@@ -19,6 +19,22 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const input = parseProductPayload(body);
+    const domain = new URL(input.websiteUrl).hostname.replace(/^www\./, '').toLowerCase();
+    const existing = await getAllProductSummariesFromD1();
+    const dup = findDuplicateProfile(existing, {
+      domain,
+      name: input.name,
+      slug: input.slug,
+    });
+    if (dup) {
+      return NextResponse.json(
+        {
+          error: `Duplicate profile blocked: ${dup.name} (${dup.websiteDomain}) already exists as /reviews/${dup.slug}.`,
+        },
+        { status: 409 }
+      );
+    }
+
     const saved = await upsertProductInD1(input, 'create');
 
     const db = await getD1Database();

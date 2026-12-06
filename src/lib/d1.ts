@@ -1127,12 +1127,15 @@ export async function upsertProductInD1(
   };
 
   if (mode === 'create') {
+    const cleanDomain = websiteDomain.toLowerCase().replace(/^www\./, '');
     const existing = await db
-      .prepare('SELECT slug FROM products WHERE slug = ? LIMIT 1')
-      .bind(input.slug)
-      .first<{ slug: string }>();
+      .prepare(
+        "SELECT slug, name FROM products WHERE slug = ? OR LOWER(REPLACE(website_domain, 'www.', '')) = ? LIMIT 1"
+      )
+      .bind(input.slug, cleanDomain)
+      .first<{ slug: string; name: string }>();
     if (existing) {
-      throw new Error(`Product slug "${input.slug}" already exists.`);
+      throw new Error(`Profile "${existing.name}" (${existing.slug}) already exists.`);
     }
 
     await db

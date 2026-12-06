@@ -5,8 +5,9 @@ import {
   generateProductReviewWithGemini,
   normalizeInputWebsiteUrl,
 } from '@/lib/ai-site-review';
+import { findDuplicateProfile } from '@/lib/admin-validation';
 import {
-  getAllReviewsFromD1,
+  getAllProductSummariesFromD1,
   getD1Database,
   upsertProductInD1,
 } from '@/lib/d1';
@@ -67,20 +68,18 @@ export async function POST(request: Request) {
     const autoSave = body.autoSave !== false;
     const overwrite = body.overwrite === true;
 
-    const existingReviews = await getAllReviewsFromD1();
-    const existingByDomain = existingReviews.find(
-      (r) =>
-        r.websiteDomain.toLowerCase() === targetDomain ||
-        r.websiteDomain.toLowerCase().replace(/\./g, '-') === targetDomain.replace(/\./g, '-')
-    );
+    const existingReviews = await getAllProductSummariesFromD1();
+    const existingPreMatch = findDuplicateProfile(existingReviews, {
+      domain: targetDomain,
+    });
 
-    if (existingByDomain && autoSave && !overwrite) {
+    if (existingPreMatch && autoSave && !overwrite) {
       return NextResponse.json(
         {
-          error: `A review for ${existingByDomain.websiteDomain} (${existingByDomain.name}) already exists.`,
+          error: `A profile for ${existingPreMatch.websiteDomain} (${existingPreMatch.name}) already exists.`,
           duplicate: true,
-          existingSlug: existingByDomain.slug,
-          existingReviewUrl: getReviewPublicUrl(existingByDomain),
+          existingSlug: existingPreMatch.slug,
+          existingReviewUrl: getReviewPublicUrl(existingPreMatch),
         },
         { status: 409 }
       );
@@ -92,12 +91,32 @@ export async function POST(request: Request) {
       existingSlugs: existingReviews.map((r) => r.slug),
     });
 
+    const existingPostMatch =
+      existingPreMatch ||
+      findDuplicateProfile(existingReviews, {
+        domain: snapshot.websiteDomain,
+        name: input.name,
+        slug: input.slug,
+      });
+
+    if (existingPostMatch && autoSave && !overwrite) {
+      return NextResponse.json(
+        {
+          error: `A profile for ${existingPostMatch.name} (${existingPostMatch.websiteDomain}) already exists.`,
+          duplicate: true,
+          existingSlug: existingPostMatch.slug,
+          existingReviewUrl: getReviewPublicUrl(existingPostMatch),
+        },
+        { status: 409 }
+      );
+    }
+
     const finalInput =
-      existingByDomain && overwrite
+      existingPostMatch && overwrite
         ? {
             ...input,
-            slug: existingByDomain.slug,
-            affiliateUrl: existingByDomain.affiliateUrl,
+            slug: existingPostMatch.slug,
+            affiliateUrl: existingPostMatch.affiliateUrl,
           }
         : input;
 
@@ -118,13 +137,13 @@ export async function POST(request: Request) {
 
     const saved = await upsertProductInD1(
       finalInput,
-      existingByDomain && overwrite ? 'update' : 'create'
+      existingPostMatch && overwrite ? 'update' : 'create'
     );
     const reviewUrl = getReviewPublicUrl(saved);
 
     await recordAuditLog(db, {
       action:
-        existingByDomain && overwrite
+        existingPostMatch && overwrite
           ? 'admin.product_ai_update'
           : 'admin.product_ai_create',
       targetId: saved.slug,
@@ -150,7 +169,7 @@ export async function POST(request: Request) {
         modelUsed,
         fetchNote: snapshot.fetchNote,
       },
-      { status: existingByDomain && overwrite ? 200 : 201 }
+      { status: existingPostMatch && overwrite ? 200 : 201 }
     );
   } catch (err) {
     return NextResponse.json(

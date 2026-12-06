@@ -1,4 +1,9 @@
 import { CATEGORIES, type CategorySlug } from '@/data/reviews';
+import {
+  canonicalizeDomainForDedupe,
+  findDuplicateProfile,
+  normalizeBrandKey,
+} from '@/lib/admin-validation';
 import { callGeminiJson } from '@/lib/ai-site-review';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
 
@@ -419,7 +424,7 @@ export async function scanGoogleTrendsReviewOpportunities(params: {
   timeframe?: string;
   customQuery?: string;
   geminiApiKey: string | null;
-  existingDomains: Array<{ slug: string; websiteDomain: string; reviewUrl: string }>;
+  existingDomains: Array<{ slug: string; name?: string; websiteDomain: string; reviewUrl: string }>;
 }): Promise<{ items: RadarTrendItem[]; signalStats: LiveTrendSignalStats }> {
   const geo = RADAR_GEOS.some((g) => g.code === params.geo) ? params.geo : 'US';
   const focus = RADAR_FOCUSES.some((f) => f.slug === params.focus) ? params.focus : 'all';
@@ -551,12 +556,27 @@ Categories: ${catSlugs}.`;
     }
   }
 
-  // Deduplicate by domain and enrich against existing D1 catalog
+  // Deduplicate by canonical domain & brand name, and enrich against existing D1 catalog
+  const existingProfiles = params.existingDomains.map((d) => ({
+    slug: d.slug,
+    name: d.name || d.slug,
+    websiteDomain: d.websiteDomain,
+    reviewUrl: d.reviewUrl,
+  }));
   const dedupedMap = new Map<string, RadarTrendItem>();
+  const seenBrands = new Set<string>();
   for (const item of candidates) {
-    if (dedupedMap.has(item.domain)) continue;
-    const match = existingByDomain.get(item.domain);
-    dedupedMap.set(item.domain, {
+    const domKey = canonicalizeDomainForDedupe(item.domain) || item.domain;
+    const brandKey = normalizeBrandKey(item.brandName);
+    if (dedupedMap.has(domKey)) continue;
+    if (brandKey.length >= 4 && seenBrands.has(brandKey)) continue;
+    if (brandKey.length >= 4) seenBrands.add(brandKey);
+
+    const match = findDuplicateProfile(existingProfiles, {
+      domain: item.domain,
+      name: item.brandName,
+    });
+    dedupedMap.set(domKey, {
       ...item,
       status: match ? 'added' : 'new',
       generatedSlug: match?.slug || null,
