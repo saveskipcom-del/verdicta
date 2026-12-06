@@ -119,13 +119,24 @@ export async function GET(request: Request) {
       .all<RadarTrendRow>();
 
     const deduped = new Map<string, RadarTrendItem>();
+    const duplicateRowIds: string[] = [];
     for (const row of res.results || []) {
       const mapped = mapRadarRow(row, productsWithUrl);
       const key = canonicalizeDomainForDedupe(mapped.domain) || mapped.domain;
       const existing = deduped.get(key);
-      if (!existing || (existing.status !== 'added' && mapped.status === 'added')) {
+      if (!existing) {
         deduped.set(key, mapped);
+      } else if (existing.status !== 'added' && mapped.status === 'added') {
+        duplicateRowIds.push(existing.id);
+        deduped.set(key, mapped);
+      } else {
+        duplicateRowIds.push(mapped.id);
       }
+    }
+    if (duplicateRowIds.length > 0) {
+      await db
+        .batch(duplicateRowIds.slice(0, 40).map((id) => db.prepare('DELETE FROM radar_trends WHERE id = ?').bind(id)))
+        .catch(() => {});
     }
     const items = Array.from(deduped.values()).slice(0, 60);
     return NextResponse.json({

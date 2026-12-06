@@ -267,6 +267,25 @@ export function AdminConsoleClient() {
     }
   }
 
+  async function runDedupeProfiles() {
+    const res = await fetch('/api/admin/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'dedupe_profiles' }),
+    });
+    const json = (await res.json()) as { removedCount?: number; removedSlugs?: string[]; error?: string };
+    if (!res.ok) {
+      showToast(json.error || 'Duplicate cleanup failed.');
+      return;
+    }
+    if (json.removedCount && json.removedCount > 0) {
+      showToast(`Removed ${json.removedCount} duplicate profile(s): ${(json.removedSlugs || []).join(', ')}`);
+      await loadAdminData();
+    } else {
+      showToast('Catalog is clean — 0 duplicate profiles found.');
+    }
+  }
+
   async function runOneClickAiGenerate(options?: {
     autoSave?: boolean;
     overwrite?: boolean;
@@ -780,13 +799,22 @@ export function AdminConsoleClient() {
                     ))}
                   </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setProductModal({ mode: 'create' })}
-                  className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md"
-                >
-                  + New Profile Review
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={runDedupeProfiles}
+                    className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary font-label text-label-sm"
+                  >
+                    Clean Up Duplicates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProductModal({ mode: 'create' })}
+                    className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+                  >
+                    + New Profile Review
+                  </button>
+                </div>
               </div>
 
               <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">

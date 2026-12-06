@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminResponse } from '@/lib/auth';
 import {
   approveClaimInD1,
+  cleanupDuplicateProfilesInD1,
   deleteUserReviewAndRecalcInD1,
   dismissReviewFlagsInD1,
   getAdminDashboardDataFromD1,
@@ -27,8 +28,42 @@ export async function GET(request: Request) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
 
+  const cleaned = await cleanupDuplicateProfilesInD1().catch(() => ({
+    removedCount: 0,
+    removedSlugs: [] as string[],
+  }));
   const data = await getAdminDashboardDataFromD1();
-  return NextResponse.json({ ok: true, ...data });
+  return NextResponse.json({
+    ok: true,
+    ...data,
+    ...(cleaned.removedCount > 0 ? { dedupedSlugs: cleaned.removedSlugs } : {}),
+  });
+}
+
+export async function POST(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
+  try {
+    const body = (await request.json()) as { action?: string };
+    if (body.action === 'dedupe_profiles') {
+      const result = await cleanupDuplicateProfilesInD1();
+      const db = await getD1Database();
+      const ipHash = await sha256Hex(getClientIp(request));
+      if (result.removedCount > 0) {
+        await recordAuditLog(db, {
+          action: 'admin.profiles_dedupe',
+          actor: 'editor',
+          ipHash,
+          details: result,
+        });
+      }
+      return NextResponse.json({ ok: true, ...result });
+    }
+    return NextResponse.json({ error: 'Unknown admin action.' }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: 'Action failed.' }, { status: 500 });
+  }
 }
 
 export async function PATCH(request: Request) {

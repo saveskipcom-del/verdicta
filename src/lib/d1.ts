@@ -2072,3 +2072,68 @@ export async function ownerReplyToReviewInD1(params: {
     review: mapUserReviewRow(updated!),
   };
 }
+
+export async function cleanupDuplicateProfilesInD1(): Promise<{
+  removedCount: number;
+  removedSlugs: string[];
+}> {
+  const db = await getD1Database();
+  if (!db) return { removedCount: 0, removedSlugs: [] };
+
+  const res = await db
+    .prepare(
+      'SELECT rowid, slug, name, website_domain, user_review_count, claimed FROM products ORDER BY user_review_count DESC, claimed DESC, length(slug) ASC, rowid ASC'
+    )
+    .all<{
+      rowid: number;
+      slug: string;
+      name: string;
+      website_domain: string;
+      user_review_count: number;
+      claimed: number;
+    }>();
+
+  const rows = res.results || [];
+  const keptByDomain = new Map<string, string>();
+  const keptByName = new Map<string, string>();
+  const toDelete: Array<{ dupSlug: string; keepSlug: string }> = [];
+
+  for (const r of rows) {
+    const dom = (r.website_domain || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^(www|app|m|mobile|web|portal|go|my)\./, '')
+      .replace(/\.$/, '');
+    const nameKey = (r.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const matchByDom = dom ? keptByDomain.get(dom) : undefined;
+    const matchByName = nameKey.length >= 4 ? keptByName.get(nameKey) : undefined;
+    const keepSlug = matchByDom || matchByName;
+
+    if (keepSlug && keepSlug !== r.slug) {
+      toDelete.push({ dupSlug: r.slug, keepSlug });
+    } else {
+      if (dom && !keptByDomain.has(dom)) keptByDomain.set(dom, r.slug);
+      if (nameKey.length >= 4 && !keptByName.has(nameKey)) keptByName.set(nameKey, r.slug);
+    }
+  }
+
+  if (toDelete.length === 0) {
+    return { removedCount: 0, removedSlugs: [] };
+  }
+
+  const stmts: D1PreparedStatement[] = [];
+  for (const { dupSlug, keepSlug } of toDelete) {
+    stmts.push(
+      db.prepare('UPDATE user_reviews SET product_slug = ? WHERE product_slug = ?').bind(keepSlug, dupSlug),
+      db.prepare('UPDATE profile_claims SET product_slug = ? WHERE product_slug = ?').bind(keepSlug, dupSlug),
+      db.prepare('DELETE FROM products WHERE slug = ?').bind(dupSlug)
+    );
+  }
+  await db.batch(stmts);
+
+  return {
+    removedCount: toDelete.length,
+    removedSlugs: toDelete.map((d) => d.dupSlug),
+  };
+}
