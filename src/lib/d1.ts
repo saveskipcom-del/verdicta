@@ -2137,3 +2137,246 @@ export async function cleanupDuplicateProfilesInD1(): Promise<{
     removedSlugs: toDelete.map((d) => d.dupSlug),
   };
 }
+
+let engagementSchemaReady = false;
+
+export async function ensureEngagementTablesInD1(db: D1Database | null): Promise<void> {
+  if (!db || engagementSchemaReady) return;
+  try {
+    await db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS user_bookmarks (
+        user_id TEXT NOT NULL,
+        product_slug TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, product_slug)
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS user_interests (
+        user_id TEXT PRIMARY KEY,
+        categories_json TEXT NOT NULL DEFAULT '{}',
+        recent_slugs_json TEXT NOT NULL DEFAULT '[]',
+        recent_queries_json TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS profile_engagement (
+        product_slug TEXT PRIMARY KEY,
+        views_7d INTEGER NOT NULL DEFAULT 0,
+        views_total INTEGER NOT NULL DEFAULT 0,
+        compare_count INTEGER NOT NULL DEFAULT 0,
+        bookmark_count INTEGER NOT NULL DEFAULT 0,
+        last_engaged_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`),
+    ]);
+    engagementSchemaReady = true;
+  } catch {
+    // non-fatal fallback
+  }
+}
+
+export async function getTrendingProfileScoresFromD1(): Promise<Record<string, number>> {
+  const db = await getD1Database();
+  if (!db) return {};
+  try {
+    await ensureEngagementTablesInD1(db);
+    const res = await db
+      .prepare(
+        'SELECT product_slug, views_7d, compare_count, bookmark_count FROM profile_engagement ORDER BY (views_7d + compare_count * 3 + bookmark_count * 4) DESC LIMIT 60'
+      )
+      .all<{
+        product_slug: string;
+        views_7d: number;
+        compare_count: number;
+        bookmark_count: number;
+      }>();
+    const map: Record<string, number> = {};
+    for (const r of res.results || []) {
+      map[r.product_slug] =
+        Number(r.views_7d || 0) +
+        Number(r.compare_count || 0) * 3 +
+        Number(r.bookmark_count || 0) * 4;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function recordProfileEngagementInD1(params: {
+  productSlug: string;
+  eventType: 'view' | 'compare' | 'bookmark_add' | 'bookmark_remove';
+}): Promise<void> {
+  const db = await getD1Database();
+  if (!db) return;
+  try {
+    await ensureEngagementTablesInD1(db);
+    const v = params.eventType === 'view' ? 1 : 0;
+    const c = params.eventType === 'compare' ? 1 : 0;
+    const b = params.eventType === 'bookmark_add' ? 1 : 0;
+    if (params.eventType === 'bookmark_remove') {
+      await db
+        .prepare(
+          "UPDATE profile_engagement SET bookmark_count = MAX(0, bookmark_count - 1), last_engaged_at = datetime('now') WHERE product_slug = ?"
+        )
+        .bind(params.productSlug)
+        .run();
+      return;
+    }
+    await db
+      .prepare(
+        `INSERT INTO profile_engagement (product_slug, views_7d, views_total, compare_count, bookmark_count, last_engaged_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(product_slug) DO UPDATE SET
+           views_7d = views_7d + ?,
+           views_total = views_total + ?,
+           compare_count = compare_count + ?,
+           bookmark_count = bookmark_count + ?,
+           last_engaged_at = datetime('now')`
+      )
+      .bind(params.productSlug, v, v, c, b, v, v, c, b)
+      .run();
+  } catch {
+    // non-fatal telemetry
+  }
+}
+
+export async function getUserEngagementFromD1(userId: string): Promise<{
+  bookmarks: string[];
+  recentSlugs: string[];
+  recentQueries: string[];
+  categoryScores: Record<string, number>;
+  reviewedSlugs: string[];
+  reviewsCount: number;
+  helpfulVotesTotal: number;
+  repliesCount: number;
+}> {
+  const db = await getD1Database();
+  const empty = {
+    bookmarks: [] as string[],
+    recentSlugs: [] as string[],
+    recentQueries: [] as string[],
+    categoryScores: {} as Record<string, number>,
+    reviewedSlugs: [] as string[],
+    reviewsCount: 0,
+    helpfulVotesTotal: 0,
+    repliesCount: 0,
+  };
+  if (!db) return empty;
+
+  try {
+    await ensureEngagementTablesInD1(db);
+    const [bmRes, intRow, revRes] = await Promise.all([
+      db
+        .prepare('SELECT product_slug FROM user_bookmarks WHERE user_id = ? ORDER BY created_at DESC LIMIT 30')
+        .bind(userId)
+        .all<{ product_slug: string }>(),
+      db
+        .prepare(
+          'SELECT categories_json, recent_slugs_json, recent_queries_json FROM user_interests WHERE user_id = ? LIMIT 1'
+        )
+        .bind(userId)
+        .first<{
+          categories_json: string;
+          recent_slugs_json: string;
+          recent_queries_json: string;
+        }>(),
+      db
+        .prepare(
+          "SELECT product_slug, helpful_count, reply_text FROM user_reviews WHERE user_id = ? AND status != 'deleted'"
+        )
+        .bind(userId)
+        .all<{ product_slug: string; helpful_count: number; reply_text: string | null }>(),
+    ]);
+
+    const revRows = revRes.results || [];
+    const reviewedSlugs = Array.from(new Set(revRows.map((r) => r.product_slug)));
+    const helpfulVotesTotal = revRows.reduce((s, r) => s + Number(r.helpful_count || 0), 0);
+    const repliesCount = revRows.filter((r) => Boolean(r.reply_text)).length;
+
+    return {
+      bookmarks: (bmRes.results || []).map((b) => b.product_slug),
+      recentSlugs: intRow ? safeJsonParse<string[]>(intRow.recent_slugs_json, []) : [],
+      recentQueries: intRow ? safeJsonParse<string[]>(intRow.recent_queries_json, []) : [],
+      categoryScores: intRow
+        ? safeJsonParse<Record<string, number>>(intRow.categories_json, {})
+        : {},
+      reviewedSlugs,
+      reviewsCount: revRows.length,
+      helpfulVotesTotal,
+      repliesCount,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export async function syncUserEngagementInD1(params: {
+  userId: string;
+  bookmarks?: string[];
+  recentSlugs?: string[];
+  recentQueries?: string[];
+  categoryScores?: Record<string, number>;
+}): Promise<void> {
+  const db = await getD1Database();
+  if (!db) return;
+  try {
+    await ensureEngagementTablesInD1(db);
+    const stmts: D1PreparedStatement[] = [
+      db
+        .prepare(
+          `INSERT INTO user_interests (user_id, categories_json, recent_slugs_json, recent_queries_json, updated_at)
+           VALUES (?, ?, ?, ?, datetime('now'))
+           ON CONFLICT(user_id) DO UPDATE SET
+             categories_json = excluded.categories_json,
+             recent_slugs_json = excluded.recent_slugs_json,
+             recent_queries_json = excluded.recent_queries_json,
+             updated_at = datetime('now')`
+        )
+        .bind(
+          params.userId,
+          JSON.stringify(params.categoryScores || {}),
+          JSON.stringify((params.recentSlugs || []).slice(0, 10)),
+          JSON.stringify((params.recentQueries || []).slice(0, 6))
+        ),
+    ];
+
+    for (const slug of (params.bookmarks || []).slice(0, 16)) {
+      stmts.push(
+        db
+          .prepare('INSERT OR IGNORE INTO user_bookmarks (user_id, product_slug) VALUES (?, ?)')
+          .bind(params.userId, slug)
+      );
+    }
+    await db.batch(stmts);
+  } catch {
+    // ignore non-fatal sync error
+  }
+}
+
+export async function toggleUserBookmarkInD1(
+  userId: string,
+  productSlug: string
+): Promise<{ saved: boolean }> {
+  const db = await getD1Database();
+  if (!db) return { saved: false };
+  await ensureEngagementTablesInD1(db);
+
+  const existing = await db
+    .prepare('SELECT product_slug FROM user_bookmarks WHERE user_id = ? AND product_slug = ? LIMIT 1')
+    .bind(userId, productSlug)
+    .first<{ product_slug: string }>();
+
+  if (existing) {
+    await db
+      .prepare('DELETE FROM user_bookmarks WHERE user_id = ? AND product_slug = ?')
+      .bind(userId, productSlug)
+      .run();
+    await recordProfileEngagementInD1({ productSlug, eventType: 'bookmark_remove' });
+    return { saved: false };
+  }
+
+  await db
+    .prepare('INSERT OR IGNORE INTO user_bookmarks (user_id, product_slug) VALUES (?, ?)')
+    .bind(userId, productSlug)
+    .run();
+  await recordProfileEngagementInD1({ productSlug, eventType: 'bookmark_add' });
+  return { saved: true };
+}

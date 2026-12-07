@@ -7,6 +7,24 @@ import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
 import type { MyReviewItem, ProfileClaimItem, PublicUser } from '@/lib/d1';
+import {
+  computeReviewerTier,
+  ENGAGEMENT_EVENT_NAME,
+  mergeServerEngagementIntoLocal,
+  readTasteGraph,
+  toggleBookmarkLocal,
+  toggleCompareLocal,
+} from '@/lib/engagement';
+
+interface ShortlistProfile {
+  slug: string;
+  name: string;
+  subCategory: string;
+  websiteDomain?: string;
+  editorialScore: number;
+  startingPrice: string;
+  url: string;
+}
 
 interface MyReviewsResponse {
   ok: boolean;
@@ -43,14 +61,18 @@ export function MyReviewsClient() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reviewsPage, setReviewsPage] = useState(1);
+  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
+  const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<ShortlistProfile[]>([]);
 
   async function loadMyData() {
     setLoading(true);
     setError(null);
     try {
-      const [res, claimsRes] = await Promise.all([
+      const [res, claimsRes, engRes] = await Promise.all([
         fetch('/api/reviews/my?include=reviews', { cache: 'no-store' }),
         fetch('/api/claims', { cache: 'no-store' }),
+        fetch('/api/engagement', { cache: 'no-store' }),
       ]);
       const data = (await res.json()) as MyReviewsResponse;
       if (!res.ok) {
@@ -62,6 +84,21 @@ export function MyReviewsClient() {
       if (claimsRes.ok) {
         const cj = (await claimsRes.json()) as { claims?: ProfileClaimItem[] };
         setClaims(cj.claims || []);
+      }
+      if (engRes.ok) {
+        const ej = (await engRes.json()) as {
+          engagement?: {
+            bookmarks?: string[];
+            recentSlugs?: string[];
+            recentQueries?: string[];
+            categoryScores?: Record<string, number>;
+          } | null;
+        };
+        if (ej.engagement) {
+          const merged = mergeServerEngagementIntoLocal(ej.engagement);
+          setSavedSlugs(merged.bookmarks);
+          setCompareSlugs(merged.compareSlugs);
+        }
       }
       if (data.profile) {
         setDisplayName(data.profile.displayName || '');
@@ -108,7 +145,31 @@ export function MyReviewsClient() {
 
   useEffect(() => {
     void loadMyData();
+    const syncLocal = () => {
+      const t = readTasteGraph();
+      setSavedSlugs(t.bookmarks);
+      setCompareSlugs(t.compareSlugs);
+    };
+    syncLocal();
+    window.addEventListener(ENGAGEMENT_EVENT_NAME, syncLocal);
+    return () => window.removeEventListener(ENGAGEMENT_EVENT_NAME, syncLocal);
   }, []);
+
+  useEffect(() => {
+    if (savedSlugs.length === 0 || catalog.length > 0) return;
+    let active = true;
+    fetch('/api/profiles')
+      .then((res) => (res.ok ? res.json() : null) as Promise<{ profiles?: ShortlistProfile[] } | null>)
+      .then((data) => {
+        if (active && Array.isArray(data?.profiles)) {
+          setCatalog(data.profiles);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [savedSlugs.length, catalog.length]);
 
   const stats = useMemo(() => {
     const total = reviews.length;
@@ -118,6 +179,34 @@ export function MyReviewsClient() {
       total > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / total : 0;
     return { total, helpful, replies, avg };
   }, [reviews]);
+
+  const reviewerTier = useMemo(
+    () => computeReviewerTier(stats.total, stats.helpful),
+    [stats.total, stats.helpful]
+  );
+
+  const reviewedSlugSet = useMemo(
+    () => new Set(reviews.map((r) => r.productSlug)),
+    [reviews]
+  );
+
+  const shortlistItems = useMemo(
+    () =>
+      savedSlugs.map((slug) => {
+        const found = catalog.find((c) => c.slug === slug);
+        return (
+          found || {
+            slug,
+            name: slug.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+            subCategory: 'Saved profile',
+            editorialScore: 0,
+            startingPrice: '',
+            url: getReviewPublicUrl({ slug }),
+          }
+        );
+      }),
+    [savedSlugs, catalog]
+  );
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -375,6 +464,56 @@ export function MyReviewsClient() {
         </section>
       )}
 
+      {/* Earned Reviewer Tier Progress Card */}
+      <section
+        aria-labelledby="reviewer-tier-heading"
+        className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col gap-gutter-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="material-symbols-outlined text-[22px] text-light-primary"
+              aria-hidden="true"
+            >
+              workspace_premium
+            </span>
+            <h2
+              id="reviewer-tier-heading"
+              className="font-headline text-headline-sm text-light-on-surface"
+            >
+              Reviewer Tier
+            </h2>
+            <span
+              className={`px-2.5 py-0.5 rounded-full border font-label text-label-sm ${reviewerTier.badgeClass}`}
+            >
+              {reviewerTier.label}
+            </span>
+          </div>
+          {reviewerTier.nextTierLabel ? (
+            <span className="font-mono text-mono-sm text-light-on-surface-variant">
+              Next milestone: {reviewerTier.nextTierLabel}
+            </span>
+          ) : (
+            <span className="font-mono text-mono-sm text-[#047857]">Highest Tier Achieved</span>
+          )}
+        </div>
+        <div className="h-2.5 w-full rounded-full bg-light-surface-container overflow-hidden">
+          <div
+            className="h-full rounded-full bg-light-primary transition-all duration-300"
+            style={{ width: `${reviewerTier.progressPct}%` }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            {reviewerTier.hint}
+          </p>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+            {stats.total} {stats.total === 1 ? 'review' : 'reviews'} · {stats.helpful} helpful{' '}
+            {stats.helpful === 1 ? 'vote' : 'votes'}
+          </span>
+        </div>
+      </section>
+
       {/* Reviewer Identity + Impact Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         <form
@@ -470,6 +609,123 @@ export function MyReviewsClient() {
           </div>
         </section>
       </div>
+
+      {/* Saved Shortlist Quick Access */}
+      {shortlistItems.length > 0 && (
+        <section
+          aria-labelledby="saved-shortlist-heading"
+          className="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span
+                className="material-symbols-outlined text-[20px] text-[#047857]"
+                aria-hidden="true"
+              >
+                bookmark_added
+              </span>
+              <h2
+                id="saved-shortlist-heading"
+                className="font-headline text-headline-sm text-light-on-surface"
+              >
+                Your Saved Shortlist ({shortlistItems.length})
+              </h2>
+            </div>
+            <Link
+              href="/reviews"
+              className="font-label text-label-sm text-light-primary hover:underline"
+            >
+              Browse more profiles →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+            {shortlistItems.map((item) => {
+              const alreadyReviewed = reviewedSlugSet.has(item.slug);
+              const isCompared = compareSlugs.includes(item.slug);
+              return (
+                <div
+                  key={item.slug}
+                  className="p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <a
+                        href={item.url}
+                        className="font-label text-label-lg text-light-on-surface hover:text-light-primary truncate block"
+                      >
+                        {item.name}
+                      </a>
+                      <span className="font-body text-body-sm text-light-on-surface-variant truncate block">
+                        {item.subCategory}
+                        {item.startingPrice ? ` · ${item.startingPrice}` : ''}
+                      </span>
+                    </div>
+                    {item.editorialScore > 0 && (
+                      <span className="font-mono text-mono-sm text-light-primary tabular-nums shrink-0">
+                        {item.editorialScore.toFixed(1)}/10
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/70">
+                    {alreadyReviewed ? (
+                      <a
+                        href={item.url}
+                        className="font-label text-label-sm text-[#047857] hover:underline"
+                      >
+                        Reviewed · View →
+                      </a>
+                    ) : (
+                      <Link
+                        href={`/submit?mode=review&profile=${encodeURIComponent(item.slug)}`}
+                        className="font-label text-label-sm text-light-primary hover:underline"
+                      >
+                        Write review →
+                      </Link>
+                    )}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleCompareLocal(item.slug)}
+                        aria-pressed={isCompared}
+                        aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
+                        className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                          isCompared
+                            ? 'border-light-primary bg-light-primary/10 text-light-primary'
+                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                          compare_arrows
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = toggleBookmarkLocal(item.slug);
+                          fetch('/api/bookmarks', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              slug: item.slug,
+                              action: res.saved ? 'add' : 'remove',
+                            }),
+                          }).catch(() => {});
+                        }}
+                        aria-label={`Remove ${item.name} from shortlist`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-error hover:text-light-error transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                          close
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Reviews List */}
       <section className="flex flex-col gap-gutter-md">

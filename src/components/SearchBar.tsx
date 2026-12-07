@@ -4,10 +4,16 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PRODUCT_REVIEWS, getReviewPublicUrl, SITE_URL } from '@/data/reviews';
+import {
+  ENGAGEMENT_EVENT_NAME,
+  readTasteGraph,
+  recordSearchIntent,
+} from '@/lib/engagement';
 
 export interface SearchableProduct {
   slug: string;
   name: string;
+  category?: string;
   subCategory: string;
   categoryLabel?: string;
   startingPrice: string;
@@ -38,6 +44,7 @@ export function SearchBar({
   const [catalog, setCatalog] = useState<SearchableProduct[]>(() => products || PRODUCT_REVIEWS);
   const [fetchedRemote, setFetchedRemote] = useState(Boolean(products));
   const [isSubdomain, setIsSubdomain] = useState(false);
+  const [recentQueries, setRecentQueries] = useState<string[]>([]);
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +64,12 @@ export function SearchBar({
       const host = window.location.hostname.toLowerCase();
       setIsSubdomain(host.endsWith('.verdicta.org') && host !== 'verdicta.org');
     }
+    const syncRecent = () => {
+      setRecentQueries(readTasteGraph().recentQueries);
+    };
+    syncRecent();
+    window.addEventListener(ENGAGEMENT_EVENT_NAME, syncRecent);
+    return () => window.removeEventListener(ENGAGEMENT_EVENT_NAME, syncRecent);
   }, []);
 
   async function ensureLiveCatalog() {
@@ -69,6 +82,7 @@ export function SearchBar({
         profiles?: Array<{
           slug: string;
           name: string;
+          category?: string;
           subCategory: string;
           startingPrice: string;
           editorialScore: number;
@@ -77,6 +91,7 @@ export function SearchBar({
         products?: Array<{
           slug: string;
           name: string;
+          category?: string;
           subCategory: string;
           startingPrice: string;
           editorialScore: number;
@@ -126,6 +141,7 @@ export function SearchBar({
     e.preventDefault();
     const target = query.trim();
     if (target) {
+      recordSearchIntent(target, matches[0]?.category);
       navigateToPortalPath(`/search?q=${encodeURIComponent(target)}`);
     } else {
       navigateToPortalPath('/reviews');
@@ -188,6 +204,39 @@ export function SearchBar({
         </button>
       </form>
 
+      {open && !trimmed && recentQueries.length > 0 && (
+        <div
+          role="region"
+          aria-label="Recent searches"
+          className={`absolute left-0 right-0 z-40 rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-3 shadow-md flex flex-col gap-2 ${
+            compact ? 'top-11 min-w-[260px]' : 'top-12'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant">
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              history
+            </span>
+            Your Recent Searches
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {recentQueries.map((rq) => (
+              <button
+                key={rq}
+                type="button"
+                onClick={() => {
+                  setQuery(rq);
+                  recordSearchIntent(rq);
+                  navigateToPortalPath(`/search?q=${encodeURIComponent(rq)}`);
+                }}
+                className="px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary hover:text-light-primary font-label text-label-sm text-light-on-surface transition-colors"
+              >
+                {rq}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {open && matches.length > 0 && (
         <div
           role="listbox"
@@ -201,6 +250,9 @@ export function SearchBar({
               key={item.slug}
               href={getTargetReviewHref(item)}
               onClick={() => {
+                if (query.trim().length >= 2) {
+                  recordSearchIntent(query.trim(), item.category);
+                }
                 setOpen(false);
                 onNavigate?.();
               }}
@@ -221,7 +273,10 @@ export function SearchBar({
           ))}
           <button
             type="button"
-            onClick={() => navigateToPortalPath(`/search?q=${encodeURIComponent(query.trim())}`)}
+            onClick={() => {
+              recordSearchIntent(query.trim(), matches[0]?.category);
+              navigateToPortalPath(`/search?q=${encodeURIComponent(query.trim())}`);
+            }}
             className="w-full flex items-center justify-between px-3.5 py-2 bg-light-surface-container-low text-light-primary hover:underline text-left"
           >
             <span className="font-label text-label-md truncate">

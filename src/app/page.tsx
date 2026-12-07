@@ -4,6 +4,7 @@ import { CATEGORIES, CATEGORY_VISUALS, getReviewPublicUrl } from '@/data/reviews
 import {
   getAllProductSummariesFromD1,
   getRecentVerifiedUserReviewsFromD1,
+  getTrendingProfileScoresFromD1,
 } from '@/lib/d1';
 import { buildPageMetadata, buildWebsiteJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
@@ -29,9 +30,10 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function HomePage() {
-  const [reviews, recentUserReviews] = await Promise.all([
+  const [reviews, recentUserReviews, trendingScores] = await Promise.all([
     getAllProductSummariesFromD1(),
     getRecentVerifiedUserReviewsFromD1(3),
+    getTrendingProfileScoresFromD1(),
   ]);
 
   const totalUserReviewsCount = reviews.reduce((sum, r) => sum + (r.userReviewCount || 0), 0);
@@ -255,7 +257,7 @@ export default async function HomePage() {
         </section>
 
         {/* Interactive Trust Index Brand Grid */}
-        <HomeInteractiveSection reviews={reviews} />
+        <HomeInteractiveSection reviews={reviews} initialTrendingScores={trendingScores} />
 
         {/* Recent Verified Reviews Live Stream */}
         <section aria-labelledby="recent-reviews-heading" className="flex flex-col gap-gutter-lg">

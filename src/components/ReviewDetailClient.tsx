@@ -7,6 +7,7 @@ import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
+import { recordCategoryInterest, toggleCompareLocal } from '@/lib/engagement';
 
 interface ReviewClientProps {
   review: ProductReview;
@@ -545,6 +546,7 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       setRecaptchaReset((n) => n + 1);
       setShowForm(false);
       setStarFilter(null);
+      recordCategoryInterest(review.category, 3);
       setSubmittedNotice(
         data.message || `Thank you — your review for ${review.name} has been published.`
       );
@@ -665,6 +667,9 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
         );
         if (typeof data.voted === 'boolean') {
           setVotedIds((prev) => ({ ...prev, [reviewId]: data.voted! }));
+          if (data.voted) {
+            recordCategoryInterest(review.category, 1.5);
+          }
         }
       } else {
         setVotedIds((prev) => ({ ...prev, [reviewId]: currentlyVoted }));
@@ -836,19 +841,58 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
       </div>
 
       {submittedNotice && (
-        <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm flex items-center justify-between gap-2">
-          <span>{submittedNotice}</span>
-          <a
-            href={
-              typeof window !== 'undefined' &&
-              window.location.hostname.toLowerCase().endsWith('.verdicta.org')
-                ? `${SITE_URL}/my-reviews`
-                : '/my-reviews'
-            }
-            className="font-label text-label-sm text-light-primary hover:underline shrink-0"
-          >
-            Manage my reviews
-          </a>
+        <div className="p-gutter-md rounded-md border border-[#00B67A]/40 bg-light-secondary-container/30 text-light-on-secondary-container flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-body text-body-sm font-medium">{submittedNotice}</span>
+            <a
+              href={
+                typeof window !== 'undefined' &&
+                window.location.hostname.toLowerCase().endsWith('.verdicta.org')
+                  ? `${SITE_URL}/my-reviews`
+                  : '/my-reviews'
+              }
+              className="font-label text-label-sm text-light-primary hover:underline shrink-0"
+            >
+              View Reviewer Impact →
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#00B67A]/20">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              What&apos;s next:
+            </span>
+            <button
+              type="button"
+              onClick={() => toggleCompareLocal(review.slug)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                compare_arrows
+              </span>
+              Compare {review.name}
+            </button>
+            <a
+              href={
+                typeof window !== 'undefined' &&
+                window.location.hostname.toLowerCase().endsWith('.verdicta.org')
+                  ? `${SITE_URL}/categories/${review.category}`
+                  : `/categories/${review.category}`
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+            >
+              Explore more {review.categoryLabel} →
+            </a>
+            <a
+              href={
+                typeof window !== 'undefined' &&
+                window.location.hostname.toLowerCase().endsWith('.verdicta.org')
+                  ? `${SITE_URL}/submit?mode=review`
+                  : '/submit?mode=review'
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors"
+            >
+              Review another tool
+            </a>
+          </div>
         </div>
       )}
 

@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SearchBar } from '@/components/SearchBar';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
+import { SearchIntentRecorder } from '@/components/ProfileEngagementPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,7 @@ export default async function SearchPage({
   return (
     <>
       <JsonLd data={buildSearchJsonLd(query, results)} />
+      <SearchIntentRecorder query={query} topCategory={results[0]?.category} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl">
         <div className="flex flex-col gap-gutter-md max-w-2xl">
           <nav aria-label="Breadcrumb" className="flex items-center gap-gutter-sm text-light-on-surface-variant">

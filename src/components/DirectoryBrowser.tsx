@@ -6,8 +6,17 @@ import { CATEGORIES, getReviewPublicUrl, type CategorySlug, type ProductReview }
 import { TrustStars } from '@/components/TrustStars';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
+import {
+  ENGAGEMENT_EVENT_NAME,
+  rankProfilesForVisitor,
+  readTasteGraph,
+  recordCategoryInterest,
+  toggleBookmarkLocal,
+  toggleCompareLocal,
+  type TasteGraphState,
+} from '@/lib/engagement';
 
-type SortOption = 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
+type SortOption = 'for-you' | 'editorial' | 'user-rating' | 'most-reviewed' | 'lowest-price';
 
 interface DirectoryBrowserProps {
   reviews: ProductReview[];
@@ -43,13 +52,38 @@ export function DirectoryBrowser({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const [taste, setTaste] = useState<TasteGraphState | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const p = Number(new URLSearchParams(window.location.search).get('page') || '1');
       if (Number.isFinite(p) && p > 1) setPage(Math.floor(p));
     }
+    const sync = () => setTaste(readTasteGraph());
+    sync();
+    window.addEventListener(ENGAGEMENT_EVENT_NAME, sync);
+    return () => window.removeEventListener(ENGAGEMENT_EVENT_NAME, sync);
   }, []);
+
+  function handleBookmark(slug: string, category: CategorySlug) {
+    const res = toggleBookmarkLocal(slug, category);
+    fetch('/api/bookmarks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, action: res.saved ? 'add' : 'remove' }),
+    }).catch(() => {});
+  }
+
+  function handleCompare(slug: string) {
+    const res = toggleCompareLocal(slug);
+    if (res.pinned) {
+      fetch('/api/engagement', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'compare', slug }),
+      }).catch(() => {});
+    }
+  }
 
   function updatePage(nextPage: number) {
     setPage(nextPage);
@@ -64,9 +98,11 @@ export function DirectoryBrowser({
 
   const toggleCategory = (slug: CategorySlug) => {
     setSelectedSubCategory(null);
-    setSelectedCategories((prev) =>
-      prev.includes(slug) ? prev.filter((c) => c !== slug) : [...prev, slug]
-    );
+    setSelectedCategories((prev) => {
+      const removing = prev.includes(slug);
+      if (!removing) recordCategoryInterest(slug, 1);
+      return removing ? prev.filter((c) => c !== slug) : [...prev, slug];
+    });
   };
 
   const filteredAndSorted = useMemo(() => {
@@ -90,6 +126,10 @@ export function DirectoryBrowser({
       return true;
     });
 
+    if (sortBy === 'for-you' && taste) {
+      return rankProfilesForVisitor(filtered, taste);
+    }
+
     return [...filtered].sort((a, b) => {
       switch (sortBy) {
         case 'user-rating': {
@@ -106,7 +146,7 @@ export function DirectoryBrowser({
           return b.editorialScore - a.editorialScore;
       }
     });
-  }, [reviews, selectedCategories, selectedSubCategory, freeTierOnly, openSourceOnly, minScore, keyword, sortBy]);
+  }, [reviews, selectedCategories, selectedSubCategory, freeTierOnly, openSourceOnly, minScore, keyword, sortBy, taste]);
 
   const pagination = useMemo(
     () => paginateItems(filteredAndSorted, page, pageSize),
@@ -230,6 +270,7 @@ export function DirectoryBrowser({
                 className="rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-sm text-light-on-surface px-3 py-2 focus:border-light-primary focus:outline-none"
               >
                 <option value="editorial">Highest Editorial Score</option>
+                <option value="for-you">Recommended For You</option>
                 <option value="user-rating">Highest User Rating</option>
                 <option value="most-reviewed">Most Reviewed</option>
                 <option value="lowest-price">Lowest Starting Price</option>
@@ -533,10 +574,16 @@ export function DirectoryBrowser({
                         <th scope="col" className="px-4 py-3 text-light-on-surface-variant text-right">
                           <span className="font-label text-label-md">Starting Price</span>
                         </th>
+                        <th scope="col" className="px-4 py-3 text-light-on-surface-variant text-right">
+                          <span className="font-label text-label-md">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant">
-                      {pagination.items.map((item) => (
+                      {pagination.items.map((item) => {
+                        const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
+                        const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
+                        return (
                           <tr key={item.slug} className="hover:bg-light-surface-container-low/50 transition-colors">
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-gutter-sm">
@@ -578,14 +625,52 @@ export function DirectoryBrowser({
                             <td className="px-4 py-3.5 text-right text-light-on-surface-variant">
                               <span className="font-mono text-mono-md tabular-nums">{item.startingPrice}</span>
                             </td>
+                            <td className="px-4 py-3.5 text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCompare(item.slug)}
+                                  aria-pressed={isCompared}
+                                  aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
+                                  className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                                    isCompared
+                                      ? 'border-light-primary bg-light-primary/10 text-light-primary'
+                                      : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                    compare_arrows
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleBookmark(item.slug, item.category)}
+                                  aria-pressed={isSaved}
+                                  aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
+                                  className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                                    isSaved
+                                      ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                                      : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                    {isSaved ? 'bookmark_added' : 'bookmark'}
+                                  </span>
+                                </button>
+                              </div>
+                            </td>
                           </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               ) : (
                 <div className="hidden md:grid grid-cols-2 gap-gutter-md">
-                  {pagination.items.map((item) => (
+                  {pagination.items.map((item) => {
+                    const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
+                    const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
+                    return (
                       <div
                         key={item.slug}
                         className="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-card flex flex-col justify-between gap-gutter-sm hover:border-light-primary hover:shadow-hero transition-all"
@@ -611,28 +696,64 @@ export function DirectoryBrowser({
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
-                          <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                        <div className="flex items-center justify-between gap-2 pt-gutter-xs border-t border-light-outline-variant">
+                          <span className="font-mono text-mono-sm text-light-secondary tabular-nums truncate">
                             {item.userReviewCount > 0
                               ? `${item.userRating.toFixed(1)} ★ (${item.userReviewCount.toLocaleString()})`
                               : 'First Verdict'}{' '}
                             · {item.startingPrice}
                           </span>
-                          <Link
-                            href={getReviewPublicUrl(item)}
-                            className="font-label text-label-sm text-light-primary hover:underline"
-                          >
-                            Read review →
-                          </Link>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCompare(item.slug)}
+                              aria-pressed={isCompared}
+                              aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                                isCompared
+                                  ? 'border-light-primary bg-light-primary/10 text-light-primary'
+                                  : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                compare_arrows
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleBookmark(item.slug, item.category)}
+                              aria-pressed={isSaved}
+                              aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                                isSaved
+                                  ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                                  : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                {isSaved ? 'bookmark_added' : 'bookmark'}
+                              </span>
+                            </button>
+                            <Link
+                              href={getReviewPublicUrl(item)}
+                              className="font-label text-label-sm text-light-primary hover:underline ml-1"
+                            >
+                              Review →
+                            </Link>
+                          </div>
                         </div>
                       </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
               {/* Ranked Mobile Directory Cards */}
               <div className="md:hidden flex flex-col gap-gutter-md">
-                {pagination.items.map((item) => (
+                {pagination.items.map((item) => {
+                  const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
+                  const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
+                  return (
                     <div
                       key={item.slug}
                       className="flex flex-col gap-gutter-sm p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest"
@@ -650,18 +771,49 @@ export function DirectoryBrowser({
                           {item.editorialScore.toFixed(1)} / 10
                         </span>
                       </Link>
-                      <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant text-light-on-surface-variant">
+                      <div className="flex items-center justify-between gap-2 pt-gutter-xs border-t border-light-outline-variant text-light-on-surface-variant">
                         <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
                           {item.userReviewCount > 0
                             ? `${item.userRating.toFixed(1)} ★ (${item.userReviewCount.toLocaleString()})`
-                            : 'First Verdict'}
+                            : 'First Verdict'}{' '}
+                          · {item.startingPrice}
                         </span>
-                        <span className="font-mono text-mono-sm tabular-nums">
-                          From {item.startingPrice}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCompare(item.slug)}
+                            aria-pressed={isCompared}
+                            aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
+                            className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                              isCompared
+                                ? 'border-light-primary bg-light-primary/10 text-light-primary'
+                                : 'border-light-outline-variant text-light-on-surface-variant'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              compare_arrows
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleBookmark(item.slug, item.category)}
+                            aria-pressed={isSaved}
+                            aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
+                            className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                              isSaved
+                                ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                                : 'border-light-outline-variant text-light-on-surface-variant'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              {isSaved ? 'bookmark_added' : 'bookmark'}
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                ))}
+                  );
+                })}
               </div>
 
               <PaginationBar

@@ -9,6 +9,7 @@ import { InteractiveStarPicker } from '@/components/TrustStars';
 import { ClaimProfileClient } from '@/components/ClaimProfileClient';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
+import { recordCategoryInterest, toggleCompareLocal } from '@/lib/engagement';
 
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product' | 'claim';
@@ -101,6 +102,18 @@ export function SubmitFormClient({
     [catalog, productSlug]
   );
 
+  const nextSuggestedProfiles = useMemo(() => {
+    if (!selectedProfile) return [];
+    const sameCat = catalog
+      .filter((p) => p.slug !== selectedProfile.slug && p.category === selectedProfile.category)
+      .sort((a, b) => b.editorialScore - a.editorialScore);
+    if (sameCat.length >= 3) return sameCat.slice(0, 3);
+    const others = catalog
+      .filter((p) => p.slug !== selectedProfile.slug && p.category !== selectedProfile.category)
+      .sort((a, b) => b.editorialScore - a.editorialScore);
+    return [...sameCat, ...others].slice(0, 3);
+  }, [catalog, selectedProfile]);
+
   const matchingSites = useMemo(() => {
     const q = siteSearchQuery.trim().toLowerCase();
     return catalog.filter((item) => {
@@ -173,6 +186,9 @@ export function SubmitFormClient({
       } else {
         setResultMessage(data.message || 'Submitted.');
         if (mode === 'review') {
+          if (selectedProfile) {
+            recordCategoryInterest(selectedProfile.category, 3);
+          }
           setReviewTitle('');
           setPros('');
           setCons('');
@@ -461,22 +477,63 @@ export function SubmitFormClient({
           )}
 
       {resultMessage && (
-        <div className="p-gutter-md rounded-md border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container flex items-center justify-between gap-gutter-md">
-          <span className="font-body text-body-md">{resultMessage}</span>
-          {mode === 'review' && (
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href={getReviewPublicUrl(catalog.find((r) => r.slug === productSlug) || { slug: productSlug })}
-                className="font-label text-label-md text-light-primary hover:underline"
-              >
-                View {productSlug} review
-              </Link>
-              <Link
-                href="/my-reviews"
-                className="font-label text-label-md text-light-secondary hover:underline"
-              >
-                My Reviews
-              </Link>
+        <div className="p-gutter-md rounded-md border border-[#00B67A]/40 bg-light-secondary-container/30 text-light-on-secondary-container flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+            <span className="font-body text-body-md font-medium">{resultMessage}</span>
+            {mode === 'review' && (
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Link
+                  href={getReviewPublicUrl(catalog.find((r) => r.slug === productSlug) || { slug: productSlug })}
+                  className="font-label text-label-md text-light-primary hover:underline"
+                >
+                  View {selectedProfile?.name || productSlug} review →
+                </Link>
+                <Link
+                  href="/my-reviews"
+                  className="font-label text-label-md text-[#047857] hover:underline"
+                >
+                  Reviewer Impact &amp; Tier
+                </Link>
+              </div>
+            )}
+          </div>
+          {mode === 'review' && selectedProfile && nextSuggestedProfiles.length > 0 && (
+            <div className="flex flex-col gap-2 pt-2 border-t border-[#00B67A]/20">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Keep your streak going — review another {selectedProfile.categoryLabel} tool:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleCompareLocal(selectedProfile.slug)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    compare_arrows
+                  </span>
+                  Compare {selectedProfile.name}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {nextSuggestedProfiles.map((nextItem) => (
+                  <button
+                    key={nextItem.slug}
+                    type="button"
+                    onClick={() => {
+                      setProductSlug(nextItem.slug);
+                      setReviewStep('write');
+                      setResultMessage(null);
+                      setErrorMessage(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:text-light-primary font-label text-label-sm text-light-on-surface transition-colors"
+                  >
+                    <span>Review {nextItem.name}</span>
+                    <span className="font-mono text-[11px] text-light-on-surface-variant">
+                      ({nextItem.editorialScore.toFixed(1)})
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

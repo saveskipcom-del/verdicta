@@ -15,6 +15,10 @@ import {
 } from '@/components/ReviewDetailClient';
 import { TrustStars } from '@/components/TrustStars';
 import { ShareProfileBar } from '@/components/ShareProfileBar';
+import {
+  PersonalizedNextShelf,
+  ProfileEngagementActions,
+} from '@/components/ProfileEngagementPanel';
 
 interface ReviewDetailViewProps {
   review: ProductReview;
@@ -181,6 +185,12 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   open_in_new
                 </span>
               </a>
+              <ProfileEngagementActions
+                slug={review.slug}
+                name={review.name}
+                category={review.category}
+                compact
+              />
             </section>
 
             <EditorialImage
@@ -391,6 +401,12 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
                   </span>
                 </a>
                 <TrustBadgeEmbedButton review={review} />
+                <ProfileEngagementActions
+                  slug={review.slug}
+                  name={review.name}
+                  category={review.category}
+                  trackVisit
+                />
               </div>
             </div>
 
@@ -491,6 +507,13 @@ export async function ReviewDetailView({ review, alternatives }: ReviewDetailVie
             </div>
           </section>
         )}
+
+        <PersonalizedNextShelf
+          currentSlug={review.slug}
+          currentCategory={review.category}
+          currentName={review.name}
+          excludeSlugs={alternatives.map((alt) => alt.slug)}
+        />
       </main>
     </>
   );
