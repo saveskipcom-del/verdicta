@@ -13,7 +13,6 @@ import {
   readTasteGraph,
   recordCategoryInterest,
   toggleBookmarkLocal,
-  toggleCompareLocal,
   type TasteGraphState,
 } from '@/lib/engagement';
 
@@ -41,7 +40,6 @@ export function HomeInteractiveSection({
   }, []);
 
   const bookmarkSet = useMemo(() => new Set(taste.bookmarks), [taste.bookmarks]);
-  const compareSet = useMemo(() => new Set(taste.compareSlugs), [taste.compareSlugs]);
 
   const rankedAndFiltered = useMemo(() => {
     const base = reviews.filter((r) =>
@@ -107,19 +105,6 @@ export function HomeInteractiveSection({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug: item.slug }),
     }).catch(() => {});
-  }
-
-  function handleCompare(e: React.MouseEvent, item: ProductReview) {
-    e.preventDefault();
-    e.stopPropagation();
-    const { pinned } = toggleCompareLocal(item.slug);
-    if (pinned) {
-      fetch('/api/engagement', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'compare', slug: item.slug }),
-      }).catch(() => {});
-    }
   }
 
   return (
@@ -272,7 +257,6 @@ export function HomeInteractiveSection({
             {filteredReviews.map((item) => {
               const initial = item.name.slice(0, 1).toUpperCase();
               const isSaved = bookmarkSet.has(item.slug);
-              const isComparing = compareSet.has(item.slug);
 
               return (
                 <div
@@ -335,29 +319,13 @@ export function HomeInteractiveSection({
                       </Link>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={isComparing}
-                        onClick={(e) => handleCompare(e, item)}
-                        className={`flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded border font-label text-[11px] transition-colors ${
-                          isComparing
-                            ? 'bg-light-primary text-light-on-primary border-light-primary'
-                            : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                          compare_arrows
-                        </span>
-                        <span>{isComparing ? 'Comparing' : 'Compare'}</span>
-                      </button>
-
+                    <div className="flex items-center justify-end">
                       <button
                         type="button"
                         aria-pressed={isSaved}
                         aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name} to shortlist`}
                         onClick={(e) => handleBookmark(e, item)}
-                        className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded border font-label text-[11px] transition-colors ${
+                        className={`w-full inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded border font-label text-[11px] transition-colors ${
                           isSaved
                             ? 'bg-light-secondary-container text-light-on-secondary-container border-light-secondary/40'
                             : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
@@ -366,7 +334,7 @@ export function HomeInteractiveSection({
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                           {isSaved ? 'bookmark_added' : 'bookmark'}
                         </span>
-                        <span>{isSaved ? 'Saved' : 'Save'}</span>
+                        <span>{isSaved ? 'Saved to Shortlist' : 'Save to Shortlist'}</span>
                       </button>
                     </div>
                   </div>

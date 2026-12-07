@@ -13,7 +13,6 @@ import {
   mergeServerEngagementIntoLocal,
   readTasteGraph,
   toggleBookmarkLocal,
-  toggleCompareLocal,
 } from '@/lib/engagement';
 
 interface ShortlistProfile {
@@ -62,7 +61,6 @@ export function MyReviewsClient() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reviewsPage, setReviewsPage] = useState(1);
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
-  const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<ShortlistProfile[]>([]);
 
   async function loadMyData() {
@@ -97,7 +95,6 @@ export function MyReviewsClient() {
         if (ej.engagement) {
           const merged = mergeServerEngagementIntoLocal(ej.engagement);
           setSavedSlugs(merged.bookmarks);
-          setCompareSlugs(merged.compareSlugs);
         }
       }
       if (data.profile) {
@@ -148,7 +145,6 @@ export function MyReviewsClient() {
     const syncLocal = () => {
       const t = readTasteGraph();
       setSavedSlugs(t.bookmarks);
-      setCompareSlugs(t.compareSlugs);
     };
     syncLocal();
     window.addEventListener(ENGAGEMENT_EVENT_NAME, syncLocal);
@@ -641,7 +637,6 @@ export function MyReviewsClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
             {shortlistItems.map((item) => {
               const alreadyReviewed = reviewedSlugSet.has(item.slug);
-              const isCompared = compareSlugs.includes(item.slug);
               return (
                 <div
                   key={item.slug}
@@ -682,43 +677,26 @@ export function MyReviewsClient() {
                         Write review →
                       </Link>
                     )}
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleCompareLocal(item.slug)}
-                        aria-pressed={isCompared}
-                        aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
-                        className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                          isCompared
-                            ? 'border-light-primary bg-light-primary/10 text-light-primary'
-                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          compare_arrows
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = toggleBookmarkLocal(item.slug);
-                          fetch('/api/bookmarks', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              slug: item.slug,
-                              action: res.saved ? 'add' : 'remove',
-                            }),
-                          }).catch(() => {});
-                        }}
-                        aria-label={`Remove ${item.name} from shortlist`}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-error hover:text-light-error transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          close
-                        </span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = toggleBookmarkLocal(item.slug);
+                        fetch('/api/bookmarks', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            slug: item.slug,
+                            action: res.saved ? 'add' : 'remove',
+                          }),
+                        }).catch(() => {});
+                      }}
+                      aria-label={`Remove ${item.name} from shortlist`}
+                      className="inline-flex items-center justify-center w-7 h-7 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-error hover:text-light-error transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        close
+                      </span>
+                    </button>
                   </div>
                 </div>
               );

@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as {
-      type?: 'view' | 'compare' | 'sync';
+      type?: 'view' | 'sync';
       slug?: string;
       bookmarks?: string[];
       recentSlugs?: string[];
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, '');
 
-    if ((type === 'view' || type === 'compare') && slug) {
+    if (type === 'view' && slug) {
       await recordProfileEngagementInD1({ productSlug: slug, eventType: type });
     }
 

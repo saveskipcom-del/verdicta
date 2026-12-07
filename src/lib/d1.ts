@@ -2179,20 +2179,17 @@ export async function getTrendingProfileScoresFromD1(): Promise<Record<string, n
     await ensureEngagementTablesInD1(db);
     const res = await db
       .prepare(
-        'SELECT product_slug, views_7d, compare_count, bookmark_count FROM profile_engagement ORDER BY (views_7d + compare_count * 3 + bookmark_count * 4) DESC LIMIT 60'
+        'SELECT product_slug, views_7d, bookmark_count FROM profile_engagement ORDER BY (views_7d + bookmark_count * 4) DESC LIMIT 60'
       )
       .all<{
         product_slug: string;
         views_7d: number;
-        compare_count: number;
         bookmark_count: number;
       }>();
     const map: Record<string, number> = {};
     for (const r of res.results || []) {
       map[r.product_slug] =
-        Number(r.views_7d || 0) +
-        Number(r.compare_count || 0) * 3 +
-        Number(r.bookmark_count || 0) * 4;
+        Number(r.views_7d || 0) + Number(r.bookmark_count || 0) * 4;
     }
     return map;
   } catch {
@@ -2202,14 +2199,13 @@ export async function getTrendingProfileScoresFromD1(): Promise<Record<string, n
 
 export async function recordProfileEngagementInD1(params: {
   productSlug: string;
-  eventType: 'view' | 'compare' | 'bookmark_add' | 'bookmark_remove';
+  eventType: 'view' | 'bookmark_add' | 'bookmark_remove';
 }): Promise<void> {
   const db = await getD1Database();
   if (!db) return;
   try {
     await ensureEngagementTablesInD1(db);
     const v = params.eventType === 'view' ? 1 : 0;
-    const c = params.eventType === 'compare' ? 1 : 0;
     const b = params.eventType === 'bookmark_add' ? 1 : 0;
     if (params.eventType === 'bookmark_remove') {
       await db
@@ -2222,16 +2218,15 @@ export async function recordProfileEngagementInD1(params: {
     }
     await db
       .prepare(
-        `INSERT INTO profile_engagement (product_slug, views_7d, views_total, compare_count, bookmark_count, last_engaged_at)
-         VALUES (?, ?, ?, ?, ?, datetime('now'))
+        `INSERT INTO profile_engagement (product_slug, views_7d, views_total, bookmark_count, last_engaged_at)
+         VALUES (?, ?, ?, ?, datetime('now'))
          ON CONFLICT(product_slug) DO UPDATE SET
            views_7d = views_7d + ?,
            views_total = views_total + ?,
-           compare_count = compare_count + ?,
            bookmark_count = bookmark_count + ?,
            last_engaged_at = datetime('now')`
       )
-      .bind(params.productSlug, v, v, c, b, v, v, c, b)
+      .bind(params.productSlug, v, v, b, v, v, b)
       .run();
   } catch {
     // non-fatal telemetry

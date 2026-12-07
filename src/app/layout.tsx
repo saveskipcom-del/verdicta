@@ -4,7 +4,6 @@ import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { CompareDock } from '@/components/CompareDock';
 import { SITE_URL } from '@/data/reviews';
 
 const spaceGrotesk = Plus_Jakarta_Sans({
@@ -84,7 +83,6 @@ export default function RootLayout({
         <SiteHeader />
         {children}
         <SiteFooter />
-        <CompareDock />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-E9HXBXKHG8"
           strategy="afterInteractive"

@@ -9,7 +9,6 @@ import {
   recordProfileVisit,
   recordSearchIntent,
   toggleBookmarkLocal,
-  toggleCompareLocal,
   type TasteGraphState,
 } from '@/lib/engagement';
 
@@ -22,7 +21,7 @@ interface ProfileEngagementActionsProps {
 }
 
 /**
- * Interactive Save to Shortlist & Pin to Compare controls for profile pages.
+ * Interactive Save to Shortlist control for profile pages.
  * When trackVisit=true, records the profile visit into the cross-subdomain Taste Graph
  * and sends a lightweight engagement signal to update trending velocity.
  */
@@ -34,14 +33,12 @@ export function ProfileEngagementActions({
   compact = false,
 }: ProfileEngagementActionsProps) {
   const [saved, setSaved] = useState(false);
-  const [compared, setCompared] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     const sync = () => {
       const taste = readTasteGraph();
       setSaved(taste.bookmarks.includes(slug));
-      setCompared(taste.compareSlugs.includes(slug));
     };
 
     if (trackVisit) {
@@ -71,65 +68,26 @@ export function ProfileEngagementActions({
     }).catch(() => {});
   }
 
-  function handleCompare() {
-    const res = toggleCompareLocal(slug);
-    setCompared(res.pinned);
-    setFeedback(
-      res.pinned
-        ? `Pinned ${name} to Compare bar (${res.state.compareSlugs.length}/3)`
-        : `Removed ${name} from Compare`
-    );
-    setTimeout(() => setFeedback(null), 2400);
-    if (res.pinned) {
-      fetch('/api/engagement', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'compare', slug }),
-      }).catch(() => {});
-    }
-  }
-
   return (
     <div className="flex flex-col gap-1.5">
-      <div className={`grid grid-cols-2 ${compact ? 'gap-2' : 'gap-gutter-sm'}`}>
-        <button
-          type="button"
-          onClick={handleBookmark}
-          aria-pressed={saved}
-          aria-label={saved ? `Remove ${name} from shortlist` : `Save ${name} to shortlist`}
-          className={`inline-flex items-center justify-center gap-1.5 rounded border font-label transition-colors ${
-            compact ? 'px-3 py-2 text-label-sm' : 'px-3 py-2 text-label-md'
-          } ${
-            saved
-              ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
-              : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-            {saved ? 'bookmark_added' : 'bookmark'}
-          </span>
-          <span>{saved ? 'Saved' : 'Save'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleCompare}
-          aria-pressed={compared}
-          aria-label={compared ? `Remove ${name} from comparison` : `Compare ${name} side by side`}
-          className={`inline-flex items-center justify-center gap-1.5 rounded border font-label transition-colors ${
-            compact ? 'px-3 py-2 text-label-sm' : 'px-3 py-2 text-label-md'
-          } ${
-            compared
-              ? 'border-light-primary bg-light-primary/10 text-light-primary'
-              : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-            compare_arrows
-          </span>
-          <span>{compared ? 'Comparing' : 'Compare'}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={handleBookmark}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove ${name} from shortlist` : `Save ${name} to shortlist`}
+        className={`w-full inline-flex items-center justify-center gap-1.5 rounded border font-label transition-colors ${
+          compact ? 'px-3 py-2 text-label-sm' : 'px-4 py-2 text-label-md'
+        } ${
+          saved
+            ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary'
+        }`}
+      >
+        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+          {saved ? 'bookmark_added' : 'bookmark'}
+        </span>
+        <span>{saved ? 'Saved to Shortlist' : 'Save to Shortlist'}</span>
+      </button>
       {feedback && (
         <span
           role="status"
@@ -311,7 +269,6 @@ export function PersonalizedNextShelf({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
         {recommendations.map((rec) => {
-          const isCompared = Boolean(taste?.compareSlugs.includes(rec.slug));
           const isSaved = Boolean(taste?.bookmarks.includes(rec.slug));
           return (
             <article
@@ -339,58 +296,32 @@ export function PersonalizedNextShelf({
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-gutter-xs border-t border-light-outline-variant">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-pressed={isCompared}
-                    aria-label={isCompared ? `Remove ${rec.name} from compare` : `Compare ${rec.name} with ${currentName}`}
-                    onClick={() => {
-                      const res = toggleCompareLocal(rec.slug);
-                      if (res.pinned) {
-                        fetch('/api/engagement', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ type: 'compare', slug: rec.slug }),
-                        }).catch(() => {});
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded border font-label text-[12px] transition-colors ${
-                      isCompared
-                        ? 'border-light-primary bg-light-primary/10 text-light-primary'
-                        : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      compare_arrows
-                    </span>
-                    <span>{isCompared ? 'Pinned' : 'Compare'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={isSaved}
-                    aria-label={isSaved ? `Remove ${rec.name} from shortlist` : `Save ${rec.name}`}
-                    onClick={() => {
-                      const res = toggleBookmarkLocal(rec.slug, rec.category);
-                      fetch('/api/bookmarks', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          slug: rec.slug,
-                          action: res.saved ? 'add' : 'remove',
-                        }),
-                      }).catch(() => {});
-                    }}
-                    className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                      isSaved
-                        ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
-                        : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      {isSaved ? 'bookmark_added' : 'bookmark'}
-                    </span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  aria-pressed={isSaved}
+                  aria-label={isSaved ? `Remove ${rec.name} from shortlist` : `Save ${rec.name}`}
+                  onClick={() => {
+                    const res = toggleBookmarkLocal(rec.slug, rec.category);
+                    fetch('/api/bookmarks', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        slug: rec.slug,
+                        action: res.saved ? 'add' : 'remove',
+                      }),
+                    }).catch(() => {});
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border font-label text-[12px] transition-colors ${
+                    isSaved
+                      ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                      : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    {isSaved ? 'bookmark_added' : 'bookmark'}
+                  </span>
+                  <span>{isSaved ? 'Saved' : 'Save'}</span>
+                </button>
 
                 <a
                   href={rec.url}

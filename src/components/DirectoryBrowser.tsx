@@ -12,7 +12,6 @@ import {
   readTasteGraph,
   recordCategoryInterest,
   toggleBookmarkLocal,
-  toggleCompareLocal,
   type TasteGraphState,
 } from '@/lib/engagement';
 
@@ -72,17 +71,6 @@ export function DirectoryBrowser({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug, action: res.saved ? 'add' : 'remove' }),
     }).catch(() => {});
-  }
-
-  function handleCompare(slug: string) {
-    const res = toggleCompareLocal(slug);
-    if (res.pinned) {
-      fetch('/api/engagement', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'compare', slug }),
-      }).catch(() => {});
-    }
   }
 
   function updatePage(nextPage: number) {
@@ -582,7 +570,6 @@ export function DirectoryBrowser({
                     <tbody className="divide-y divide-light-outline-variant">
                       {pagination.items.map((item) => {
                         const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
-                        const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
                         return (
                           <tr key={item.slug} className="hover:bg-light-surface-container-low/50 transition-colors">
                             <td className="px-4 py-3.5">
@@ -626,38 +613,21 @@ export function DirectoryBrowser({
                               <span className="font-mono text-mono-md tabular-nums">{item.startingPrice}</span>
                             </td>
                             <td className="px-4 py-3.5 text-right">
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleCompare(item.slug)}
-                                  aria-pressed={isCompared}
-                                  aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
-                                  className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                                    isCompared
-                                      ? 'border-light-primary bg-light-primary/10 text-light-primary'
-                                      : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                                  }`}
-                                >
-                                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                                    compare_arrows
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleBookmark(item.slug, item.category)}
-                                  aria-pressed={isSaved}
-                                  aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
-                                  className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                                    isSaved
-                                      ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
-                                      : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                                  }`}
-                                >
-                                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                                    {isSaved ? 'bookmark_added' : 'bookmark'}
-                                  </span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleBookmark(item.slug, item.category)}
+                                aria-pressed={isSaved}
+                                aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
+                                className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                                  isSaved
+                                    ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                                    : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
+                                }`}
+                              >
+                                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                  {isSaved ? 'bookmark_added' : 'bookmark'}
+                                </span>
+                              </button>
                             </td>
                           </tr>
                         );
@@ -669,7 +639,6 @@ export function DirectoryBrowser({
                 <div className="hidden md:grid grid-cols-2 gap-gutter-md">
                   {pagination.items.map((item) => {
                     const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
-                    const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
                     return (
                       <div
                         key={item.slug}
@@ -706,21 +675,6 @@ export function DirectoryBrowser({
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
-                              onClick={() => handleCompare(item.slug)}
-                              aria-pressed={isCompared}
-                              aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
-                              className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                                isCompared
-                                  ? 'border-light-primary bg-light-primary/10 text-light-primary'
-                                  : 'border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary'
-                              }`}
-                            >
-                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                                compare_arrows
-                              </span>
-                            </button>
-                            <button
-                              type="button"
                               onClick={() => handleBookmark(item.slug, item.category)}
                               aria-pressed={isSaved}
                               aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
@@ -752,7 +706,6 @@ export function DirectoryBrowser({
               <div className="md:hidden flex flex-col gap-gutter-md">
                 {pagination.items.map((item) => {
                   const isSaved = Boolean(taste?.bookmarks.includes(item.slug));
-                  const isCompared = Boolean(taste?.compareSlugs.includes(item.slug));
                   return (
                     <div
                       key={item.slug}
@@ -778,38 +731,21 @@ export function DirectoryBrowser({
                             : 'First Verdict'}{' '}
                           · {item.startingPrice}
                         </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleCompare(item.slug)}
-                            aria-pressed={isCompared}
-                            aria-label={isCompared ? `Remove ${item.name} from compare` : `Compare ${item.name}`}
-                            className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                              isCompared
-                                ? 'border-light-primary bg-light-primary/10 text-light-primary'
-                                : 'border-light-outline-variant text-light-on-surface-variant'
-                            }`}
-                          >
-                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                              compare_arrows
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleBookmark(item.slug, item.category)}
-                            aria-pressed={isSaved}
-                            aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
-                            className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
-                              isSaved
-                                ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
-                                : 'border-light-outline-variant text-light-on-surface-variant'
-                            }`}
-                          >
-                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                              {isSaved ? 'bookmark_added' : 'bookmark'}
-                            </span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleBookmark(item.slug, item.category)}
+                          aria-pressed={isSaved}
+                          aria-label={isSaved ? `Remove ${item.name} from shortlist` : `Save ${item.name}`}
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                            isSaved
+                              ? 'border-[#00B67A] bg-[#00B67A]/10 text-[#047857]'
+                              : 'border-light-outline-variant text-light-on-surface-variant'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            {isSaved ? 'bookmark_added' : 'bookmark'}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   );

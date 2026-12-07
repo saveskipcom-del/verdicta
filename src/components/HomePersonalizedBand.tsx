@@ -420,7 +420,7 @@ export function HomePersonalizedBand({
                 {item.startingPrice}
               </span>
               <span className="text-light-primary group-hover:underline">
-                {stage === 'active_reviewer' ? 'Compare / Review →' : 'Explore →'}
+                {stage === 'active_reviewer' ? 'Write Review →' : 'Explore →'}
               </span>
             </div>
           </a>

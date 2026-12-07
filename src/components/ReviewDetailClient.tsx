@@ -7,7 +7,7 @@ import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker, TrustStars } from '@/components/TrustStars';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
-import { recordCategoryInterest, toggleCompareLocal } from '@/lib/engagement';
+import { recordCategoryInterest } from '@/lib/engagement';
 
 interface ReviewClientProps {
   review: ProductReview;
@@ -860,16 +860,6 @@ export function UserReviewsSection({ review }: ReviewClientProps) {
             <span className="font-label text-label-sm text-light-on-surface-variant">
               What&apos;s next:
             </span>
-            <button
-              type="button"
-              onClick={() => toggleCompareLocal(review.slug)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm transition-colors"
-            >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                compare_arrows
-              </span>
-              Compare {review.name}
-            </button>
             <a
               href={
                 typeof window !== 'undefined' &&

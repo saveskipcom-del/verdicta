@@ -1,7 +1,6 @@
 import type { CategorySlug, ProductReview } from '@/data/reviews';
 
 export const TASTE_COOKIE_NAME = 'verdicta_taste';
-export const COMPARE_COOKIE_NAME = 'verdicta_compare';
 export const ENGAGEMENT_EVENT_NAME = 'verdicta-engagement-changed';
 
 export interface TasteGraphState {
@@ -11,7 +10,6 @@ export interface TasteGraphState {
   recentQueries: string[];
   categoryScores: Record<string, number>;
   bookmarks: string[];
-  compareSlugs: string[];
 }
 
 export interface ReviewerTierInfo {
@@ -38,7 +36,6 @@ const EMPTY_TASTE: TasteGraphState = {
   recentQueries: [],
   categoryScores: {},
   bookmarks: [],
-  compareSlugs: [],
 };
 
 function getCookieDomainAttr(): string {
@@ -109,18 +106,6 @@ export function readTasteGraph(): TasteGraphState {
     }
   }
 
-  let compareSlugs: string[] = [];
-  const compareRaw = readRawCookie(COMPARE_COOKIE_NAME);
-  if (compareRaw) {
-    compareSlugs = compareRaw
-      .split(',')
-      .map(sanitizeSlug)
-      .filter(Boolean)
-      .slice(0, 3);
-  } else if (Array.isArray(parsed?.compareSlugs)) {
-    compareSlugs = parsed.compareSlugs.map(sanitizeSlug).filter(Boolean).slice(0, 3);
-  }
-
   const categoryScores: Record<string, number> = {};
   if (parsed?.categoryScores && typeof parsed.categoryScores === 'object') {
     for (const [k, v] of Object.entries(parsed.categoryScores)) {
@@ -145,7 +130,6 @@ export function readTasteGraph(): TasteGraphState {
     bookmarks: Array.isArray(parsed?.bookmarks)
       ? Array.from(new Set(parsed.bookmarks.map(sanitizeSlug).filter(Boolean))).slice(0, 16)
       : [],
-    compareSlugs,
   };
 }
 
@@ -165,7 +149,6 @@ export function saveTasteGraph(next: TasteGraphState): TasteGraphState {
     recentQueries: Array.from(new Set(next.recentQueries.map(sanitizeQuery).filter(Boolean))).slice(0, 5),
     categoryScores: topCategories,
     bookmarks: Array.from(new Set(next.bookmarks.map(sanitizeSlug).filter(Boolean))).slice(0, 16),
-    compareSlugs: Array.from(new Set(next.compareSlugs.map(sanitizeSlug).filter(Boolean))).slice(0, 3),
   };
 
   const cookiePayload = JSON.stringify({
@@ -178,7 +161,6 @@ export function saveTasteGraph(next: TasteGraphState): TasteGraphState {
   });
 
   writeRawCookie(TASTE_COOKIE_NAME, cookiePayload, 60 * 60 * 24 * 90);
-  writeRawCookie(COMPARE_COOKIE_NAME, compact.compareSlugs.join(','), 60 * 60 * 24 * 14);
 
   try {
     window.localStorage.setItem(TASTE_COOKIE_NAME, JSON.stringify(compact));
@@ -289,42 +271,6 @@ export function toggleBookmarkLocal(slug: string, category?: string): {
     categoryScores: nextCategories,
   });
   return { saved: !exists, state };
-}
-
-export function toggleCompareLocal(slug: string): {
-  pinned: boolean;
-  limitReached: boolean;
-  state: TasteGraphState;
-} {
-  const cleanSlug = sanitizeSlug(slug);
-  const current = readTasteGraph();
-  if (!cleanSlug) return { pinned: false, limitReached: false, state: current };
-  const exists = current.compareSlugs.includes(cleanSlug);
-  if (exists) {
-    const state = saveTasteGraph({
-      ...current,
-      compareSlugs: current.compareSlugs.filter((s) => s !== cleanSlug),
-    });
-    return { pinned: false, limitReached: false, state };
-  }
-  if (current.compareSlugs.length >= 3) {
-    // Replace oldest slot cleanly so users never hit a dead-end
-    const state = saveTasteGraph({
-      ...current,
-      compareSlugs: [...current.compareSlugs.slice(1), cleanSlug],
-    });
-    return { pinned: true, limitReached: true, state };
-  }
-  const state = saveTasteGraph({
-    ...current,
-    compareSlugs: [...current.compareSlugs, cleanSlug],
-  });
-  return { pinned: true, limitReached: false, state };
-}
-
-export function clearCompareLocal(): TasteGraphState {
-  const current = readTasteGraph();
-  return saveTasteGraph({ ...current, compareSlugs: [] });
 }
 
 export function mergeServerEngagementIntoLocal(server: {
