@@ -9,13 +9,13 @@ import {
   type CategorySlug,
   type ProductReview,
 } from '@/data/reviews';
-import type { ProfileClaimItem, PublicUser } from '@/lib/d1';
+import type { CatalogPickerItem, ProfileClaimItem, PublicUser } from '@/lib/d1';
 import { PaginationBar } from '@/components/PaginationBar';
 import { paginateItems } from '@/lib/pagination';
 
 interface ClaimProfileClientProps {
   initialProductSlug?: string;
-  products?: ProductReview[];
+  products?: Array<CatalogPickerItem | ProductReview>;
 }
 
 export function ClaimProfileClient({ initialProductSlug, products }: ClaimProfileClientProps) {

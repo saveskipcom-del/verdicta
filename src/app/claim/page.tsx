@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { getAllProductSummariesFromD1 } from '@/lib/d1';
+import { getCatalogPickerItemsFromD1 } from '@/lib/d1';
 import { buildEditorialPageJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { ClaimProfileClient } from '@/components/ClaimProfileClient';
@@ -21,7 +21,7 @@ export default async function ClaimPage({
 }) {
   const [{ profile, product, slug }, products] = await Promise.all([
     searchParams,
-    getAllProductSummariesFromD1(),
+    getCatalogPickerItemsFromD1(),
   ]);
 
   const jsonLd = buildEditorialPageJsonLd({

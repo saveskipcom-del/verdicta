@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, PRODUCT_REVIEWS, getReviewPublicUrl, type CategorySlug, type ProductReview } from '@/data/reviews';
-import type { PublicUser } from '@/lib/d1';
+import type { CatalogPickerItem, PublicUser } from '@/lib/d1';
 import { RecaptchaV2 } from '@/components/RecaptchaV2';
 import { InteractiveStarPicker } from '@/components/TrustStars';
 import { ClaimProfileClient } from '@/components/ClaimProfileClient';
@@ -14,7 +14,7 @@ import { recordCategoryInterest } from '@/lib/engagement';
 interface SubmitFormClientProps {
   initialMode: 'review' | 'product' | 'claim';
   initialProductSlug?: string;
-  products?: ProductReview[];
+  products?: Array<CatalogPickerItem | ProductReview>;
 }
 
 export function SubmitFormClient({

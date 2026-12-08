@@ -2,34 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  CATEGORIES,
-  CATEGORY_VISUALS,
-  type ProductReview,
-} from '@/data/reviews';
+import { CATEGORIES, CATEGORY_VISUALS } from '@/data/reviews';
 
 interface CategoriesDirectoryClientProps {
-  reviews: ProductReview[];
+  categoryStats: Record<string, { count: number; avgRating: number }>;
 }
 
-export function CategoriesDirectoryClient({ reviews }: CategoriesDirectoryClientProps) {
+export function CategoriesDirectoryClient({ categoryStats }: CategoriesDirectoryClientProps) {
   const [query, setQuery] = useState('');
 
   const categoryData = useMemo(() => {
-    const counts = new Map<string, { count: number; totalRating: number }>();
-    for (const r of reviews) {
-      const prev = counts.get(r.category) || { count: 0, totalRating: 0 };
-      counts.set(r.category, {
-        count: prev.count + 1,
-        totalRating: prev.totalRating + (r.userRating || 4.5),
-      });
-    }
-
     const q = query.trim().toLowerCase();
 
     return CATEGORIES.map((cat) => {
-      const stats = counts.get(cat.slug) || { count: 0, totalRating: 0 };
-      const avgRating = stats.count > 0 ? stats.totalRating / stats.count : 0;
+      const stats = categoryStats[cat.slug] || { count: 0, avgRating: 0 };
+      const avgRating = stats.avgRating || 0;
       const matchedSubs = q
         ? cat.subcategories.filter((s) => s.toLowerCase().includes(q))
         : cat.subcategories;
@@ -45,7 +32,7 @@ export function CategoriesDirectoryClient({ reviews }: CategoriesDirectoryClient
         matchedSubSet: new Set(matchedSubs),
       };
     }).filter((c) => c.visible);
-  }, [reviews, query]);
+  }, [categoryStats, query]);
 
   return (
     <div className="flex flex-col gap-gutter-lg">

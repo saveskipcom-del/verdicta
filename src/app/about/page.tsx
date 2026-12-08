@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CATEGORIES } from '@/data/reviews';
-import { getAllProductSummariesFromD1 } from '@/lib/d1';
+import { getSiteCountsFromD1 } from '@/lib/d1';
 import { buildEditorialPageJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 
@@ -15,8 +15,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function AboutPage() {
-  const products = await getAllProductSummariesFromD1();
-  const totalUserRatings = products.reduce((sum, p) => sum + p.userReviewCount, 0);
+  const { productsCount, totalUserReviews } = await getSiteCountsFromD1();
+  const totalUserRatings = totalUserReviews;
 
   const jsonLd = buildEditorialPageJsonLd({
     name: 'About Verdicta',
@@ -61,7 +61,7 @@ export default async function AboutPage() {
               Indexed Profiles
             </span>
             <span className="font-display text-[32px] font-bold text-light-primary tabular-nums">
-              {products.length.toLocaleString()}
+              {productsCount.toLocaleString()}
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
               Each profile hosts a canonical subdomain directory &amp; live scorecard.

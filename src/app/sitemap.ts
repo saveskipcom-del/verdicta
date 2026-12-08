@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { CATEGORIES, SITE_URL, getReviewPublicUrl } from '@/data/reviews';
-import { getAllProductSummariesFromD1 } from '@/lib/d1';
+import { getSitemapItemsFromD1 } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const reviews = await getAllProductSummariesFromD1();
+  const reviews = await getSitemapItemsFromD1();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

@@ -407,6 +407,193 @@ export const getRecentVerifiedUserReviewsFromD1 = cache(
   }
 );
 
+export interface CatalogPickerItem {
+  slug: string;
+  name: string;
+  subCategory: string;
+  category: CategorySlug;
+  categoryLabel: string;
+  websiteDomain: string;
+  editorialScore: number;
+  userRating: number;
+  userReviewCount: number;
+  claimed?: boolean;
+}
+
+export interface SitemapProductItem {
+  slug: string;
+  websiteDomain: string;
+  updatedIso: string;
+}
+
+function mapFallbackPickerItems(): CatalogPickerItem[] {
+  return PRODUCT_REVIEWS.map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    subCategory: r.subCategory,
+    category: r.category,
+    categoryLabel: r.categoryLabel,
+    websiteDomain: r.websiteDomain,
+    editorialScore: r.editorialScore,
+    userRating: r.userRating,
+    userReviewCount: r.userReviewCount,
+    claimed: r.claimed,
+  }));
+}
+
+export const getCatalogPickerItemsFromD1 = cache(async (): Promise<CatalogPickerItem[]> => {
+  const db = await getD1Database();
+  if (!db) return mapFallbackPickerItems();
+
+  try {
+    const res = await db
+      .prepare(
+        'SELECT slug, name, sub_category, category, category_label, website_domain, editorial_score, user_rating, user_review_count, claimed FROM products ORDER BY featured DESC, editorial_score DESC'
+      )
+      .all<{
+        slug: string;
+        name: string;
+        sub_category: string;
+        category: CategorySlug;
+        category_label: string;
+        website_domain: string;
+        editorial_score: number;
+        user_rating: number;
+        user_review_count: number;
+        claimed: number;
+      }>();
+    const rows = res.results || [];
+    if (rows.length === 0) return mapFallbackPickerItems();
+    return rows.map((r) => ({
+      slug: r.slug,
+      name: r.name,
+      subCategory: r.sub_category || '',
+      category: r.category,
+      categoryLabel: r.category_label || '',
+      websiteDomain: r.website_domain,
+      editorialScore: Number(r.editorial_score || 0),
+      userRating: Number(r.user_rating || 0),
+      userReviewCount: Number(r.user_review_count || 0),
+      claimed: Boolean(r.claimed),
+    }));
+  } catch {
+    return mapFallbackPickerItems();
+  }
+});
+
+export const getSitemapItemsFromD1 = cache(async (): Promise<SitemapProductItem[]> => {
+  const db = await getD1Database();
+  if (!db) {
+    return PRODUCT_REVIEWS.map((r) => ({
+      slug: r.slug,
+      websiteDomain: r.websiteDomain,
+      updatedIso: r.updatedIso,
+    }));
+  }
+
+  try {
+    const res = await db
+      .prepare(
+        'SELECT slug, website_domain, updated_iso FROM products ORDER BY featured DESC, editorial_score DESC'
+      )
+      .all<{ slug: string; website_domain: string; updated_iso: string }>();
+    const rows = res.results || [];
+    if (rows.length === 0) {
+      return PRODUCT_REVIEWS.map((r) => ({
+        slug: r.slug,
+        websiteDomain: r.websiteDomain,
+        updatedIso: r.updatedIso,
+      }));
+    }
+    return rows.map((r) => ({
+      slug: r.slug,
+      websiteDomain: r.website_domain,
+      updatedIso: r.updated_iso || '2026-12-03',
+    }));
+  } catch {
+    return PRODUCT_REVIEWS.map((r) => ({
+      slug: r.slug,
+      websiteDomain: r.websiteDomain,
+      updatedIso: r.updatedIso,
+    }));
+  }
+});
+
+export const getCategoryStatsFromD1 = cache(
+  async (): Promise<Record<string, { count: number; avgRating: number }>> => {
+    const fallback = () => {
+      const map: Record<string, { count: number; total: number }> = {};
+      for (const p of PRODUCT_REVIEWS) {
+        const prev = map[p.category] || { count: 0, total: 0 };
+        map[p.category] = { count: prev.count + 1, total: prev.total + (p.userRating || 4.5) };
+      }
+      const out: Record<string, { count: number; avgRating: number }> = {};
+      for (const [k, v] of Object.entries(map)) {
+        out[k] = { count: v.count, avgRating: v.count > 0 ? v.total / v.count : 0 };
+      }
+      return out;
+    };
+
+    const db = await getD1Database();
+    if (!db) return fallback();
+
+    try {
+      const res = await db
+        .prepare(
+          'SELECT category, COUNT(*) as cnt, COALESCE(AVG(CASE WHEN user_review_count > 0 THEN user_rating ELSE NULL END), 0) as avg_rating FROM products GROUP BY category'
+        )
+        .all<{ category: string; cnt: number; avg_rating: number }>();
+      const rows = res.results || [];
+      if (rows.length === 0) return fallback();
+      const out: Record<string, { count: number; avgRating: number }> = {};
+      for (const r of rows) {
+        out[r.category] = {
+          count: Number(r.cnt || 0),
+          avgRating: Number(r.avg_rating || 0),
+        };
+      }
+      return out;
+    } catch {
+      return fallback();
+    }
+  }
+);
+
+export const getSiteCountsFromD1 = cache(
+  async (): Promise<{ productsCount: number; totalUserReviews: number }> => {
+    const db = await getD1Database();
+    if (!db) {
+      return {
+        productsCount: PRODUCT_REVIEWS.length,
+        totalUserReviews: PRODUCT_REVIEWS.reduce((sum, p) => sum + p.userReviewCount, 0),
+      };
+    }
+
+    try {
+      const row = await db
+        .prepare(
+          'SELECT COUNT(*) as productsCount, COALESCE(SUM(user_review_count), 0) as totalUserReviews FROM products'
+        )
+        .first<{ productsCount: number; totalUserReviews: number }>();
+      if (!row || Number(row.productsCount || 0) === 0) {
+        return {
+          productsCount: PRODUCT_REVIEWS.length,
+          totalUserReviews: PRODUCT_REVIEWS.reduce((sum, p) => sum + p.userReviewCount, 0),
+        };
+      }
+      return {
+        productsCount: Number(row.productsCount || 0),
+        totalUserReviews: Number(row.totalUserReviews || 0),
+      };
+    } catch {
+      return {
+        productsCount: PRODUCT_REVIEWS.length,
+        totalUserReviews: PRODUCT_REVIEWS.reduce((sum, p) => sum + p.userReviewCount, 0),
+      };
+    }
+  }
+);
+
 export const getCategoryProductsFromD1 = cache(
   async (category: CategorySlug): Promise<ProductReview[]> => {
     const db = await getD1Database();
@@ -414,7 +601,9 @@ export const getCategoryProductsFromD1 = cache(
 
     try {
       const productsRes = await db
-        .prepare('SELECT * FROM products WHERE category = ? ORDER BY editorial_score DESC')
+        .prepare(
+          `SELECT ${SUMMARY_SELECT_COLUMNS} FROM products WHERE category = ? ORDER BY editorial_score DESC`
+        )
         .bind(category)
         .all<ProductRow>();
 
@@ -449,7 +638,7 @@ export const getCategoryAlternativesFromD1 = cache(
     try {
       const res = await db
         .prepare(
-          'SELECT * FROM products WHERE category = ? AND slug != ? ORDER BY editorial_score DESC LIMIT ?'
+          `SELECT ${SUMMARY_SELECT_COLUMNS} FROM products WHERE category = ? AND slug != ? ORDER BY editorial_score DESC LIMIT ?`
         )
         .bind(category, excludeSlug, limit)
         .all<ProductRow>();
@@ -590,9 +779,36 @@ export const getReviewByDomainOrSlugFromD1 = cache(
 );
 
 export async function searchReviewsFromD1(query: string): Promise<ProductReview[]> {
-  const all = await getAllProductSummariesFromD1();
   const q = query.trim().toLowerCase();
-  if (!q) return all;
+  if (!q) {
+    return getAllProductSummariesFromD1();
+  }
+
+  const db = await getD1Database();
+  if (db) {
+    try {
+      const like = `%${q.replace(/[%_]/g, '')}%`;
+      const res = await db
+        .prepare(
+          `SELECT ${SUMMARY_SELECT_COLUMNS} FROM products
+           WHERE LOWER(name) LIKE ?
+              OR LOWER(website_domain) LIKE ?
+              OR LOWER(sub_category) LIKE ?
+              OR LOWER(category_label) LIKE ?
+              OR LOWER(summary) LIKE ?
+              OR LOWER(best_for) LIKE ?
+           ORDER BY featured DESC, editorial_score DESC
+           LIMIT 48`
+        )
+        .bind(like, like, like, like, like, like)
+        .all<ProductRow>();
+      return (res.results || []).map((row) => mapProductRow(row, []));
+    } catch {
+      // Fallback to in-memory summary filter
+    }
+  }
+
+  const all = await getAllProductSummariesFromD1();
   return all.filter(
     (r) =>
       r.name.toLowerCase().includes(q) ||
@@ -602,8 +818,7 @@ export async function searchReviewsFromD1(query: string): Promise<ProductReview[
       r.subCategory.toLowerCase().includes(q) ||
       r.categoryLabel.toLowerCase().includes(q) ||
       r.summary.toLowerCase().includes(q) ||
-      r.bestFor.toLowerCase().includes(q) ||
-      r.pros.some((p) => p.toLowerCase().includes(q))
+      r.bestFor.toLowerCase().includes(q)
   );
 }
 
@@ -2176,7 +2391,6 @@ export async function getTrendingProfileScoresFromD1(): Promise<Record<string, n
   const db = await getD1Database();
   if (!db) return {};
   try {
-    await ensureEngagementTablesInD1(db);
     const res = await db
       .prepare(
         'SELECT product_slug, views_7d, bookmark_count FROM profile_engagement ORDER BY (views_7d + bookmark_count * 4) DESC LIMIT 60'

@@ -15,26 +15,33 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   async headers() {
-    const publicCache = [
+    const directoryCache = [
       {
         key: 'Cache-Control',
-        value: 'public, max-age=0, s-maxage=30, stale-while-revalidate=120',
+        value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+      },
+    ];
+    const editorialCache = [
+      {
+        key: 'Cache-Control',
+        value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600',
       },
     ];
     return [
-      { source: '/', headers: publicCache },
-      { source: '/reviews', headers: publicCache },
-      { source: '/categories', headers: publicCache },
-      { source: '/categories/:slug', headers: publicCache },
-      { source: '/domain-review/:domain', headers: publicCache },
-      { source: '/about', headers: publicCache },
-      { source: '/methodology', headers: publicCache },
-      { source: '/editorial-policy', headers: publicCache },
-      { source: '/for-businesses', headers: publicCache },
-      { source: '/reviewer-guidelines', headers: publicCache },
-      { source: '/privacy', headers: publicCache },
-      { source: '/terms', headers: publicCache },
-      { source: '/contact', headers: publicCache },
+      { source: '/', headers: directoryCache },
+      { source: '/reviews', headers: directoryCache },
+      { source: '/categories', headers: directoryCache },
+      { source: '/categories/:slug', headers: directoryCache },
+      { source: '/domain-review/:domain', headers: directoryCache },
+      { source: '/sitemap.xml', headers: directoryCache },
+      { source: '/about', headers: editorialCache },
+      { source: '/methodology', headers: editorialCache },
+      { source: '/editorial-policy', headers: editorialCache },
+      { source: '/for-businesses', headers: editorialCache },
+      { source: '/reviewer-guidelines', headers: editorialCache },
+      { source: '/privacy', headers: editorialCache },
+      { source: '/terms', headers: editorialCache },
+      { source: '/contact', headers: editorialCache },
     ];
   },
 };

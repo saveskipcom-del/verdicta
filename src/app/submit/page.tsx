@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { getAllProductSummariesFromD1 } from '@/lib/d1';
+import { getCatalogPickerItemsFromD1 } from '@/lib/d1';
 import { buildEditorialPageJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SubmitFormClient } from '@/components/SubmitFormClient';
@@ -21,7 +21,7 @@ export default async function SubmitPage({
 }) {
   const [{ mode, profile, product, slug }, products] = await Promise.all([
     searchParams,
-    getAllProductSummariesFromD1(),
+    getCatalogPickerItemsFromD1(),
   ]);
   const initialMode =
     mode === 'review' ? 'review' : mode === 'claim' ? 'claim' : 'product';

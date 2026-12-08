@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CATEGORIES } from '@/data/reviews';
-import { getAllProductSummariesFromD1 } from '@/lib/d1';
+import { getCategoryStatsFromD1 } from '@/lib/d1';
 import { buildDirectoryJsonLd, buildPageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { SearchBar } from '@/components/SearchBar';
@@ -24,7 +24,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function CategoriesPage() {
-  const reviews = await getAllProductSummariesFromD1();
+  const categoryStats = await getCategoryStatsFromD1();
   const totalSubcategories = CATEGORIES.reduce((sum, c) => sum + c.subcategories.length, 0);
 
   return (
@@ -35,7 +35,7 @@ export default async function CategoriesPage() {
           description:
             'Explore 22 verified review categories and specialized subcategories across services, retail, healthcare, finance, technology, travel, and local trades.',
           path: '/categories',
-          reviews,
+          reviews: [],
         })}
       />
 
@@ -70,14 +70,13 @@ export default async function CategoriesPage() {
 
           <div className="w-full lg:max-w-sm shrink-0">
             <SearchBar
-              products={reviews}
               showTrending={false}
               placeholder="Search any brand or domain..."
             />
           </div>
         </section>
 
-        <CategoriesDirectoryClient reviews={reviews} />
+        <CategoriesDirectoryClient categoryStats={categoryStats} />
       </main>
     </>
   );
