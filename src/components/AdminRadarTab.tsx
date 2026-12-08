@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, type ProductReview as CatalogProduct } from '@/data/reviews';
 import type { AdminProductInput as DraftProductInput } from '@/lib/d1';
 import {
@@ -36,9 +36,18 @@ export function AdminRadarTab({
   const [signalStats, setSignalStats] = useState<LiveTrendSignalStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Per-row 1-click AI generating state
+  // Per-row & batch 1-click AI generating state
   const [addingId, setAddingId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [batchState, setBatchState] = useState<{
+    running: boolean;
+    done: number;
+    total: number;
+    added: number;
+    failed: number;
+    currentBrand: string;
+  } | null>(null);
+  const batchCancelRef = useRef(false);
 
   // Client filters & pagination
   const [filterText, setFilterText] = useState('');
@@ -102,13 +111,12 @@ export function AdminRadarTab({
     }
   }
 
-  async function handleOneClickAddWithAi(
+  async function publishRadarItemWithAi(
     item: RadarTrendItem,
-    options?: { autoSave?: boolean; overwrite?: boolean }
-  ) {
+    options?: { autoSave?: boolean; overwrite?: boolean; skipCatalogRefresh?: boolean }
+  ): Promise<'added' | 'duplicate' | 'draft' | 'failed'> {
     const autoSave = options?.autoSave !== false;
     const overwrite = options?.overwrite === true;
-    if (addingId) return;
 
     setAddingId(item.id);
     setRowError((prev) => {
@@ -163,8 +171,10 @@ export function AdminRadarTab({
             generatedReviewUrl: json.existingReviewUrl,
           }),
         }).catch(() => {});
-        onToast(`${item.brandName} is already indexed cleanly on Verdicta.`);
-        return;
+        if (!options?.skipCatalogRefresh) {
+          onToast(`${item.brandName} is already indexed cleanly on Verdicta.`);
+        }
+        return 'duplicate';
       }
 
       if (!res.ok) {
@@ -172,13 +182,13 @@ export function AdminRadarTab({
           ...prev,
           [item.id]: json.error || 'AI generation failed for this URL.',
         }));
-        return;
+        return 'failed';
       }
 
       if (!autoSave && json.draft) {
         onOpenDraft(json.draft);
         onToast(`Draft ready for ${item.brandName} (${json.modelUsed || 'Gemini AI'}).`);
-        return;
+        return 'draft';
       }
 
       if (json.product && json.reviewUrl) {
@@ -206,19 +216,89 @@ export function AdminRadarTab({
             generatedReviewUrl: json.reviewUrl,
           }),
         }).catch(() => {});
-        onToast(
-          `Published ${json.product.name} (${json.product.editorialScore.toFixed(1)}/10) with AI!`
-        );
-        await onProductAdded();
+        if (!options?.skipCatalogRefresh) {
+          onToast(
+            `Published ${json.product.name} (${json.product.editorialScore.toFixed(1)}/10) with AI!`
+          );
+          await onProductAdded();
+        }
+        return 'added';
       }
+      return 'failed';
     } catch {
       setRowError((prev) => ({
         ...prev,
         [item.id]: 'Network error while generating review.',
       }));
+      return 'failed';
     } finally {
       setAddingId(null);
     }
+  }
+
+  async function handleOneClickAddWithAi(
+    item: RadarTrendItem,
+    options?: { autoSave?: boolean; overwrite?: boolean }
+  ) {
+    if (addingId || batchState?.running) return;
+    await publishRadarItemWithAi(item, options);
+  }
+
+  async function handleAddAllWithAi() {
+    if (addingId || batchState?.running || scanning) return;
+    const queue = filteredItems.filter((i) => i.status !== 'added' && !i.alreadyIndexed);
+    if (queue.length === 0) return;
+
+    batchCancelRef.current = false;
+    let added = 0;
+    let failed = 0;
+    let done = 0;
+
+    setBatchState({
+      running: true,
+      done: 0,
+      total: queue.length,
+      added: 0,
+      failed: 0,
+      currentBrand: queue[0].brandName,
+    });
+
+    for (const item of queue) {
+      if (batchCancelRef.current) break;
+
+      setBatchState({
+        running: true,
+        done,
+        total: queue.length,
+        added,
+        failed,
+        currentBrand: item.brandName,
+      });
+
+      const outcome = await publishRadarItemWithAi(item, {
+        autoSave: true,
+        skipCatalogRefresh: true,
+      });
+      if (outcome === 'added' || outcome === 'duplicate') {
+        added += 1;
+      } else {
+        failed += 1;
+      }
+      done += 1;
+    }
+
+    const wasStopped = batchCancelRef.current;
+    setBatchState(null);
+    batchCancelRef.current = false;
+
+    if (added > 0) {
+      await onProductAdded();
+    }
+
+    const summary = wasStopped
+      ? `Stopped batch: published ${added} of ${queue.length} profiles${failed > 0 ? ` (${failed} failed)` : ''}.`
+      : `Added ${added} of ${queue.length} trending profiles with AI${failed > 0 ? ` (${failed} failed — see row notes)` : ''}!`;
+    onToast(summary);
   }
 
   async function handleDismiss(id: string) {
@@ -259,6 +339,10 @@ export function AdminRadarTab({
     () => items.filter((i) => i.status !== 'added' && !i.alreadyIndexed).length,
     [items]
   );
+  const pendingFilteredCount = useMemo(
+    () => filteredItems.filter((i) => i.status !== 'added' && !i.alreadyIndexed).length,
+    [filteredItems]
+  );
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -281,13 +365,26 @@ export function AdminRadarTab({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-semibold">
               {newCount} New Opportunities
             </span>
             <span className="px-2.5 py-1 rounded-full border border-light-outline-variant text-light-on-surface-variant">
               {items.length} Total Scanned
             </span>
+            {pendingFilteredCount > 0 && !batchState?.running && (
+              <button
+                type="button"
+                disabled={scanning || Boolean(addingId)}
+                onClick={handleAddAllWithAi}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#047857] text-white hover:opacity-95 disabled:opacity-60 font-label text-label-sm shadow-sm transition-opacity"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  auto_awesome
+                </span>
+                <span>Add All New with AI ({pendingFilteredCount})</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -364,7 +461,7 @@ export function AdminRadarTab({
           <div className="md:col-span-2 flex items-end">
             <button
               type="submit"
-              disabled={scanning}
+              disabled={scanning || Boolean(batchState?.running)}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-md shadow-sm transition-colors whitespace-nowrap"
             >
               <span
@@ -398,6 +495,40 @@ export function AdminRadarTab({
             <span className="px-2 py-0.5 rounded bg-light-primary/10 text-light-primary">
               Analyzer: {signalStats.modelUsed}
             </span>
+          </div>
+        )}
+
+        {batchState?.running && (
+          <div className="p-gutter-sm rounded border border-[#047857]/35 bg-[#ECFDF5] flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-label text-label-sm text-[#047857]">
+                <span className="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">
+                  progress_activity
+                </span>
+                <span>
+                  Publishing {Math.min(batchState.done + 1, batchState.total)} of {batchState.total}:{' '}
+                  <strong>{batchState.currentBrand}</strong>
+                </span>
+                <span className="font-mono text-[11px]">
+                  ({batchState.added} added{batchState.failed > 0 ? ` · ${batchState.failed} failed` : ''})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  batchCancelRef.current = true;
+                }}
+                className="px-3 py-1 rounded border border-light-error/50 bg-white text-light-error hover:bg-light-error/10 font-label text-label-sm"
+              >
+                Stop Batch
+              </button>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-white/80 overflow-hidden">
+              <div
+                className="h-full bg-[#047857] transition-all duration-300"
+                style={{ width: `${Math.round((batchState.done / Math.max(1, batchState.total)) * 100)}%` }}
+              />
+            </div>
           </div>
         )}
 

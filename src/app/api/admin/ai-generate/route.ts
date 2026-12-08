@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   const db = await getD1Database();
   const ipHash = await sha256Hex(getClientIp(request));
-  const rateCheck = await checkD1RateLimit(db, 'admin_ai_gen', ipHash, 30, 600);
+  const rateCheck = await checkD1RateLimit(db, 'admin_ai_gen', ipHash, 60, 600);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       {
