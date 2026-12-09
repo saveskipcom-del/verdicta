@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { SITE_URL } from '@/data/reviews';
 import type { PublicUser } from '@/lib/d1';
 import { SearchBar } from '@/components/SearchBar';
+import { BrandLogo } from '@/components/BrandLogo';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home', icon: 'home', matchPrefixes: ['/'] },
@@ -115,19 +116,11 @@ export function SiteHeader() {
         <div className="flex items-center gap-gutter-md lg:gap-gutter-lg min-w-0">
           {renderNavLink(
             '/',
-            'flex items-center gap-gutter-sm text-light-on-surface shrink-0',
-            <>
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-light-primary text-white shadow-sm">
-                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-                  verified_user
-                </span>
-              </span>
-              <span className="font-headline text-headline-sm tracking-tight font-bold text-light-on-surface">
-                Verdicta
-              </span>
-            </>,
+            'flex items-center text-light-on-surface shrink-0',
+            <BrandLogo size="md" />,
             undefined,
-            () => setMobileOpen(false)
+            () => setMobileOpen(false),
+            'Verdicta - Reviews Home'
           )}
 
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-gutter-md">

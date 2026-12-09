@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { NewsletterBox } from '@/components/NewsletterBox';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export function SiteFooter() {
   return (
@@ -10,16 +11,12 @@ export function SiteFooter() {
             <div className="flex items-center gap-gutter-sm">
               <a
                 href="https://verdicta.org/"
-                className="inline-flex items-center gap-2 font-headline text-headline-sm font-bold text-light-on-surface hover:text-light-primary"
+                aria-label="Verdicta - Reviews Home"
+                className="inline-flex items-center hover:opacity-90 transition-opacity"
               >
-                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-light-primary text-white">
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    verified_user
-                  </span>
-                </span>
-                Verdicta
+                <BrandLogo size="sm" />
               </a>
-              <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-mono text-[11px] font-medium">
                 Real-Time Trust Index
               </span>
             </div>
