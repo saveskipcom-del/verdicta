@@ -6,6 +6,7 @@ import {
 } from '@/lib/admin-validation';
 import { callGeminiJson } from '@/lib/ai-site-review';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
+import { evaluateSiteSafetyInput } from '@/lib/site-safety';
 
 export type RadarTimeframeId = 'now 4-H' | 'now 1-d' | 'now 7-d' | 'today 1-m' | 'today 12-m';
 
@@ -372,6 +373,13 @@ function normalizeCandidateItem(
     return null;
   }
   if (!domain || NEWS_AGGREGATOR_HOSTS.has(domain)) return null;
+
+  const safety = evaluateSiteSafetyInput({
+    urlOrDomain: domain,
+    name: sanitizeText(raw.brandName, 60),
+    notes: sanitizeText(raw.topic, 120),
+  });
+  if (!safety.safe) return null;
 
   const cleanTargetUrl = `https://${domain}`;
   const rawCat = sanitizeText(raw.category, 40).toLowerCase() as CategorySlug;

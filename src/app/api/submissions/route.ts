@@ -16,6 +16,7 @@ import {
   verifyRecaptchaV2Token,
 } from '@/lib/security';
 import { CATEGORIES } from '@/data/reviews';
+import { evaluateSiteSafetyInput, formatSafetyRejectionMessage } from '@/lib/site-safety';
 
 export async function POST(request: Request) {
   try {
@@ -158,6 +159,30 @@ export async function POST(request: Request) {
     const urlCheck = validateSafeHttpUrl(normalizedSubmissionUrl);
     if (!urlCheck.ok) {
       return NextResponse.json({ error: urlCheck.error }, { status: 400 });
+    }
+
+    const safetyCheck = evaluateSiteSafetyInput({
+      urlOrDomain: urlCheck.url,
+      name: productName,
+      notes,
+    });
+    if (!safetyCheck.safe) {
+      await recordAuditLog(db, {
+        action: 'product_submission.blocked_unsafe',
+        targetId: urlCheck.url.slice(0, 120),
+        actor: 'public',
+        ipHash,
+        details: {
+          productName,
+          websiteUrl: urlCheck.url,
+          riskCategory: safetyCheck.riskCategory || 'restricted',
+          matchedSignals: safetyCheck.matchedSignals,
+        },
+      });
+      return NextResponse.json(
+        { error: formatSafetyRejectionMessage(safetyCheck) },
+        { status: 422 }
+      );
     }
 
     if (!CATEGORIES.some((c) => c.slug === category)) {

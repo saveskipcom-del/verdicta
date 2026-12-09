@@ -1,6 +1,7 @@
 import { CATEGORIES, SITE_URL, type CategorySlug } from '@/data/reviews';
 import type { AdminProductInput } from '@/lib/d1';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
+import { evaluateSiteSafetyInput, formatSafetyRejectionMessage } from '@/lib/site-safety';
 
 export function canonicalizeDomainForDedupe(rawHostOrUrl: string): string {
   let host = rawHostOrUrl.trim().toLowerCase();
@@ -68,6 +69,15 @@ export function parseProductPayload(
   const urlCheck = validateSafeHttpUrl(String(body.websiteUrl || ''));
   if (!urlCheck.ok) {
     throw new Error(urlCheck.error);
+  }
+
+  const safety = evaluateSiteSafetyInput({
+    urlOrDomain: urlCheck.url,
+    name,
+    notes: sanitizeText(body.tagline, 180),
+  });
+  if (!safety.safe) {
+    throw new Error(formatSafetyRejectionMessage(safety));
   }
 
   const rawAffiliate = sanitizeText(body.affiliateUrl, 512);

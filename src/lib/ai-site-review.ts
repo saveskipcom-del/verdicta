@@ -2,6 +2,11 @@ import { CATEGORIES, type CategorySlug } from '@/data/reviews';
 import type { AdminProductInput } from '@/lib/d1';
 import { parseProductPayload } from '@/lib/admin-validation';
 import { sanitizeText, validateSafeHttpUrl } from '@/lib/security';
+import {
+  evaluateSiteSafetyInput,
+  evaluateSiteSafetyText,
+  formatSafetyRejectionMessage,
+} from '@/lib/site-safety';
 
 export interface SiteTelemetry {
   httpStatus: number;
@@ -65,6 +70,10 @@ export function normalizeInputWebsiteUrl(rawUrl: string): string {
   const check = validateSafeHttpUrl(withScheme);
   if (!check.ok) {
     throw new Error(check.error);
+  }
+  const safety = evaluateSiteSafetyInput({ urlOrDomain: check.url });
+  if (!safety.safe) {
+    throw new Error(formatSafetyRejectionMessage(safety));
   }
   return check.url;
 }
@@ -349,16 +358,27 @@ export async function fetchWebsiteSnapshot(rawUrl: string): Promise<FetchedSiteS
 
   const h1 = extractTagTexts(html, 'h1', 3);
   const h2 = extractTagTexts(html, 'h2', 6);
+  const titleText = sanitizeText(ogTitle || rawTitle || websiteDomain, 200);
+  const descText = sanitizeText(metaDesc, 500);
+  const bodyExcerpt = htmlToPlainText(html, 3500);
+  const metaRating = extractMetaContent(html, 'name', 'rating');
+  const contentSafety = evaluateSiteSafetyText(
+    [titleText, descText, ...h1, ...h2, bodyExcerpt].filter(Boolean).join(' '),
+    metaRating
+  );
+  if (!contentSafety.safe) {
+    throw new Error(formatSafetyRejectionMessage(contentSafety));
+  }
 
   return {
     normalizedUrl: finalUrl,
     websiteDomain,
-    title: sanitizeText(ogTitle || rawTitle || websiteDomain, 200),
-    metaDescription: sanitizeText(metaDesc, 500),
+    title: titleText,
+    metaDescription: descText,
     ogSiteName: sanitizeText(ogSiteName, 120),
     ogImageUrl: resolveSafeHttpsImage(rawOgImage, finalUrl),
     headings: Array.from(new Set([...h1, ...h2])).slice(0, 8),
-    bodyExcerpt: htmlToPlainText(html, 3500),
+    bodyExcerpt,
     pricingExcerpt: pricingRes.html ? htmlToPlainText(pricingRes.html, 2000) : '',
     fetchSucceeded: homeRes.ok,
     fetchNote: homeRes.ok ? undefined : `HTTP ${homeRes.status} partial HTML read.`,
@@ -459,7 +479,12 @@ REQUIRED JSON SCHEMA (Verdicta First Verdict Rubric v5.0):
     { "question": "What are the best alternatives to <Name>?", "answer": "Direct factual answer." }
   ],
   "primaryCompetitorSlug": "Pick the single closest slug from: ${existingSlugs.join(', ') || 'linear'}",
-  "schemaCategory": "Choose appropriate Schema type: SoftwareApplication | WebApplication | FinancialService | Store | LocalBusiness | Organization | EducationalOrganization | MedicalOrganization"
+  "schemaCategory": "Choose appropriate Schema type: SoftwareApplication | WebApplication | FinancialService | Store | LocalBusiness | Organization | EducationalOrganization | MedicalOrganization",
+  "safetyCheck": {
+    "safe": true,
+    "riskCategory": "none | adult_explicit | illegal_drugs | piracy_malware_fraud | weapons_extremism_harm | unlicensed_gambling_scam",
+    "reason": "Empty string if safe, otherwise brief policy reason"
+  }
 }
 
 CALIBRATION RULES (STRICT):
@@ -470,7 +495,8 @@ CALIBRATION RULES (STRICT):
    - 5.5–7.3: Mixed/early-stage — unclear company ownership, missing pricing/refund clarity, or noticeable gaps.
    - 2.0–5.4: High caution — miracle/get-rich/unverified VSL claims, missing privacy/terms, hidden billing or broken service.
 3. Replace <Name> placeholders with the actual brand/website name. Keep "summary" between 135 and 160 characters for Google SERP snippets.
-4. Base facts on live telemetry & extracted text first; if pricing is unlisted, state "Custom / Quote-based" with startingPriceNumeric: 0.`;
+4. Base facts on live telemetry & extracted text first; if pricing is unlisted, state "Custom / Quote-based" with startingPriceNumeric: 0.
+5. STRICT BRAND SAFETY GATE: Set "safetyCheck.safe" to false if the site promotes or distributes pornography/adult explicit content, nudify/deepfake-nude tools, illegal drugs/controlled substances, piracy/warez/torrents, malware/cybercrime/carding/fake IDs, illegal weapons/self-harm/extremism, or unlicensed gambling/Ponzi scams.`;
 }
 
 export async function callGeminiJson(
@@ -681,6 +707,11 @@ export async function generateProductReviewWithGemini(params: {
   const snapshot = await fetchWebsiteSnapshot(params.rawUrl);
   const prompt = buildGeminiPrompt(snapshot, params.existingSlugs);
   const { parsed, modelUsed } = await callGeminiJson(params.geminiApiKey, prompt);
+  const aiSafety = parsed.safetyCheck as { safe?: unknown; riskCategory?: unknown; reason?: unknown } | undefined;
+  if (aiSafety && aiSafety.safe === false) {
+    const reason = sanitizeText(aiSafety.reason, 220) || 'Site flagged as unsafe or restricted under Verdicta Safety Policy.';
+    throw new Error(`Blocked by Verdicta Safety Policy: ${reason}`);
+  }
   const breakdown = computeWeightedFirstVerdict(parsed, snapshot);
 
   // Pick a non-colliding slug
