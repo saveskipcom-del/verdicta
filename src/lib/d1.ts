@@ -85,6 +85,7 @@ export interface PublicUser {
   roleTitle: string;
   role: 'user' | 'owner' | 'admin';
   status: 'active' | 'suspended';
+  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -1793,15 +1794,46 @@ export async function deleteOwnReviewInD1(
 // RBAC USERS & PROFILE CLAIMS
 // ============================================================================
 
+let emailVerificationColsEnsured = false;
+
+async function ensureEmailVerificationColumns(db: D1Database): Promise<void> {
+  if (emailVerificationColsEnsured) return;
+  try {
+    await db.prepare('SELECT email_verified FROM users LIMIT 1').first();
+    emailVerificationColsEnsured = true;
+    return;
+  } catch {
+    // Column missing in older remote schema; add idempotently once
+  }
+  const alters = [
+    'ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1',
+    'ALTER TABLE users ADD COLUMN email_verification_token_hash TEXT',
+    'ALTER TABLE users ADD COLUMN email_verification_expires_at TEXT',
+    'CREATE INDEX IF NOT EXISTS idx_users_verify_token ON users(email_verification_token_hash)',
+  ];
+  for (const sql of alters) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Ignore if already exists
+    }
+  }
+  emailVerificationColsEnsured = true;
+}
+
 export async function createUserInD1(params: {
   email: string;
   name: string;
   roleTitle: string;
   role: 'user' | 'owner';
   passwordHash: string;
+  verificationTokenHash?: string;
+  verificationExpiresAt?: string;
 }): Promise<PublicUser> {
   const db = await getD1Database();
   if (!db) throw new Error('Cloudflare D1 binding unavailable');
+
+  await ensureEmailVerificationColumns(db);
 
   const normalizedEmail = params.email.trim().toLowerCase();
   const existing = await db
@@ -1813,15 +1845,26 @@ export async function createUserInD1(params: {
   }
 
   const id = `usr-${crypto.randomUUID()}`;
+  const isVerifiedInt = params.verificationTokenHash ? 0 : 1;
   await db
     .prepare(
-      "INSERT INTO users (id, email, name, role_title, role, password_hash, status) VALUES (?, ?, ?, ?, ?, ?, 'active')"
+      "INSERT INTO users (id, email, name, role_title, role, password_hash, status, email_verified, email_verification_token_hash, email_verification_expires_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)"
     )
-    .bind(id, normalizedEmail, params.name, params.roleTitle || '', params.role, params.passwordHash)
+    .bind(
+      id,
+      normalizedEmail,
+      params.name,
+      params.roleTitle || '',
+      params.role,
+      params.passwordHash,
+      isVerifiedInt,
+      params.verificationTokenHash || null,
+      params.verificationExpiresAt || null
+    )
     .run();
 
   const row = await db
-    .prepare('SELECT id, email, name, role_title, role, status, created_at FROM users WHERE id = ? LIMIT 1')
+    .prepare('SELECT id, email, name, role_title, role, status, email_verified, created_at FROM users WHERE id = ? LIMIT 1')
     .bind(id)
     .first<{
       id: string;
@@ -1830,6 +1873,7 @@ export async function createUserInD1(params: {
       role_title: string | null;
       role: 'user' | 'owner' | 'admin';
       status: 'active' | 'suspended';
+      email_verified: number | null;
       created_at: string;
     }>();
 
@@ -1840,6 +1884,7 @@ export async function createUserInD1(params: {
     roleTitle: params.roleTitle || '',
     role: row?.role || params.role,
     status: row?.status || 'active',
+    emailVerified: row ? Number(row.email_verified ?? 1) === 1 : isVerifiedInt === 1,
     createdAt: row?.created_at || new Date().toISOString(),
   };
 }
@@ -1862,6 +1907,7 @@ export async function getUserByEmailWithPasswordInD1(email: string): Promise<{
       role: string;
       password_hash: string;
       status: string;
+      email_verified?: number | null;
       created_at: string;
     }>();
 
@@ -1875,6 +1921,7 @@ export async function getUserByEmailWithPasswordInD1(email: string): Promise<{
       roleTitle: row.role_title || '',
       role: (row.role === 'admin' || row.role === 'owner' ? row.role : 'user') as PublicUser['role'],
       status: (row.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+      emailVerified: Number(row.email_verified ?? 1) === 1,
       createdAt: row.created_at,
     },
     passwordHash: row.password_hash,
@@ -1886,7 +1933,7 @@ export async function getUserByIdInD1(userId: string): Promise<PublicUser | null
   if (!db || !userId) return null;
 
   const row = await db
-    .prepare('SELECT id, email, name, role_title, role, status, created_at FROM users WHERE id = ? LIMIT 1')
+    .prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
     .bind(userId)
     .first<{
       id: string;
@@ -1895,6 +1942,7 @@ export async function getUserByIdInD1(userId: string): Promise<PublicUser | null
       role_title: string | null;
       role: string;
       status: string;
+      email_verified?: number | null;
       created_at: string;
     }>();
 
@@ -1906,8 +1954,55 @@ export async function getUserByIdInD1(userId: string): Promise<PublicUser | null
     roleTitle: row.role_title || '',
     role: (row.role === 'admin' || row.role === 'owner' ? row.role : 'user') as PublicUser['role'],
     status: (row.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+    emailVerified: Number(row.email_verified ?? 1) === 1,
     createdAt: row.created_at,
   };
+}
+
+export async function setUserEmailVerificationTokenInD1(params: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+}): Promise<void> {
+  const db = await getD1Database();
+  if (!db) throw new Error('Cloudflare D1 binding unavailable');
+  await ensureEmailVerificationColumns(db);
+  await db
+    .prepare(
+      'UPDATE users SET email_verification_token_hash = ?, email_verification_expires_at = ? WHERE id = ?'
+    )
+    .bind(params.tokenHash, params.expiresAt, params.userId)
+    .run();
+}
+
+export async function verifyUserEmailByTokenHashInD1(tokenHash: string): Promise<PublicUser | null> {
+  const db = await getD1Database();
+  if (!db || !tokenHash) return null;
+  await ensureEmailVerificationColumns(db);
+
+  const row = await db
+    .prepare(
+      'SELECT id, email_verification_expires_at FROM users WHERE email_verification_token_hash = ? LIMIT 1'
+    )
+    .bind(tokenHash)
+    .first<{ id: string; email_verification_expires_at: string | null }>();
+
+  if (!row) return null;
+  if (
+    row.email_verification_expires_at &&
+    Date.parse(row.email_verification_expires_at) < Date.now()
+  ) {
+    return null;
+  }
+
+  await db
+    .prepare(
+      'UPDATE users SET email_verified = 1, email_verification_token_hash = NULL, email_verification_expires_at = NULL WHERE id = ?'
+    )
+    .bind(row.id)
+    .run();
+
+  return getUserByIdInD1(row.id);
 }
 
 export async function updateUserProfileInD1(params: {

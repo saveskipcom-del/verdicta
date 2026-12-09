@@ -25,6 +25,18 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
   const [claimedSlugs, setClaimedSlugs] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('verified') === '1') {
+        setNotice('Email confirmed! Your Verdicta account email is verified.');
+      } else if (sp.get('verify_error')) {
+        setError('This confirmation link is invalid or has expired. Please request a new one below.');
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +100,7 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
         error?: string;
         user?: PublicUser;
         claimedSlugs?: string[];
+        emailVerificationSent?: boolean;
       };
 
       if (!res.ok || !data.user) {
@@ -100,12 +113,14 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
       notifyHeader();
       setNotice(
         mode === 'signup'
-          ? `Welcome, ${data.user.name}! Your ${data.user.role} account is ready.`
+          ? data.emailVerificationSent
+            ? `Welcome, ${data.user.name}! We sent a confirmation email to ${data.user.email}. Please check your inbox and click the link to confirm.`
+            : `Welcome, ${data.user.name}! Your account is ready. Please confirm your email from your account card below.`
           : `Signed in as ${data.user.name} (${data.user.role}).`
       );
       router.refresh();
 
-      if (redirectTo) {
+      if (redirectTo && !(mode === 'signup' && data.emailVerificationSent)) {
         if (redirectTo.startsWith('/')) {
           router.push(redirectTo);
         } else if (typeof window !== 'undefined') {
@@ -116,6 +131,25 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
       setError('Network error while authenticating.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (resendingEmail) return;
+    setResendingEmail(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth/resend-verification', { method: 'POST' });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || 'Unable to resend confirmation email.');
+      } else {
+        setNotice(data.message || 'Confirmation email sent! Please check your inbox.');
+      }
+    } catch {
+      setError('Network error while sending confirmation email.');
+    } finally {
+      setResendingEmail(false);
     }
   }
 
@@ -148,6 +182,27 @@ export function AuthClient({ initialMode, initialRole, redirectTo }: AuthClientP
         {notice && (
           <div className="p-gutter-md rounded border border-light-secondary bg-light-secondary-container/30 text-light-on-secondary-container font-body text-body-sm">
             {notice}
+          </div>
+        )}
+        {error && (
+          <div className="p-gutter-md rounded border border-light-error/50 bg-light-error/10 text-light-error font-body text-body-sm">
+            {error}
+          </div>
+        )}
+        {currentUser.emailVerified === false && (
+          <div className="p-gutter-md rounded border border-amber-300 bg-amber-50 text-amber-900 font-body text-body-sm flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Please confirm your email address (<strong>{currentUser.email}</strong>) via the link sent from{' '}
+              <span className="font-mono text-xs">noreply@verdicta.org</span>.
+            </span>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendingEmail}
+              className="px-3 py-1.5 rounded bg-amber-700 text-white hover:bg-amber-800 disabled:opacity-60 font-label text-label-sm"
+            >
+              {resendingEmail ? 'Sending...' : 'Resend Confirmation Email'}
+            </button>
           </div>
         )}
 

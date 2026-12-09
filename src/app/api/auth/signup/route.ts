@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import { SITE_URL } from '@/data/reviews';
 import {
   createUserInD1,
   getD1Database,
   linkBrowserReviewsToUserInD1,
 } from '@/lib/d1';
+import { sendSignupConfirmationEmail } from '@/lib/mailer';
 import {
   buildUserSetCookieHeader,
   checkD1RateLimit,
@@ -61,18 +63,44 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await hashPassword(password);
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
+    const rawVerifyToken = Array.from(tokenBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    const verificationTokenHash = await sha256Hex(rawVerifyToken);
+    const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
     const user = await createUserInD1({
       email,
       name,
       roleTitle: roleTitle || (requestedRole === 'owner' ? 'Company Representative' : 'Community Member'),
       role: requestedRole,
       passwordHash,
+      verificationTokenHash,
+      verificationExpiresAt,
     });
 
     const reviewerSession = await getExistingReviewerSession(request);
     if (reviewerSession?.reviewerHash) {
       await linkBrowserReviewsToUserInD1(user.id, reviewerSession.reviewerHash);
     }
+
+    const reqOrigin = (() => {
+      try {
+        const u = new URL(request.url);
+        if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
+          return u.origin;
+        }
+      } catch {
+        // fallback
+      }
+      return SITE_URL;
+    })();
+    const verifyUrl = `${reqOrigin}/api/auth/verify-email?token=${encodeURIComponent(rawVerifyToken)}`;
+
+    const mailResult = await sendSignupConfirmationEmail({
+      to: user.email,
+      name: user.name,
+      verifyUrl,
+    });
 
     const sessionToken = await signUserSession(user.id, user.role, signingSecret);
 
@@ -81,10 +109,21 @@ export async function POST(request: Request) {
       targetId: user.id,
       actor: user.email,
       ipHash,
-      details: { role: user.role },
+      details: {
+        role: user.role,
+        emailVerificationSent: mailResult.ok,
+        ...(mailResult.ok ? {} : { emailError: mailResult.error }),
+      },
     });
 
-    const response = NextResponse.json({ ok: true, user }, { status: 201 });
+    const response = NextResponse.json(
+      {
+        ok: true,
+        user,
+        emailVerificationSent: mailResult.ok,
+      },
+      { status: 201 }
+    );
     response.headers.set('Set-Cookie', buildUserSetCookieHeader(request, sessionToken));
     return response;
   } catch (err) {
