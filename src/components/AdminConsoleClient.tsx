@@ -1283,6 +1283,7 @@ export function AdminConsoleClient() {
                     <tr>
                       <th className="px-4 py-2.5 font-label text-label-sm">Name / Title</th>
                       <th className="px-4 py-2.5 font-label text-label-sm">Email</th>
+                      <th className="px-4 py-2.5 font-label text-label-sm">Email Status</th>
                       <th className="px-4 py-2.5 font-label text-label-sm">RBAC Role</th>
                       <th className="px-4 py-2.5 font-label text-label-sm">Status</th>
                       <th className="px-4 py-2.5 font-label text-label-sm text-right">Actions</th>
@@ -1291,7 +1292,7 @@ export function AdminConsoleClient() {
                   <tbody className="divide-y divide-light-outline-variant">
                     {(data.users || []).length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
+                        <td colSpan={6} className="px-4 py-4 font-body text-body-sm text-light-on-surface-variant">
                           No registered users yet.
                         </td>
                       </tr>
@@ -1305,6 +1306,17 @@ export function AdminConsoleClient() {
                           </div>
                         </td>
                         <td className="px-4 py-2.5 font-mono text-mono-sm">{u.email}</td>
+                        <td className="px-4 py-2.5">
+                          {u.emailVerified !== false ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-emerald-200 text-[#047857] font-label text-label-sm">
+                              Confirmed
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-label text-label-sm">
+                              Unconfirmed
+                            </span>
+                          )}
+                        </td>
                         <td className="px-4 py-2.5">
                           <span className="px-2 py-0.5 rounded bg-light-primary/12 text-light-primary font-mono text-mono-sm uppercase">
                             {u.role}

@@ -1192,6 +1192,8 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     };
   }
 
+  await ensureEmailVerificationColumns(db);
+
   const [
     productsRes,
     revRes,
@@ -1214,7 +1216,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     db.prepare('SELECT * FROM rate_limits ORDER BY reset_at DESC LIMIT 50'),
     db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60'),
     db.prepare("SELECT * FROM review_flags WHERE status = 'open' ORDER BY created_at DESC LIMIT 100"),
-    db.prepare('SELECT id, email, name, role_title, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
+    db.prepare('SELECT id, email, name, role_title, role, status, email_verified, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
     db.prepare(
       `SELECT pc.*, p.name AS product_name, p.website_domain AS website_domain, u.name AS user_name, u.email AS user_email
        FROM profile_claims pc
@@ -1243,6 +1245,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     role_title: string | null;
     role: string;
     status: string;
+    email_verified?: number | null;
     created_at: string;
   }>).map((u) => ({
     id: u.id,
@@ -1251,6 +1254,7 @@ export async function getAdminDashboardDataFromD1(): Promise<{
     roleTitle: u.role_title || '',
     role: (u.role === 'admin' || u.role === 'owner' ? u.role : 'user') as PublicUser['role'],
     status: (u.status === 'suspended' ? 'suspended' : 'active') as PublicUser['status'],
+    emailVerified: Number(u.email_verified ?? 1) === 1,
     createdAt: u.created_at,
   }));
   const profileClaims = ((claimsRes.results || []) as unknown as Array<{
