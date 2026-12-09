@@ -66,8 +66,16 @@ export async function POST(request: Request) {
   });
 
   if (!mailResult.ok) {
+    const errText = mailResult.error || '';
+    let clientMessage = 'Unable to send confirmation email right now. Please try again shortly.';
+    if (errText.includes('not configured')) {
+      clientMessage = 'Email service is not configured in production yet (missing Worker SMTP secrets).';
+    } else if (/554|not verified|sandbox/i.test(errText)) {
+      clientMessage =
+        'Email delivery was rejected by the mail provider (check AWS SES sender/domain verification and Sandbox status).';
+    }
     return NextResponse.json(
-      { error: 'Unable to send confirmation email right now. Please try again shortly.' },
+      { error: clientMessage },
       { status: 502 }
     );
   }
